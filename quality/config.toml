@@ -1,7 +1,2 @@
 [gate]
 mandatory_jobs = ["checks"]
-
-[[root.allow]]
-entry = "patches/"
-reason = "pnpm reads patchedDependencies from its default patches/ folder at the root"
-ends = "#107"
