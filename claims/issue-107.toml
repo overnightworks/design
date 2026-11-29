@@ -1,0 +1,8 @@
+claim_id = "8c88cea8472d4922b41fdb5280348b30"
+agent = "Claude 6782138c-3284-45d4-a8ac-500b4fe8673b"
+role = "builder"
+base = "a7fb454cc2c8291696f65eb7a99c61a92ada2456"
+branch = "claude/issue-107-deepmerge-patch-leaves"
+scope = [".github/workflows/ci.yml", "package.json", "patches", "pnpm-lock.yaml", "pnpm-workspace.yaml", "quality/config.toml"]
+opened_commit = "a7e740e7f89671189bcaa827e6acebe6f3385ca3"
+whole_reason = "One stopgap's exit: the patch file, the two pnpm-workspace.yaml entries that apply it, the package's pin in package.json, the lock they shape, and the exception entry and CI exclusion that exist only for the folder."
