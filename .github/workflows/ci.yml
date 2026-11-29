@@ -41,7 +41,7 @@ jobs:
           else
             base="${PUSH_BEFORE}"
           fi
-          git diff --check "${base}" HEAD -- . ':(exclude)patches/'
+          git diff --check "${base}" HEAD -- .
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       # pnpm takes its version from package.json's packageManager.
