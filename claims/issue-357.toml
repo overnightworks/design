@@ -1,7 +1,0 @@
-claim_id = "8127c77dc04c40178cdea2b26449dbcc"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "5fd3a8f66b1a26f2f947168042b09f543621df12"
-branch = "claude/issue-357-design-declares-its-standing-audit"
-scope = [".aco/board.toml"]
-opened_commit = "b3ee68f6038b8f465601f0e658d98c080e0cbfe1"
