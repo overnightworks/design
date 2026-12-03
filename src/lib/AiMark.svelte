@@ -1,8 +1,9 @@
 <script lang="ts">
-	// No props: the text is "AI" in every language, so no caller can change it.
+	import { words } from './words/de.js';
+	// No props: the text is the same in every language, so the source words module holds it for all of them.
 </script>
 
-<span class="ai-mark">AI</span>
+<span class="ai-mark">{words['aiMark.label']}</span>
 
 <style>
 	.ai-mark {

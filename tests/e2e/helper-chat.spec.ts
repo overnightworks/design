@@ -5,14 +5,10 @@ import { expectNoWcagViolations } from './axe.ts';
 import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
 import { expectFocusRing, numberOf, resolveStyle } from './probe.ts';
 
-// AiMark.svelte holds the word as a constant for every language, so no catalog key exists (gap named on #276).
-const aiMarkWord = 'AI';
-
 const reportsOf = (page: Page) => page.evaluate(() => window.reports);
 // The bubble, the AI mark and the tool row have no role: the bubble is the message's content after its speaker line,
-// the mark the element worded with the AI mark word, the tool row the parent of the line that names its tool.
+// the mark the element worded with the kit's AI mark word, the tool row the parent of the line that names its tool.
 const bubbleOf = (page: Page, text: string) => page.getByRole('listitem').filter({ hasText: text }).locator(':scope > *').nth(1);
-const aiMarkIn = (scope: Locator) => scope.getByText(aiMarkWord, { exact: true });
 
 interface TreeNode {
 	readonly ignored?: boolean;
@@ -55,6 +51,8 @@ const rowOf = (page: Page, tool: string) => page.getByText(tool).first().locator
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the helper chat', consumer), () => {
 		const { wordsOf, open: openAt } = useConsumer(consumer);
+
+		const aiMarkIn = (scope: Locator): Locator => scope.getByText(wordsOf.en['aiMark.label'], { exact: true });
 
 		const fieldOf = (page: Page, language: KitLanguage = 'en'): Locator =>
 			page.getByRole('textbox', { name: wordsOf[language]['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });

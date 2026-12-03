@@ -236,7 +236,7 @@ flowchart LR
   runs the sync, writes the translations and clears the marks in the same change; nothing
   needs a network, key or provider, and the committed catalog is the build's input. The
   remaining risk: clearing a mark without translating defeats the check, which is an aid for
-  cooperative agents.
+  cooperative agents. A text that is deliberately the same in every language (the kit's `aiMark.label`) is a plain entry repeated in every catalog: the source's `msgid` and each translation's `msgstr` hold it.
 - LANG-23: Catalogs live at `frontend/src/lib/catalogs/<tag>.po` and
   generated modules beside the code that imports them, in the unit's directory, unless the
   unit's declaration, which the generator and quality's rule read, names other paths. The

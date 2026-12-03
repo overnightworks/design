@@ -41,7 +41,7 @@ describe('rows', () => {
 		});
 		const rows = rowsOf(control);
 		expect(rows).toHaveLength(2);
-		expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(['AI', 'AI']);
+		expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([en['aiMark.label'], en['aiMark.label']]);
 		expect(rows.map((row) => row.children[1].textContent)).toEqual(['mozart', 'Leonardo da Vinci']);
 	});
 
@@ -66,7 +66,7 @@ describe('rows', () => {
 		const control = await render({ rows: [{ key: 'k1', name: 'Mozart', state: 'here' }], onSendAway: undefined });
 		expect(buttonsOf(control)).toHaveLength(0);
 		const row = rowsOf(control)[0];
-		expect(row.firstElementChild?.textContent).toBe('AI');
+		expect(row.firstElementChild?.textContent).toBe(en['aiMark.label']);
 		expect(row.children[1].textContent).toBe('Mozart');
 	});
 
