@@ -54,6 +54,7 @@ const translated = {
     "turnState.busy": "At capacity right now",
     "turnState.budgetSpent": "Out of budget",
     "turnState.unavailable": "Not working right now",
+    "aiMark.label": "AI",
 } satisfies Words;
 // A translation that leaves out a gap of its source fails here.
 ({}) as Words satisfies typeof translated;

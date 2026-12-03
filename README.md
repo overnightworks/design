@@ -56,7 +56,7 @@ the popover, the network and every decision about its product.
 | `TurnState` | the muted mark and word for the reason an agent's turns do not answer; nothing without an outcome |
 | `HelperChat` | the conversation with an app's helper agent, from props alone |
 | `Marked` | the list of parts of a marked sentence, in place and with no element of its own |
-| `AiMark` | the "AI" pill before an agent's name; it takes no props and no words |
+| `AiMark` | the "AI" pill before an agent's name; it takes no props and shows the kit's `aiMark.label` in every language, which an app's test reads by that key (`loadKitWords` or `design.words.text`) |
 
 Every component except `Marked` and `AiMark` takes the kit's words as the required
 prop `words`, loaded with `loadKitWords` for the page's language; none holds an

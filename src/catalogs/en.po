@@ -206,3 +206,7 @@ msgstr "Out of budget"
 msgctxt "turnState.unavailable"
 msgid "Gerade gestört"
 msgstr "Not working right now"
+
+msgctxt "aiMark.label"
+msgid "AI"
+msgstr "AI"
