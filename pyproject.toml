@@ -27,6 +27,7 @@ module-name = "design"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--durations=0", "--durations-min=1"]
 
 [tool.design-catalogs]
 source = "de"
