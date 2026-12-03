@@ -1,0 +1,8 @@
+claim_id = "4f59895a2f1e4340a4b887783104cc3b"
+agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
+role = "builder"
+base = "b738e39d895a3bbea8519363f0042933cf4f52bf"
+branch = "claude/issue-373-catalog-tests-share-builders"
+scope = ["tests/catalogs"]
+opened_commit = "19ca4866b24e687a1361ee9c08a3b5cc5e400db0"
+whole_reason = "The shared builder, the fixture and their three callers live in one test directory and change together."
