@@ -1,0 +1,7 @@
+claim_id = "b1c6fd6542aa451b8485af86e3fa8fbb"
+agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
+role = "builder"
+base = "ff64be62524ced5122b90988a91ad7e56f705fd0"
+branch = "dependabot/npm_and_yarn/axe-core/playwright-4.14.1"
+scope = ["package.json", "pnpm-lock.yaml"]
+opened_commit = "091c1f625064842d512adce73de14b3c2449d94b"
