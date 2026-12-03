@@ -36,6 +36,12 @@ def catalog():
 
 
 @pytest.fixture
+def source_catalog(catalog):
+    """The German source catalog of `surface_name=text` pairs."""
+    return lambda **texts: catalog(SourceCatalog, "de", texts)
+
+
+@pytest.fixture
 def module_text(catalog):
     """The module of a source and its translations, each given as a language and its `surface_name: text` pairs."""
 
