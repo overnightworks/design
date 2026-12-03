@@ -3,6 +3,6 @@ agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
 role = "builder"
 base = "96f9f56d5cb08c932ba6893d35b4bba8251cd502"
 branch = "claude/issue-363-quality-pin-v0-30-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "pyproject.toml", "quality/baseline.toml"]
+scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "pnpm-lock.yaml", "pnpm-workspace.yaml", "pyproject.toml", "quality/baseline.toml"]
 opened_commit = "cb76626b1ae9ac32b3989557ab54d5f13acfba76"
 whole_reason = "The pin and the findings it turns red move together, or quality check stays red."
