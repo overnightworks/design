@@ -1,8 +1,0 @@
-claim_id = "df8f9fdc89b3483cb250e59b2b9eb532"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "34bf3a2e68fc7302a6a46c1de3fd5b4e906c6313"
-branch = "claude/issue-362-ai-mark-key"
-scope = ["README.md", "docs/languages.md", "docs/stylesheet.md", "src/catalogs/de.po", "src/catalogs/en.po", "src/design/words.py", "src/lib/AgentControl.test.ts", "src/lib/AiMark.svelte", "src/lib/AiMark.test.ts", "src/lib/HelperChat.test.ts", "src/lib/words/de.ts", "src/lib/words/en.ts", "tests/e2e/agent-control.spec.ts", "tests/e2e/helper-chat.spec.ts"]
-opened_commit = "5ec572e3b6ddb561da8d1330399ec216650ede52"
-whole_reason = "One key with its generated modules, the one component that reads it and the tests and docs that pin its text change together, or a test pins a literal the catalog no longer owns."
