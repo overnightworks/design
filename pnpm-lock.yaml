@@ -172,7 +172,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  nyc>istanbul-lib-source-maps: npm:@vitest/istanbul-lib-source-maps@^2.1.0
+  nyc>istanbul-lib-source-maps: npm:@vitest/istanbul-lib-source-maps@^2.1.1
   glob: ^14.0.2
   minimatch: ^11.0.1
   cross-spawn: ^7.1.2
@@ -502,10 +502,6 @@ packages:
     peerDependencies:
       vitest: 5.1.2
 
-  '@vitest/istanbul-lib-coverage@2.1.0':
-    resolution: {integrity: sha512-WOjuS+xcjSIy7ruYBQ+9BUcV7XZQ0FyVcbWbWxW9TRx/kLGx5SQaeFRIFDJxjNplb6YsT7SpKo2zuXXUo91OIQ==}
-    engines: {node: '>=22'}
-
   '@vitest/istanbul-lib-coverage@2.1.1':
     resolution: {integrity: sha512-pF9nMHHuyQzyEXdkWX3d4wElEKjymfL5TEoofegJn/jK2WjmTLOcJKfJ7/YwYGYdbZf8Ebrt4VDUoBPiTuO9zg==}
     engines: {node: '>=22'}
@@ -516,10 +512,6 @@ packages:
 
   '@vitest/istanbul-lib-report@2.1.1':
     resolution: {integrity: sha512-Qba+8OpQQAbWrmq3u1olh6jqE/vyW4OYJe6TLrrTBpXhjJhbY7Os69wyVvMQmNA64KJhGd5nQ/c7l4io8tPCHQ==}
-    engines: {node: '>=22'}
-
-  '@vitest/istanbul-lib-source-maps@2.1.0':
-    resolution: {integrity: sha512-X+fmmI1SEiJZc/nmMUllliP8qaLgi4xMcDd0HwTBMdaanbRcCu/+IKo+iq7wbjJXtAEBWQrGyI18wfSWIqyDpw==}
     engines: {node: '>=22'}
 
   '@vitest/istanbul-lib-source-maps@2.1.1':
@@ -1725,8 +1717,6 @@ snapshots:
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@vitest/coverage-istanbul@5.1.2)(jsdom@31.0.1)(vite@8.3.8)
 
-  '@vitest/istanbul-lib-coverage@2.1.0': {}
-
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
   '@vitest/istanbul-lib-instrument@2.1.1':
@@ -1741,12 +1731,6 @@ snapshots:
   '@vitest/istanbul-lib-report@2.1.1':
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
-
-  '@vitest/istanbul-lib-source-maps@2.1.0':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/istanbul-lib-coverage': 2.1.0
-      obug: 3.0.0
 
   '@vitest/istanbul-lib-source-maps@2.1.1':
     dependencies:
@@ -2214,7 +2198,7 @@ snapshots:
       istanbul-lib-instrument: 6.0.3(supports-color@7.2.0)
       istanbul-lib-processinfo: 3.0.1
       istanbul-lib-report: 3.0.1
-      istanbul-lib-source-maps: '@vitest/istanbul-lib-source-maps@2.1.0'
+      istanbul-lib-source-maps: '@vitest/istanbul-lib-source-maps@2.1.1'
       istanbul-reports: 3.2.0
       make-dir: 3.1.0
       node-preload: 0.2.1
