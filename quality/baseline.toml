@@ -30,3 +30,8 @@ uncited = [
     "LANG-8",
     "LANG-9",
 ]
+
+[test_twins]
+"tests/catalogs/test_python_module.py" = { twins = 2 }
+"tests/catalogs/test_typescript.py" = { twins = 1 }
+"tests/e2e/test_npm_package.py" = { twins = 11 }

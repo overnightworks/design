@@ -3,3 +3,4 @@ overrides:
   'nyc>istanbul-lib-source-maps': 'npm:@vitest/istanbul-lib-source-maps@^2.1.0'
   glob: '^14.0.2'
   minimatch: '^11.0.1'
+  cross-spawn: '^7.1.2'
