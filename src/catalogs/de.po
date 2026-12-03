@@ -206,3 +206,7 @@ msgstr ""
 msgctxt "turnState.unavailable"
 msgid "Gerade gestört"
 msgstr ""
+
+msgctxt "aiMark.label"
+msgid "AI"
+msgstr ""

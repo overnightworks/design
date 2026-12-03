@@ -58,6 +58,7 @@ type Key = Literal[
     'turnState.busy',
     'turnState.budgetSpent',
     'turnState.unavailable',
+    'aiMark.label',
 ]
 type Language = Literal[
     'de',
@@ -130,6 +131,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'turnState.busy': 'Gerade ausgelastet',
         'turnState.budgetSpent': 'Budget aufgebraucht',
         'turnState.unavailable': 'Gerade gestört',
+        'aiMark.label': 'AI',
     },
     'en': {
         'signIn.loggedOut': 'You are logged out.',
@@ -183,6 +185,7 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'turnState.busy': 'At capacity right now',
         'turnState.budgetSpent': 'Out of budget',
         'turnState.unavailable': 'Not working right now',
+        'aiMark.label': 'AI',
     },
 }
 

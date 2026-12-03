@@ -384,6 +384,9 @@ fuzzy marks, run `design-catalogs` for the modules, and `design-catalogs --check
 app's lint and CI. `--sync` leaves empty and fuzzy entries behind, so `--check` fails until
 the translations are written.
 
+A text that is deliberately the same in every language (the kit's `aiMark.label`) is a plain
+entry repeated in every catalog: the source's `msgid` and each translation's `msgstr` hold it.
+
 Each run is in the directory that holds its declaration: the repository's root for an app
 of one unit. A separately shipped unit in the same repository has its own declaration, its
 own run and its own `--check`; its words never enter another unit's catalog. The optional
