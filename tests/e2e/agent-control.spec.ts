@@ -49,7 +49,7 @@ for (const consumer of consumerNames) {
 					await expect(alert).toHaveCSS('border-top-color', tokens['border-top-color']);
 					await expect(alert).toHaveCSS('background-color', tokens['background-color']);
 
-					const marks = page.getByText('AI', { exact: true });
+					const marks = page.getByText(en['aiMark.label'], { exact: true });
 					await expect(marks).toHaveCount(3);
 					for (const mark of await marks.all()) {
 						await expect(mark).toHaveCSS('color', tokens.color);
@@ -106,7 +106,7 @@ for (const consumer of consumerNames) {
 
 		test('sizes the AI mark by the control, not by the font size of its place', async ({ page }) => {
 			await open(page);
-			const mark = page.getByText('AI', { exact: true }).first();
+			const mark = page.getByText(en['aiMark.label'], { exact: true }).first();
 			const size = () => mark.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 			const before = await size();
 			await page.getByRole('list').evaluate((list) => {

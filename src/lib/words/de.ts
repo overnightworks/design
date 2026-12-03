@@ -54,6 +54,7 @@ export type Words = {
     readonly "turnState.busy": string;
     readonly "turnState.budgetSpent": string;
     readonly "turnState.unavailable": string;
+    readonly "aiMark.label": string;
 };
 // prettier-ignore
 export const words: Words = {
@@ -108,5 +109,6 @@ export const words: Words = {
     "turnState.busy": "Gerade ausgelastet",
     "turnState.budgetSpent": "Budget aufgebraucht",
     "turnState.unavailable": "Gerade gestört",
+    "aiMark.label": "AI",
 };
 export type Key = keyof Words;
