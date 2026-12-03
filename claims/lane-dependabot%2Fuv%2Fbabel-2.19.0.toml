@@ -1,0 +1,7 @@
+claim_id = "e8e7a3ec5469406eb0a1ac4cbdca5cda"
+agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
+role = "builder"
+base = "042a02ac19e3335c5ae603c487feb6693e21796c"
+branch = "dependabot/uv/babel-2.19.0"
+scope = ["uv.lock"]
+opened_commit = "1133c19e8f87859eec22ac14676f093b2bb428e4"
