@@ -71,6 +71,10 @@ select = [
 # quality owns S and T20; its noqa lines would read as unused here
 external = ["S", "T20"]
 
+[tool.ruff.lint.isort]
+# CI's coverage/ report directory would otherwise make ruff read the coverage package as first-party
+known-third-party = ["coverage"]
+
 [tool.ruff.lint.per-file-ignores]
 "src/design/words.py" = ["E501"]
 
