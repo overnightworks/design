@@ -1,14 +1,7 @@
 import pytest
+from support.builders import entry
 
-from design.catalogs.catalog import (
-    Entry,
-    Finding,
-    Key,
-    LanguageTag,
-    PluralCategory,
-    RawEntry,
-    SourceCatalog,
-)
+from design.catalogs.catalog import Finding, PluralCategory
 from design.catalogs.sync import structural_findings, sync_translation
 
 GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
@@ -16,24 +9,14 @@ POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY,
 JAPANESE = frozenset({PluralCategory.OTHER})
 
 
-def source_of(**texts):
-    return SourceCatalog(
-        LanguageTag("de"), tuple(Entry(Key(key.replace("_", ".")), text) for key, text in texts.items())
-    )
-
-
-def entry(context, text, translation="", *, fuzzy=False, plural=False):
-    return RawEntry(context, text, translation, fuzzy, plural)
-
-
 @pytest.fixture
-def seats():
+def seats(source_catalog):
     """The source with the family `table.seats` in the categories of German, and a plain key after it."""
-    return source_of(table_seats_one="{count} Platz", table_seats_other="{count} Plätze", app_name="Skat")
+    return source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Plätze", app_name="Skat")
 
 
-def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is():
-    source = source_of(table_seatFree="Frei", app_name="Skat")
+def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is(source_catalog):
+    source = source_catalog(table_seatFree="Frei", app_name="Skat")
     translation = (
         entry("table.seatFree", "Frei", "Wolne"),
         entry("app.name", "Skat", "", fuzzy=True),
@@ -42,8 +25,8 @@ def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is():
     assert sync_translation(source, frozenset(), translation) == translation
 
 
-def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgstr():
-    source = source_of(table_seatFree="Frei", app_name="Skat")
+def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgstr(source_catalog):
+    source = source_catalog(table_seatFree="Frei", app_name="Skat")
 
     assert sync_translation(source, frozenset(), (entry("table.seatFree", "Frei", "Wolne"),)) == (
         entry("table.seatFree", "Frei", "Wolne"),
@@ -52,16 +35,16 @@ def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgs
 
 
 @pytest.mark.parametrize("translation", ["Wolne", ""], ids=["translated", "empty"])
-def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_entry_fuzzy(translation):
-    source = source_of(table_seatFree="Frei oder besetzt")
+def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_entry_fuzzy(translation, source_catalog):
+    source = source_catalog(table_seatFree="Frei oder besetzt")
 
     assert sync_translation(source, frozenset(), (entry("table.seatFree", "Frei", translation),)) == (
         entry("table.seatFree", "Frei oder besetzt", translation, fuzzy=True),
     )
 
 
-def test_sync_removes_a_key_the_source_dropped():
-    source = source_of(app_name="Skat")
+def test_sync_removes_a_key_the_source_dropped(source_catalog):
+    source = source_catalog(app_name="Skat")
 
     assert sync_translation(
         source, frozenset(), (entry("table.gone", "Weg", "Zniknęło"), entry("app.name", "Skat", "Skat"))
@@ -79,9 +62,9 @@ def test_sync_removes_a_key_the_source_dropped():
     ],
 )
 def test_sync_keeps_the_order_of_existing_entries_and_puts_a_new_key_after_its_predecessor_in_the_source(
-    present, expected
+    present, expected, source_catalog
 ):
-    source = source_of(x_a="A", x_b="B", x_c="C")
+    source = source_catalog(x_a="A", x_b="B", x_c="C")
 
     synced = sync_translation(source, frozenset(), tuple(entry(f"x.{name}", name.upper(), "t") for name in present))
 
@@ -119,8 +102,8 @@ def test_sync_removes_a_category_the_language_does_not_take(seats):
     ]
 
 
-def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_follows_its_change():
-    source = source_of(table_seats_one="{count} Platz", table_seats_other="{count} Sitzplätze")
+def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_follows_its_change(source_catalog):
+    source = source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Sitzplätze")
     translation = (
         entry("table.seats.one", "{count} Platz", "{count} miejsce"),
         entry("table.seats.few", "{count} Plätze", "{count} miejsca"),
@@ -136,9 +119,9 @@ def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_fo
     )
 
 
-def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_key_and_back():
-    plain = source_of(table_seats="Plätze")
-    family = source_of(table_seats_other="{count} Plätze")
+def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_key_and_back(source_catalog):
+    plain = source_catalog(table_seats="Plätze")
+    family = source_catalog(table_seats_other="{count} Plätze")
 
     to_plain = sync_translation(plain, JAPANESE, (entry("table.seats.other", "{count} Plätze", "席"),))
     to_family = sync_translation(family, JAPANESE, to_plain)

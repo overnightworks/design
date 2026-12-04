@@ -198,14 +198,8 @@ def test_a_consumer_assigning_to_the_words_of_a_module_fails_tsc_strict(tmp_path
 
 
 @pytest.fixture
-def family_catalog():
-    return SourceCatalog(
-        language=LanguageTag("de"),
-        entries=(
-            Entry(key=Key("table.seats.one"), text="{name} hat {count} Platz"),
-            Entry(key=Key("table.seats.other"), text="{name} hat {count} Plätze"),
-        ),
-    )
+def family_catalog(source_catalog):
+    return source_catalog(table_seats_one="{name} hat {count} Platz", table_seats_other="{name} hat {count} Plätze")
 
 
 def seats(arguments: str, module: str = "de") -> str:

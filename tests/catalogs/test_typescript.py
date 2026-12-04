@@ -6,17 +6,6 @@ from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, Tran
 from design.catalogs.typescript import render, render_loader, render_translation
 
 
-@pytest.fixture
-def source_catalog():
-    def build(**texts):
-        return SourceCatalog(
-            language=LanguageTag("de"),
-            entries=tuple(Entry(key=Key(key.replace("_", ".")), text=text) for key, text in texts.items()),
-        )
-
-    return build
-
-
 def test_render_writes_the_language_the_written_out_type_the_words_and_the_key_type(source_catalog):
     module = render(source_catalog(table_seatFree="Frei", app_name="Skat"))
 
@@ -165,11 +154,11 @@ def test_a_text_without_gaps_but_with_doubled_braces_is_a_string_with_single_bra
     assert evaluate({"de.ts": render(source_catalog(chat_text="Nutze {{Klammern}}"))}, probe) == "Nutze {Klammern}"
 
 
-def family_catalog(language, **texts):
+@pytest.fixture
+def translation_family_catalog(catalog):
     """A translation catalog holding one plural family `table.seats`, by category."""
-    return TranslationCatalog(
-        language=LanguageTag(language),
-        entries=tuple(Entry(Key(f"table.seats.{category}"), text) for category, text in texts.items()),
+    return lambda language, **texts: catalog(
+        TranslationCatalog, language, {f"table_seats_{category}": text for category, text in texts.items()}
     )
 
 
@@ -232,31 +221,34 @@ def test_render_writes_a_family_as_one_function_of_the_count_choosing_by_one_hoi
     ],
 )
 def test_a_family_function_chooses_the_sentence_of_the_category_its_language_gives_the_count(
-    evaluate, language, categories, counts, expected
+    evaluate, language, categories, counts, expected, translation_family_catalog
 ):
-    catalog = family_catalog(language, **sentences(*categories))
+    catalog = translation_family_catalog(language, **sentences(*categories))
     module = render_translation(catalog, LanguageTag("de"))
 
     assert evaluate({f"{language}.ts": module}, call_seats(counts, language)) == expected
 
 
-def test_a_family_function_falls_back_to_other_for_a_category_the_family_lacks(evaluate):
-    module = render_translation(family_catalog("fr", one="eins", other="viele"), LanguageTag("de"))
+def test_a_family_function_falls_back_to_other_for_a_category_the_family_lacks(evaluate, translation_family_catalog):
+    module = render_translation(translation_family_catalog("fr", one="eins", other="viele"), LanguageTag("de"))
 
     assert evaluate({"fr.ts": module}, call_seats((1, 1000000), "fr")) == ["eins", "viele"]
 
 
-def test_a_family_function_returns_a_category_sentence_that_leaves_out_the_count_without_it(evaluate):
+def test_a_family_function_returns_a_category_sentence_that_leaves_out_the_count_without_it(
+    evaluate, translation_family_catalog
+):
     module = render_translation(
-        family_catalog("de", one="Ein Platz frei", other="{count} Plätze frei"), LanguageTag("de")
+        translation_family_catalog("de", one="Ein Platz frei", other="{count} Plätze frei"), LanguageTag("de")
     )
 
     assert evaluate({"de.ts": module}, call_seats((1, 3), "de")) == ["Ein Platz frei", "3 Plätze frei"]
 
 
-def test_a_family_function_fills_the_gaps_beside_the_count(evaluate):
+def test_a_family_function_fills_the_gaps_beside_the_count(evaluate, translation_family_catalog):
     module = render_translation(
-        family_catalog("en", one="{name} has {count} seat", other="{name} has {count} seats"), LanguageTag("de")
+        translation_family_catalog("en", one="{name} has {count} seat", other="{name} has {count} seats"),
+        LanguageTag("de"),
     )
     probe = (
         'import { words } from "./en.ts";'
@@ -266,11 +258,11 @@ def test_a_family_function_fills_the_gaps_beside_the_count(evaluate):
     assert evaluate({"en.ts": module}, probe) == "Eva has 1,234 seats"
 
 
-def test_a_family_and_a_plain_text_of_a_translation_are_two_keys_of_its_words(evaluate):
+def test_a_family_and_a_plain_text_of_a_translation_are_two_keys_of_its_words(evaluate, translation_family_catalog):
     catalog = TranslationCatalog(
         language=LanguageTag("pl"),
         entries=(
-            *family_catalog("pl", **sentences("one", "few", "many", "other")).entries,
+            *translation_family_catalog("pl", **sentences("one", "few", "many", "other")).entries,
             Entry(Key("app.name"), "Skat"),
         ),
     )
