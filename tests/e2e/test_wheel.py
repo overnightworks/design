@@ -4,6 +4,7 @@ import functools
 import hashlib
 import http.server
 import json
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
+import coverage
 import pytest
 
 from design.catalogs.command import MISSING_EXTRA
@@ -251,17 +253,44 @@ def run_declared_command(installed_package, tmp_path):
     ].split(":")
     probe = (
         "import importlib, sys; sys.path[:0] = sys.argv[1:];"
+        "import coverage; coverage.process_startup();"
         f"sys.exit(getattr(importlib.import_module({module!r}), {function!r})([]))"
     )
+    # -S keeps the environment's site-packages, and so Babel, out of the import path; a directory holding only a link
+    # to the coverage package lets the probe measure itself without them
+    coverage_only = tmp_path / "coverage-only"
+    coverage_only.mkdir()
+    (coverage_only / "coverage").symlink_to(Path(coverage.__file__).parent)
+    measurement = tmp_path / "measurement.rc"
+    running = coverage.Coverage.current()
+    if running is not None:
+        # the probe adds its data to the run that spawned it, so it takes that run's mode and data file; it measures by
+        # path, since a source package would also record the installed files it never executed
+        measurement.write_text(
+            f"[run]\nparallel = true\nbranch = {running.config.branch}\n"
+            f"include = {wheel.parent / 'site' / 'design' / '*'}\n"
+            f"data_file = {Path(running.config.data_file).resolve()}\n"
+        )
+    project = tmp_path / "project"
+    project.mkdir()
 
     def run(*extra_path: Path) -> subprocess.CompletedProcess[str]:
-        # -S keeps the environment's site-packages, and so Babel, out of the import path
         return subprocess.run(
-            [sys.executable, "-I", "-S", "-c", probe, str(wheel.parent / "site"), *map(str, extra_path)],
-            cwd=tmp_path,
+            [
+                sys.executable,
+                "-I",
+                "-S",
+                "-c",
+                probe,
+                str(coverage_only),
+                str(wheel.parent / "site"),
+                *map(str, extra_path),
+            ],
+            cwd=project,
             capture_output=True,
             text=True,
             check=False,
+            env={**os.environ, **({"COVERAGE_PROCESS_START": str(measurement)} if running is not None else {})},
         )
 
     return run
