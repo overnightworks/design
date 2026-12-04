@@ -1,0 +1,8 @@
+claim_id = "50a9085d795f48b18e7946e3d2dfa446"
+agent = "Claude ab245b25-97c1-41f4-ae57-0b8d42651b93"
+role = "builder"
+base = "e48e9d4c1fae3eec529f1aeeae82bdd1d95ef8ce"
+branch = "claude/issue-402-turnstate-wraps-its-word-at-its-spaces-w"
+scope = ["docs/stylesheet.md", "src/lib/TurnState.svelte", "src/lib/TurnState.test.ts", "tests/e2e"]
+opened_commit = "23c0f08bf0fc4a56b30b04e298b8ddc5c7693aaf"
+whole_reason = "One part's layout: its component, its unit and browser tests, and its stylesheet entry."
