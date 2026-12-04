@@ -252,7 +252,7 @@ def run_declared_command(installed_package, tmp_path):
         "design-catalogs"
     ].split(":")
     probe = (
-        "import importlib, os, sys; sys.path[:0] = sys.argv[1:];"
+        "import importlib, sys; sys.path[:0] = sys.argv[1:];"
         "import coverage; coverage.process_startup();"
         f"sys.exit(getattr(importlib.import_module({module!r}), {function!r})([]))"
     )
