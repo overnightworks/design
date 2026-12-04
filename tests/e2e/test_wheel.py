@@ -262,14 +262,17 @@ def run_declared_command(installed_package, tmp_path):
     coverage_only.mkdir()
     (coverage_only / "coverage").symlink_to(Path(coverage.__file__).parent)
     measurement = tmp_path / "measurement.rc"
-    measurement.write_text(
-        f"[run]\nparallel = true\nbranch = true\nsource_pkgs = design\ndata_file = {REPOSITORY / '.coverage'}\n"
-    )
+    running = coverage.Coverage.current()
+    if running is not None:
+        # the probe adds its data to the run that spawned it, so it takes that run's mode and data file
+        measurement.write_text(
+            f"[run]\nparallel = true\nbranch = {running.config.branch}\nsource_pkgs = design\n"
+            f"data_file = {Path(running.config.data_file).resolve()}\n"
+        )
     project = tmp_path / "project"
     project.mkdir()
 
     def run(*extra_path: Path) -> subprocess.CompletedProcess[str]:
-        measured = coverage.Coverage.current() is not None
         return subprocess.run(
             [
                 sys.executable,
@@ -285,7 +288,7 @@ def run_declared_command(installed_package, tmp_path):
             capture_output=True,
             text=True,
             check=False,
-            env={**os.environ, **({"COVERAGE_PROCESS_START": str(measurement)} if measured else {})},
+            env={**os.environ, **({"COVERAGE_PROCESS_START": str(measurement)} if running is not None else {})},
         )
 
     return run
