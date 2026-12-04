@@ -208,10 +208,11 @@ function mountEarMarks(variant: string, words: KitWords): void {
 
 /**
  * The turn-state part: `alone` stacks the four outcomes and an unstated one, `tight` the same in containers
- * as wide as the word alone, `wrapped` in containers a little wider than the word's longest single word,
- * `here` shows it in the here row of an agent control beside a short and a long agent name.
+ * as wide as the word on one line, read once the font is in, `wrapped` in containers as wide as the word's
+ * longest single word, `here` shows it in the here row of an agent control beside a short and a long agent
+ * name.
  */
-function mountTurnState(variant: string, words: KitWords): void {
+async function mountTurnState(variant: string, words: KitWords): Promise<void> {
 	knownVariants('turn state', ['alone', 'tight', 'wrapped', 'here'], variant);
 	const outcomes: (TurnOutcome | undefined)[] = ['not_enabled', 'busy', 'budget_spent', 'unavailable', undefined];
 	if (variant === 'here') {
@@ -235,11 +236,25 @@ function mountTurnState(variant: string, words: KitWords): void {
 	}
 	const stage = document.createElement('div');
 	stage.className = variant === 'alone' ? 'turn-stage' : `turn-stage turn-stage-${variant}`;
+	// The tight stage stays hidden until its containers are narrowed, so the part is never seen wider.
+	if (variant === 'tight') stage.style.visibility = 'hidden';
 	document.body.append(stage);
 	for (const outcome of outcomes) {
 		const row = document.createElement('div');
 		stage.append(row);
 		mount(TurnState, { target: row, props: { outcome, words } });
+	}
+	if (variant === 'tight') {
+		// The word's width on one line, read once the font is in, becomes the container's fixed width.
+		await document.fonts.ready;
+		for (const row of stage.children) {
+			const part = row.querySelector('.turn-state');
+			if (!part) continue;
+			const range = document.createRange();
+			range.selectNodeContents([...part.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!);
+			(row as HTMLElement).style.width = `${Math.ceil(range.getBoundingClientRect().width)}px`;
+		}
+		stage.style.visibility = '';
 	}
 }
 
@@ -346,7 +361,7 @@ if (query.has('words')) {
 	});
 } else if (query.has('turn')) {
 	markPart('turn-state');
-	mountTurnState(query.get('turn') ?? '', await loadKitWords(pageLanguage));
+	await mountTurnState(query.get('turn') ?? '', await loadKitWords(pageLanguage));
 } else if (query.has('ear')) {
 	markPart('ear-mark');
 	mountEarMarks(query.get('ear') ?? '', await loadKitWords(pageLanguage));
