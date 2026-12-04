@@ -38,6 +38,25 @@ for (const consumer of consumerNames) {
 			});
 		}
 
+		test('lays the word under the mark, centred, when its container cannot hold both, and nothing overflows', async ({ page }) => {
+			await open(page, 'tight');
+			const parts = turnStatesIn(page, wordsOf.en);
+			await expect(parts).toHaveCount(4);
+			for (const part of await parts.all()) {
+				const mark = (await part.locator('svg').boundingBox())!;
+				const word = await part.evaluate((node) => {
+					const range = document.createRange();
+					const text = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!;
+					range.selectNodeContents(text);
+					return range.getBoundingClientRect();
+				});
+				expect(word.top).toBeGreaterThanOrEqual(mark.y + mark.height);
+				expect(Math.abs(mark.x + mark.width / 2 - (word.left + word.width / 2))).toBeLessThan(1);
+				expect(mark.width).toBe(15);
+				expect(await part.evaluate((node) => node.scrollWidth <= node.clientWidth && node.parentElement!.scrollWidth <= node.parentElement!.clientWidth)).toBe(true);
+			}
+		});
+
 		for (const colorScheme of colorSchemes) {
 			for (const width of widths) {
 				test(`paints the part in the muted ink on one line, in ${colorScheme} at ${width} px`, async ({ page }) => {
