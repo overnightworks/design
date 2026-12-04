@@ -1,9 +1,9 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import EarMark from './EarMark.svelte';
-import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
 describe('EarMark server-rendered in the source language', () => {
 	const language = sourceLanguage;

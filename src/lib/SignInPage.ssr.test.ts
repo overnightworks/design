@@ -1,9 +1,9 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import SignInPage from './SignInPage.svelte';
-import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 const kit = await loadWords(sourceLanguage);
 
 describe('SignInPage server-rendered in the source language', () => {

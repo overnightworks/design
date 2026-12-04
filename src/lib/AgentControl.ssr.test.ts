@@ -1,9 +1,9 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AgentControl from './AgentControl.svelte';
-import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
 describe('AgentControl server-rendered in the source language', () => {
 	const language = sourceLanguage;

@@ -2,9 +2,9 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import HearingSwitch from './HearingSwitch.svelte';
 import type { HearingKind } from './types.ts';
-import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
 describe('HearingSwitch server-rendered in the source language', () => {
 	const language = sourceLanguage;

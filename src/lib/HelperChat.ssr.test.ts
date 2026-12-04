@@ -3,9 +3,9 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import HelperChat from './HelperChat.svelte';
 import type { HelperChatProps, HelperMessage } from './types.ts';
-import { languages, loadWords, sourceLanguage, type Language } from './words/index.ts';
+import { loadWords, sourceLanguage, type Language } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
 const serverProps = async (language: Language, overrides: Partial<HelperChatProps<HelperMessage>> = {}): Promise<HelperChatProps<HelperMessage>> => ({
 	messages: [],
