@@ -1,8 +1,0 @@
-claim_id = "f2382c7ede11416abfd42721f8552d97"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "ee3c7ca291f0d14fae6b33c7b6e8dd460182549a"
-branch = "claude/issue-388-lang-triage-retire-and-cite"
-scope = ["docs/ARCHITECTURE.md", "docs/languages.md", "quality/baseline.toml", "tests/catalogs/test_command.py", "tests/e2e/test_npm_package.py"]
-opened_commit = "2a8b65542bfec18d48191a9b0b405c364919a93e"
-whole_reason = "Retiring an ID, citing the rest and emptying the baseline are one change that quality check judges together."
