@@ -1,0 +1,8 @@
+claim_id = "65e23d736aaa4de895ce62e84be6abf4"
+agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
+role = "builder"
+base = "95b02cd7930bf369750fe46ba0d7ded9cb3e70a8"
+branch = "claude/issue-384-lang-rules-cited-by-tests"
+scope = ["quality/baseline.toml", "src/lib", "src/support", "tests"]
+opened_commit = "86b6b20958c7ce73c1a4a740edb54252745ee316"
+whole_reason = "Citing a rule and removing its baseline entry are one change, and the proving tests sit across the Python, Vitest and Playwright suites."
