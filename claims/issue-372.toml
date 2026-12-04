@@ -1,8 +1,0 @@
-claim_id = "ef41572c2ebe44e0b0dc66d4a7480128"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "029def3ad88dd5fb134f17505fe302affb06be80"
-branch = "claude/issue-372-consumers-build-once"
-scope = ["tests/e2e/build-consumer.ts", "tests/e2e/global-setup.ts", "tests/e2e/kit-words.spec.ts", "tests/e2e/playwright.config.ts"]
-opened_commit = "00468c34ddca72bbc68842e6a92fa03d6af778b3"
-whole_reason = "The global setup, the build helper that stops building, the spec that drops its own build and the worker settings only work together: workers rise only once no spec builds into shared paths."
