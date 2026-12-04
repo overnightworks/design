@@ -22,8 +22,10 @@
 <style>
 	.turn-state {
 		display: inline-flex;
-		flex: none;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: center;
 		gap: 6px;
 		color: var(--text-muted);
 		font-family: var(--font-body);

@@ -78,6 +78,7 @@ export const variants: readonly Variant[] = [
 	{ part: earMark, label: 'Two agents on another person’s tile', query: 'ear=two' },
 	{ part: earMark, label: 'An agent whose name does not fit', query: 'ear=long' },
 	{ part: turnState, label: 'Each outcome on its own', query: 'turn=alone' },
+	{ part: turnState, label: 'Each outcome in a container as narrow as its word', query: 'turn=tight' },
 	{ part: turnState, label: 'In the here row of an agent control', query: 'turn=here' },
 	{ part: signInCard, label: 'Signed-out card', query: 'sign-in-card=signed-out' },
 	{ part: signInCard, label: 'No-access card', query: 'sign-in-card=no-access' },
