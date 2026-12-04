@@ -1,8 +1,0 @@
-claim_id = "63255c8d85b84c9eaded6844c983b84d"
-agent = "Claude ab245b25-97c1-41f4-ae57-0b8d42651b93"
-role = "builder"
-base = "2ec1651cff4407f1c016eca1518c42204690e5f7"
-branch = "claude/issue-395-turnstate-wraps-its-word-under-its-mark"
-scope = ["docs/stylesheet.md", "src/lib/TurnState.svelte", "src/lib/TurnState.test.ts", "tests/e2e"]
-opened_commit = "0babdd792884d2858166b905160381ee74dfeed5"
-whole_reason = "The part, its unit test, its browser proof and the parts page that shows it change together."
