@@ -35,7 +35,7 @@ const field = (root: HTMLElement) => root.querySelector('textarea')!;
 const status = (root: HTMLElement) => root.querySelector('[role="status"]');
 const visibleLine = (root: HTMLElement) => root.querySelector('ol [aria-hidden="true"]');
 
-// The bubble, the AI mark and the tool row have no role (gaps named on #276): the bubble is the item's content after its speaker, the mark the element worded with the kit's AI mark word, the tool row the parent of the kit's tool word.
+// The bubble, the AI mark and the tool row have no role: the bubble is the item's content after its speaker, the mark the element worded with the kit's AI mark word, the tool row the parent of the kit's tool word.
 const bubbleOf = (item: Element) => (item.lastElementChild === item.firstElementChild ? null : item.lastElementChild);
 const bubbles = (root: HTMLElement) => [...root.querySelectorAll('li')].map(bubbleOf).filter((bubble) => bubble !== null);
 const aiMarks = (scope: Element) => [...scope.querySelectorAll('span')].filter((candidate) => candidate.textContent === en['aiMark.label'] && candidate.children.length === 0);
