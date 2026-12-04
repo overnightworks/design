@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from './coverage.ts';
 import type { KitLanguage } from 'overnightworks-design';
 import { loadWords } from '../../src/lib/words/index.ts';
-import { buildConsumer, loadKitWordsUnderNode, origin, routeTo } from './build-consumer.ts';
+import { consumerOutput, loadKitWordsUnderNode, origin, routeTo } from './build-consumer.ts';
 
 const catalogs = join(dirname(fileURLToPath(import.meta.url)), '../../src/catalogs');
 const languages = readdirSync(catalogs)
@@ -15,10 +15,7 @@ const languages = readdirSync(catalogs)
 const firstKey = /^msgctxt "(.+)"$/m.exec(readFileSync(join(catalogs, 'de.po'), 'utf8'))![1];
 
 test.describe('the kit words in a production consumer', () => {
-	let outDir: string;
-	test.beforeAll(async () => {
-		outDir = await buildConsumer('imported');
-	});
+	const outDir = consumerOutput('imported');
 
 	test('emit one chunk per kit language', () => {
 		const assets = join(outDir, 'assets');
