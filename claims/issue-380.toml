@@ -1,8 +1,0 @@
-claim_id = "0bc955f6e65a432a9735639251676014"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "90ca2291a3d4293ce6ef5497aaa4fbe8e63d348f"
-branch = "claude/issue-380-comments-and-babel-branch-measured"
-scope = ["pyproject.toml", "src/design/catalogs/command.py", "src/lib/HelperChat.test.ts", "tests/e2e/test_wheel.py", "uv.lock"]
-opened_commit = "3af67b1627dc4dc7bdc86b0e370a564a034ea870"
-whole_reason = "The coverage setting, the test that starts the measured subprocess, the branch whose pragma goes and the lock entry for coverage as a named dev dependency only prove the branch together."
