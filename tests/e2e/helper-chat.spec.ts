@@ -3,9 +3,8 @@ import type { Locator, Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { expectNoWcagViolations } from './axe.ts';
 import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
-import { expectFocusRing, numberOf, resolveStyle } from './probe.ts';
+import { expectFocusRing, numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
-const reportsOf = (page: Page) => page.evaluate(() => window.reports);
 // The bubble, the AI mark and the tool row have no role: the bubble is the message's content after its speaker line,
 // the mark the element worded with the kit's AI mark word, the tool row the parent of the line that names its tool.
 const bubbleOf = (page: Page, text: string) => page.getByRole('listitem').filter({ hasText: text }).locator(':scope > *').nth(1);
@@ -99,10 +98,10 @@ for (const consumer of consumerNames) {
 						expect(await radiusOf(send)).toBeLessThan(await radiusOf(field));
 						expect(await radiusOf(field)).toBeLessThan(await radiusOf(bubble));
 						await expect(bubble).toHaveCSS('background-color', tokens.color);
-						expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+						expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
 						const sendBox = (await send.boundingBox())!;
-						expect(sendBox.height).toBeGreaterThanOrEqual(44);
-						expect(sendBox.width).toBeGreaterThanOrEqual(44);
+						expect(sendBox.height).toBeGreaterThanOrEqual(touchTargetFloor);
+						expect(sendBox.width).toBeGreaterThanOrEqual(touchTargetFloor);
 
 						const row = rowOf(page, 'rewrite_section');
 						await expect(row).toHaveCSS('color', tokens['border-top-color']);

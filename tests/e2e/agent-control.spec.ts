@@ -3,7 +3,7 @@ import { expect, test } from './coverage.ts';
 import type { Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
-import { numberOf, resolveStyle } from './probe.ts';
+import { numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 /** Node cannot import a `.svelte` module, so the one owner's constant is read from its source. */
 const outcomeMilliseconds = Number(
@@ -12,12 +12,9 @@ const outcomeMilliseconds = Number(
 	)![1]
 );
 
-const touchRowFloor = 44;
 /** The names of the consumer page's rows. */
 const mozart = 'Mozart';
 const leonardo = 'Leonardo da Vinci, the long-named painter and inventor';
-
-const reportsOf = (page: Page) => page.evaluate(() => window.reports);
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the agent control', consumer), () => {
@@ -96,7 +93,7 @@ for (const consumer of consumerNames) {
 				const rows = await page.getByRole('listitem').all();
 				expect(rows).toHaveLength(3);
 				for (const row of rows) {
-					expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(touchRowFloor);
+					expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
 				}
 			});
 		});
@@ -108,7 +105,7 @@ for (const consumer of consumerNames) {
 				await open(page);
 				expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(false);
 				const row = page.getByRole('listitem').first();
-				expect((await row.boundingBox())!.height).toBeLessThan(touchRowFloor);
+				expect((await row.boundingBox())!.height).toBeLessThan(touchTargetFloor);
 			});
 		});
 

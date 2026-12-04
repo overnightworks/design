@@ -21,6 +21,19 @@ export function resolveStyle(
 	);
 }
 
+/** The smallest height and width of a touch target the kit holds, in CSS pixels. */
+export const touchTargetFloor = 44;
+
+/** The reports the consumer page's app callbacks made, in order. */
+export const reportsOf = (page: Page) => page.evaluate(() => window.reports);
+
+/** The computed values of the named properties of one element. */
+export const computedOf = (element: Locator, properties: readonly string[]) =>
+	element.evaluate((node, names) => {
+		const style = getComputedStyle(node);
+		return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
+	}, properties);
+
 /** The computed value of a length or number property of one element, as a number. */
 export const numberOf = (element: Locator, property: string): Promise<number> =>
 	element.evaluate((node, name) => parseFloat(getComputedStyle(node).getPropertyValue(name)), property);

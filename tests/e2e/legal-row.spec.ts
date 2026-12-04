@@ -1,16 +1,9 @@
 import { expect, test } from './coverage.ts';
-import type { Locator } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
-import { resolveStyle } from './probe.ts';
+import { computedOf, resolveStyle } from './probe.ts';
 
 const rowProperties = ['display', 'flex-wrap', 'justify-content', 'gap', 'font-size'] as const;
 const linkProperties = ['color', 'border-bottom-color', 'border-bottom-style', 'border-bottom-width'] as const;
-
-const computedOf = (element: Locator, properties: readonly string[]) =>
-	element.evaluate((node, names) => {
-		const style = getComputedStyle(node);
-		return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
-	}, properties);
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the legal row', consumer), () => {

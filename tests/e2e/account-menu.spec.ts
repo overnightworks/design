@@ -2,11 +2,10 @@ import { expect, test } from './coverage.ts';
 import type { Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
-import { resolveStyle } from './probe.ts';
+import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 const legalNames = ['Impressum', 'Datenschutz', 'Nutzungsbedingungen'];
 const typedName = 'Alex mcExample';
-const touchRowFloor = 44;
 const legalLinkFloor = 24;
 
 const panelOf = (page: Page) => page.getByRole('link', { name: typedName }).locator('..');
@@ -28,8 +27,6 @@ async function expectLegalLinksReachTheFloor(page: Page): Promise<void> {
 		);
 	}
 }
-
-const reportsOf = (page: Page) => page.evaluate(() => window.reports);
 
 /** The requests the page itself makes, to compare with the assets it was routed. */
 function watchRequests(page: Page): { method: string; pathname: string }[] {
@@ -122,7 +119,7 @@ for (const consumer of consumerNames) {
 				];
 				expect(rows.length).toBeGreaterThan(0);
 				for (const row of rows) {
-					expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(touchRowFloor);
+					expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
 				}
 				const nameHeight = (await page.getByRole('link', { name: typedName }).boundingBox())!.height;
 				const settingsHeight = (await page.getByRole('button', { name: 'Settings' }).boundingBox())!
@@ -144,7 +141,7 @@ for (const consumer of consumerNames) {
 				await open(page);
 				expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(false);
 				const radioRow = page.getByRole('radio', { name: en['account.followSystem'] }).locator('..');
-				expect((await radioRow.boundingBox())!.height).toBeLessThan(touchRowFloor);
+				expect((await radioRow.boundingBox())!.height).toBeLessThan(touchTargetFloor);
 			});
 
 			test('every legal link reaches its floor', async ({ page }) => {
