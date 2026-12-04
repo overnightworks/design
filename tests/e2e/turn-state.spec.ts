@@ -59,6 +59,38 @@ for (const consumer of consumerNames) {
 			});
 		}
 
+		for (const language of languages) {
+			test(`wraps the word at its spaces, each line centred under the mark, when it alone is wider than its container, and nothing overflows, in the ${language} words`, async ({ page }) => {
+				await open(page, 'wrapped', language);
+				const words = wordsOf[language];
+				const parts = turnStatesIn(page, words);
+				await expect(parts).toHaveText([
+					words['turnState.notEnabled'],
+					words['turnState.busy'],
+					words['turnState.budgetSpent'],
+					words['turnState.unavailable']
+				]);
+				for (const part of await parts.all()) {
+					const box = (await part.boundingBox())!;
+					const mark = (await part.locator('svg').boundingBox())!;
+					const lines = await part.evaluate((node) => {
+						const range = document.createRange();
+						const text = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!;
+						range.selectNodeContents(text);
+						return [...range.getClientRects()].map(({ left, right, top }) => ({ left, right, top }));
+					});
+					expect(lines.length).toBeGreaterThan(1);
+					for (const line of lines) {
+						expect(line.top).toBeGreaterThanOrEqual(mark.y + mark.height);
+						expect(line.left).toBeGreaterThanOrEqual(box.x);
+						expect(line.right).toBeLessThanOrEqual(box.x + box.width);
+						expect(Math.abs(mark.x + mark.width / 2 - (line.left + line.right) / 2)).toBeLessThan(1.5);
+					}
+					expect(await part.evaluate((node) => node.scrollWidth <= node.clientWidth && node.parentElement!.scrollWidth <= node.parentElement!.clientWidth)).toBe(true);
+				}
+			});
+		}
+
 		for (const colorScheme of colorSchemes) {
 			for (const width of widths) {
 				test(`paints the part in the muted ink on one line, in ${colorScheme} at ${width} px`, async ({ page }) => {
@@ -68,7 +100,6 @@ for (const consumer of consumerNames) {
 					const tokens = await resolveStyle(page, { color: 'var(--text-muted)' }, ['color']);
 					const part = turnStatesIn(page, wordsOf.en).first();
 					await expect(part).toHaveCSS('color', tokens.color);
-					await expect(part).toHaveCSS('white-space', 'nowrap');
 					const box = (await part.boundingBox())!;
 					const markBox = (await part.locator('svg').boundingBox())!;
 					expect(markBox.width).toBeGreaterThan(0);

@@ -30,7 +30,7 @@
 		color: var(--text-muted);
 		font-family: var(--font-body);
 		font-size: 13px;
-		white-space: nowrap;
+		text-align: center;
 	}
 	svg {
 		width: 15px;

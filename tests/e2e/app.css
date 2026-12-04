@@ -66,10 +66,6 @@ body {
 	margin: 8px;
 }
 
-/* A container as wide as its widest unbreakable item: the word of the part, so mark and word cannot sit side by side. */
-.turn-stage-tight > div {
-	width: min-content;
-}
 
 .turn-stage {
 	display: flex;
