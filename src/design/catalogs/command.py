@@ -191,12 +191,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     try:
         from design.catalogs.po_file import list_files
-    # Only tests/e2e/test_wheel.py reaches this branch, in a subprocess under `python -I -S`. Measured with
-    # coverage 7.17.2: `[tool.coverage.run] patch = ["subprocess"]` starts coverage from a .pth file in
-    # site-packages, which -S never reads, and the run still printed command.py at 17 % with lines 182-213
-    # missing. Measuring it would mean importing coverage in the probe, which puts the environment's
-    # site-packages, and so Babel, back on the path.
-    except ModuleNotFoundError as error:  # pragma: no cover
+    except ModuleNotFoundError as error:
         if not (error.name or "").startswith("babel"):
             raise
         return fail(MISSING_EXTRA)

@@ -4,6 +4,7 @@ import functools
 import hashlib
 import http.server
 import json
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
+import coverage
 import pytest
 
 from design.catalogs.command import MISSING_EXTRA
@@ -250,18 +252,40 @@ def run_declared_command(installed_package, tmp_path):
         "design-catalogs"
     ].split(":")
     probe = (
-        "import importlib, sys; sys.path[:0] = sys.argv[1:];"
+        "import importlib, os, sys; sys.path[:0] = sys.argv[1:];"
+        "import coverage; coverage.process_startup();"
         f"sys.exit(getattr(importlib.import_module({module!r}), {function!r})([]))"
     )
+    # -S keeps the environment's site-packages, and so Babel, out of the import path; a directory holding only a link
+    # to the coverage package lets the probe measure itself without them
+    coverage_only = tmp_path / "coverage-only"
+    coverage_only.mkdir()
+    (coverage_only / "coverage").symlink_to(Path(coverage.__file__).parent)
+    measurement = tmp_path / "measurement.rc"
+    measurement.write_text(
+        f"[run]\nparallel = true\nbranch = true\nsource_pkgs = design\ndata_file = {REPOSITORY / '.coverage'}\n"
+    )
+    project = tmp_path / "project"
+    project.mkdir()
 
     def run(*extra_path: Path) -> subprocess.CompletedProcess[str]:
-        # -S keeps the environment's site-packages, and so Babel, out of the import path
+        measured = coverage.Coverage.current() is not None
         return subprocess.run(
-            [sys.executable, "-I", "-S", "-c", probe, str(wheel.parent / "site"), *map(str, extra_path)],
-            cwd=tmp_path,
+            [
+                sys.executable,
+                "-I",
+                "-S",
+                "-c",
+                probe,
+                str(coverage_only),
+                str(wheel.parent / "site"),
+                *map(str, extra_path),
+            ],
+            cwd=project,
             capture_output=True,
             text=True,
             check=False,
+            env={**os.environ, **({"COVERAGE_PROCESS_START": str(measurement)} if measured else {})},
         )
 
     return run
