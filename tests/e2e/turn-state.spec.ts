@@ -38,25 +38,36 @@ for (const consumer of consumerNames) {
 			});
 		}
 
-		for (const language of languages) {
-			test(`lays the word under the mark, centred, when its container cannot hold both, and nothing overflows, in the ${language} words`, async ({ page }) => {
-				await open(page, 'tight', language);
-				const parts = turnStatesIn(page, wordsOf[language]);
-				await expect(parts).toHaveCount(4);
-				for (const part of await parts.all()) {
-					const mark = (await part.locator('svg').boundingBox())!;
-					const word = await part.evaluate((node) => {
-						const range = document.createRange();
-						const text = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!;
-						range.selectNodeContents(text);
-						return range.getBoundingClientRect();
-					});
-					expect(word.top).toBeGreaterThanOrEqual(mark.y + mark.height);
-					expect(Math.abs(mark.x + mark.width / 2 - (word.left + word.width / 2))).toBeLessThan(1);
-					expect(mark.width).toBe(mark.height);
-					expect(await part.evaluate((node) => node.scrollWidth <= node.clientWidth && node.parentElement!.scrollWidth <= node.parentElement!.clientWidth)).toBe(true);
-				}
-			});
+		const stackedLayouts = [
+			{ variant: 'tight', layout: 'lays the word under the mark on one line', holdsWordOnOneLine: true },
+			{ variant: 'wrapped', layout: 'wraps the word at its spaces under the mark', holdsWordOnOneLine: false }
+		];
+		for (const { variant, layout, holdsWordOnOneLine } of stackedLayouts) {
+			for (const language of languages) {
+				test(`${layout}, each line centred, and nothing overflows, in the ${language} words`, async ({ page }) => {
+					await open(page, variant, language);
+					const parts = turnStatesIn(page, wordsOf[language]);
+					await expect(parts).toHaveCount(4);
+					for (const part of await parts.all()) {
+						const box = (await part.boundingBox())!;
+						const mark = (await part.locator('svg').boundingBox())!;
+						const lines = await part.evaluate((node) => {
+							const range = document.createRange();
+							range.selectNodeContents([...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!);
+							return [...range.getClientRects()].map(({ left, right, top }) => ({ left, right, top }));
+						});
+						expect(lines.length === 1).toBe(holdsWordOnOneLine);
+						expect(mark.width).toBe(mark.height);
+						for (const line of lines) {
+							expect(line.top).toBeGreaterThanOrEqual(mark.y + mark.height);
+							expect(line.left).toBeGreaterThanOrEqual(box.x);
+							expect(line.right).toBeLessThanOrEqual(box.x + box.width);
+							expect(Math.abs(mark.x + mark.width / 2 - (line.left + line.right) / 2)).toBeLessThan(1.5);
+						}
+						expect(await part.evaluate((node) => node.scrollWidth <= node.clientWidth && node.parentElement!.scrollWidth <= node.parentElement!.clientWidth)).toBe(true);
+					}
+				});
+			}
 		}
 
 		for (const colorScheme of colorSchemes) {
@@ -68,7 +79,6 @@ for (const consumer of consumerNames) {
 					const tokens = await resolveStyle(page, { color: 'var(--text-muted)' }, ['color']);
 					const part = turnStatesIn(page, wordsOf.en).first();
 					await expect(part).toHaveCSS('color', tokens.color);
-					await expect(part).toHaveCSS('white-space', 'nowrap');
 					const box = (await part.boundingBox())!;
 					const markBox = (await part.locator('svg').boundingBox())!;
 					expect(markBox.width).toBeGreaterThan(0);

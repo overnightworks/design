@@ -66,8 +66,17 @@ body {
 	margin: 8px;
 }
 
-/* A container as wide as its widest unbreakable item: the word of the part, so mark and word cannot sit side by side. */
+/* A container as wide as the word of the part on one line, so mark and word cannot sit side by side. */
 .turn-stage-tight > div {
+	width: min-content;
+}
+
+.turn-stage-tight .turn-state {
+	white-space: nowrap;
+}
+
+/* A container as wide as the longest single word of the part, narrower than the whole word. */
+.turn-stage-wrapped > div {
 	width: min-content;
 }
 

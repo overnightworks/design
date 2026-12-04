@@ -208,11 +208,11 @@ function mountEarMarks(variant: string, words: KitWords): void {
 
 /**
  * The turn-state part: `alone` stacks the four outcomes and an unstated one, `tight` the same in containers
- * as wide as the word alone, `here` shows it in the here row of an agent control beside a short and a long
- * agent name.
+ * as wide as the word alone, `wrapped` in containers a little wider than the word's longest single word,
+ * `here` shows it in the here row of an agent control beside a short and a long agent name.
  */
 function mountTurnState(variant: string, words: KitWords): void {
-	knownVariants('turn state', ['alone', 'tight', 'here'], variant);
+	knownVariants('turn state', ['alone', 'tight', 'wrapped', 'here'], variant);
 	const outcomes: (TurnOutcome | undefined)[] = ['not_enabled', 'busy', 'budget_spent', 'unavailable', undefined];
 	if (variant === 'here') {
 		const narrowStage = document.createElement('div');
@@ -234,7 +234,7 @@ function mountTurnState(variant: string, words: KitWords): void {
 		return;
 	}
 	const stage = document.createElement('div');
-	stage.className = variant === 'tight' ? 'turn-stage turn-stage-tight' : 'turn-stage';
+	stage.className = variant === 'alone' ? 'turn-stage' : `turn-stage turn-stage-${variant}`;
 	document.body.append(stage);
 	for (const outcome of outcomes) {
 		const row = document.createElement('div');
