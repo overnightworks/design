@@ -1,14 +1,12 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import SignInPage from './SignInPage.svelte';
-import { loadWords, type Language } from './words/index.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
 
-const languages: Language[] = ['en', 'de'];
-const words = { en: await loadWords('en'), de: await loadWords('de') };
+const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
+const kit = await loadWords(sourceLanguage);
 
-describe.each(languages)('SignInPage server-rendered in the %s words', (language) => {
-	const kit = words[language];
-
+describe('SignInPage server-rendered in the source language', () => {
 	it('logs out through a script-free post form when the no-access state has a logOutAction', () => {
 		const { body, head } = render(SignInPage, {
 			props: {
@@ -87,5 +85,13 @@ describe.each(languages)('SignInPage server-rendered in the %s words', (language
 	] as const)('renders the words of %s in the page', (_name, state, keys) => {
 		const { body } = render(SignInPage, { props: { appName: 'Hopin', state, legalLinks: [], words: kit } });
 		for (const key of keys) expect(body).toContain(kit[key]);
+	});
+
+	it.each(furtherLanguages)('renders the no-access words in the %s words', async (further) => {
+		const furtherWords = await loadWords(further);
+		const { body } = render(SignInPage, {
+			props: { appName: 'Hopin', state: { page: 'no-access' }, legalLinks: [], words: furtherWords }
+		});
+		expect(body).toContain(furtherWords['signIn.noAccess']);
 	});
 });

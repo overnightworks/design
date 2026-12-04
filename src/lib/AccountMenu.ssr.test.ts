@@ -1,10 +1,10 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AccountMenu from './AccountMenu.svelte';
-import { loadWords, type Language } from './words/index.ts';
+import { languages, loadWords } from './words/index.ts';
 
 describe('AccountMenu server-rendered', () => {
-	it.each<Language>(['en', 'de'])(
+	it.each(languages)(
 		'logs out through a script-free post form in the %s words when it has a logOutAction',
 		async (language) => {
 			const words = await loadWords(language);
@@ -36,7 +36,7 @@ describe('AccountMenu server-rendered', () => {
 		}
 	);
 
-	it.each<Language>(['en', 'de'])('names the legal row in the %s words', async (language) => {
+	it.each(languages)('names the legal row in the %s words', async (language) => {
 		const words = await loadWords(language);
 		const { body } = render(AccountMenu, {
 			props: {

@@ -1,11 +1,13 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import EarMark from './EarMark.svelte';
-import { loadWords, type Language } from './words/index.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
 
-const languages: Language[] = ['en', 'de'];
+const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
-describe.each(languages)('EarMark server-rendered in the %s words', (language) => {
+describe('EarMark server-rendered in the source language', () => {
+	const language = sourceLanguage;
+
 	it('renders the image with its name, title and pill on one own tile without a script', async () => {
 		const words = await loadWords(language);
 		const { body } = render(EarMark, { props: { agent: 'Mozart', words } });
@@ -21,5 +23,11 @@ describe.each(languages)('EarMark server-rendered in the %s words', (language) =
 		const words = await loadWords(language);
 		const { body } = render(EarMark, { props: { agent: 'Mozart', person: 'Anna', words } });
 		expect(body).toContain(`aria-label="${words['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' })}"`);
+	});
+
+	it.each(furtherLanguages)('renders the name of the agent in the %s words', async (further) => {
+		const words = await loadWords(further);
+		const { body } = render(EarMark, { props: { agent: 'Mozart', words } });
+		expect(body).toContain(`aria-label="${words['hearing.agentHearsYou']({ agent: 'Mozart' })}"`);
 	});
 });

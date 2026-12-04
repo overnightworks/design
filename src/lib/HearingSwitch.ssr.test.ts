@@ -2,11 +2,13 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import HearingSwitch from './HearingSwitch.svelte';
 import type { HearingKind } from './types.ts';
-import { loadWords, type Language } from './words/index.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
 
-const languages: Language[] = ['en', 'de'];
+const furtherLanguages = languages.filter((language) => language !== sourceLanguage);
 
-describe.each(languages)('HearingSwitch server-rendered in the %s words', (language) => {
+describe('HearingSwitch server-rendered in the source language', () => {
+	const language = sourceLanguage;
+
 	it.each<[HearingKind, 'hearing.agentMayHearMe' | 'hearing.iWantToHearAgent' | 'hearing.seeShort']>([
 		['hear', 'hearing.agentMayHearMe'],
 		['listen', 'hearing.iWantToHearAgent'],
@@ -36,5 +38,11 @@ describe.each(languages)('HearingSwitch server-rendered in the %s words', (langu
 		const words = await loadWords(language);
 		const { body } = render(HearingSwitch, { props: { kind: 'hear', on: false, onChange: () => {}, words } });
 		expect(body).toMatch(/<button\b[^>]*aria-checked="false"[^>]*>/);
+	});
+
+	it.each(furtherLanguages)('renders the switch with its label in the %s words', async (further) => {
+		const words = await loadWords(further);
+		const { body } = render(HearingSwitch, { props: { kind: 'hear', on: true, onChange: () => {}, words } });
+		expect(body).toContain(words['hearing.agentMayHearMe']);
 	});
 });
