@@ -208,8 +208,8 @@ function mountEarMarks(variant: string, words: KitWords): void {
 
 /**
  * The turn-state part: `alone` stacks the four outcomes and an unstated one, `tight` the same in containers
- * as wide as the word alone, `wrapped` in containers a little wider than the word's longest single word, `here` shows it in the here row of an agent control beside a short and a long
- * agent name.
+ * as wide as the word alone, `wrapped` in containers a little wider than the word's longest single word,
+ * `here` shows it in the here row of an agent control beside a short and a long agent name.
  */
 function mountTurnState(variant: string, words: KitWords): void {
 	knownVariants('turn state', ['alone', 'tight', 'wrapped', 'here'], variant);
@@ -234,25 +234,13 @@ function mountTurnState(variant: string, words: KitWords): void {
 		return;
 	}
 	const stage = document.createElement('div');
-	stage.className = 'turn-stage';
+	stage.className = variant === 'alone' ? 'turn-stage' : `turn-stage turn-stage-${variant}`;
 	document.body.append(stage);
 	for (const outcome of outcomes) {
 		const row = document.createElement('div');
 		stage.append(row);
 		mount(TurnState, { target: row, props: { outcome, words } });
-		if (outcome && variant !== 'alone') row.style.width = `${containerWidth(row, variant === 'tight')}px`;
 	}
-}
-
-/** The width of a row that holds the part's word on one line (`tight`), or its longest single word and a little more. */
-function containerWidth(row: HTMLElement, wordWidth: boolean): number {
-	const slack = 6;
-	row.style.width = wordWidth ? 'max-content' : 'min-content';
-	if (!wordWidth) return Math.ceil(row.getBoundingClientRect().width) + slack;
-	const text = [...row.firstElementChild!.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!;
-	const range = document.createRange();
-	range.selectNodeContents(text);
-	return Math.ceil(range.getBoundingClientRect().width);
 }
 
 const helperVariants = ['base', 'empty', 'scroll', 'running', 'problem', 'loading', 'failed', 'draft', 'archived', 'many', 'cancelsEscape', 'pickAtEnd'];
