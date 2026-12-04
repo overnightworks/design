@@ -1,0 +1,8 @@
+claim_id = "d546139ae50a4166aca3e0a2df21483e"
+agent = "Claude ab245b25-97c1-41f4-ae57-0b8d42651b93"
+role = "builder"
+base = "74d01f4e8dc075659768da9dc13edef44e2bc02e"
+branch = "claude/issue-390-docs-languages-md-gives-ids-only-under-a"
+scope = ["docs/languages.md", "src/lib", "tests/catalogs", "tests/e2e"]
+opened_commit = "2a68beca8af983ea7f7d9cb4b0c8c7bde6661084"
+whole_reason = "Retiring a proposed ID removes its citation from the test that proves it, so the document and the citing tests change together."
