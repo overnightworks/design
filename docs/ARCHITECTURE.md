@@ -223,7 +223,7 @@ loopback only, because its frames load module scripts a file address cannot.
 - Every language bundled in the components behind a `language` prop, an optional
   `words` prop with an English default, a Svelte context and a component that
   loads its own words: each ships every language or shows one on another's page,
-  and hides where the app's language is decided, which the app owns (LANG-17).
+  and hides where the app's language is decided, which the app owns.
 - The app's generator merging the kit's words from the installed wheel into the
   app's modules: it couples an app build to the wheel version and makes the
   generator a precondition for taking the kit.

@@ -39,6 +39,7 @@ def generated_module(request, clean_translation, python_module, module_for):
 
 
 def test_main_writes_the_typed_source_module_from_the_source_catalog(clean_source, module_path):
+    """LANG-21."""
     assert main([]) == 0
 
     written = module_path.read_text(encoding="utf-8")
@@ -230,7 +231,7 @@ def test_main_writes_no_python_module_where_the_declaration_names_none(clean_tra
 
 
 def test_main_reads_and_writes_the_paths_of_the_declaration(project, declare, catalog_text, block):
-    """LANG-23."""
+    """LANG-21, LANG-23."""
     declare(source="en", catalogs="locales", typescript="web/words")
     (project / "locales").mkdir()
     (project / "locales" / "en.po").write_text(catalog_text(block("app.name", "Skat"), language="en"), encoding="utf-8")

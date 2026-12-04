@@ -404,21 +404,23 @@ def test_a_consumer_imports_the_kit_words_from_the_words_export_without_allowing
     )
 
 
-def test_a_plain_node_process_loads_the_words_of_every_kit_language_from_the_words_export(consumer):
+def test_a_plain_node_process_loads_every_kit_word_in_every_kit_language_from_the_words_export(consumer):
     """LANG-3."""
-    catalogs = REPOSITORY / "src" / "catalogs"
-    first_key = re.search(r'^msgctxt "(.+)"$', (catalogs / "de.po").read_text(), re.MULTILINE).group(1)
     output = consumer.run_node(
         f"import {{ loadKitWords }} from '{consumer.name}/words';"
+        f"import {{ sourceLanguage }} from './node_modules/{consumer.name}/svelte-dist/words/index.js';"
         "const keys = {};"
         "for (const language of process.argv.slice(1)) keys[language] = Object.keys(await loadKitWords(language));"
-        "process.stdout.write(JSON.stringify(keys));",
+        "process.stdout.write(JSON.stringify({ sourceLanguage, keys }));",
         *catalog_languages(),
     )
-    keys = json.loads(output)
+    shipped = json.loads(output)
+    keys = shipped["keys"]
     assert sorted(keys) == catalog_languages()
     for language, loaded in keys.items():
-        assert first_key in loaded, language
+        assert sorted(loaded) == sorted(keys[shipped["sourceLanguage"]]), language
+        for key in ("signIn.logIn", "signIn.noAccess", "signIn.logOut", "account.logOut"):
+            assert key in loaded, (language, key)
 
 
 def test_a_consumer_cannot_load_kit_words_for_a_language_the_kit_lacks(consumer):
