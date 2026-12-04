@@ -3,6 +3,6 @@ agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
 role = "builder"
 base = "981fd04741f9aa1dc358cbc9af6fe7e239428f83"
 branch = "claude/issue-378-tests-one-language-kit-languages"
-scope = ["src/lib"]
+scope = ["src/lib", "src/support/furtherLanguages.ts"]
 opened_commit = "15e2038bd3198cffded7d9d59cbefb6edc1424e1"
 whole_reason = "The 11 literal sites and the 7 server-render suites are test files of one directory that change by one rule."
