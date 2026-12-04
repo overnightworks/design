@@ -208,7 +208,8 @@ function mountEarMarks(variant: string, words: KitWords): void {
 
 /**
  * The turn-state part: `alone` stacks the four outcomes and an unstated one, `tight` the same in containers
- * as wide as the part's own one-line layout, `wrapped` in containers as wide as the word's longest single word,
+ * as wide as the word on one line, read once the font is in, `wrapped` in containers as wide as the word's
+ * longest single word,
  * `here` shows it in the here row of an agent control beside a short and a long agent name.
  */
 async function mountTurnState(variant: string, words: KitWords): Promise<void> {
