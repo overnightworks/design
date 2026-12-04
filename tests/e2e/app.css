@@ -75,10 +75,9 @@ body {
 	white-space: nowrap;
 }
 
-/* A container a little wider than the longest single word of the part, narrower than the whole word. */
+/* A container as wide as the longest single word of the part, narrower than the whole word. */
 .turn-stage-wrapped > div {
 	width: min-content;
-	padding-inline: 3px;
 }
 
 .turn-stage {
