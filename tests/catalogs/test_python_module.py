@@ -337,6 +337,7 @@ def bcp47(identifier):
 
 
 def test_plural_category_equals_babels_rule_for_every_locale_babel_ships_over_zero_to_two_hundred(module_text, load):
+    """LANG-11."""
     identifiers = {bcp47(identifier): identifier for identifier in localedata.locale_identifiers()}
     languages = [(tag, {"app_name": "x"}) for tag in identifiers if tag != "de"]
     module = load(module_text(("de", {"app_name": "x"}), *languages))
@@ -359,6 +360,7 @@ def test_plural_category_of_a_module_of_a_language_without_a_plural_rule_needs_n
 def test_python_and_typescript_modules_of_the_same_catalogs_choose_and_fill_the_same_sentences(
     catalog, module_text, load, evaluate
 ):
+    """LANG-14."""
     source = ("de", {"table_seats_one": "Ein Platz frei", "table_seats_other": "{count} Plätze frei"})
     translations = [("en", SEATS), ("pl", POLISH_SEATS)]
     counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
@@ -387,6 +389,7 @@ def test_python_and_typescript_modules_of_the_same_catalogs_choose_and_fill_the_
 
 
 def test_text_returns_a_marked_sentence_without_its_markers(module_text, load):
+    """LANG-25."""
     text = "Archive {#strong}{count} takes{/strong} and permanently delete {#strong}{deleted}{/strong}. Not undone."
     module = load(module_text(("de", {"retention_archiveConfirm": text, "home_note": "Nur {#strong}wichtig{/strong}"})))
 

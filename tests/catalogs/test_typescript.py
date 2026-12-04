@@ -114,6 +114,7 @@ def test_render_writes_a_text_with_gaps_as_a_function_of_its_gaps_in_the_type_an
 def test_a_gap_function_fills_its_gaps_and_formats_count_with_the_language_of_the_module(
     evaluate, source_catalog, greeting, call_greeting
 ):
+    """LANG-11."""
     value = evaluate({"de.ts": render(source_catalog(chat_greeting=greeting))}, call_greeting("de"))
 
     assert value == "Hallo Eva, du hast 1.234.567 Nachrichten"
@@ -223,6 +224,7 @@ def test_render_writes_a_family_as_one_function_of_the_count_choosing_by_one_hoi
 def test_a_family_function_chooses_the_sentence_of_the_category_its_language_gives_the_count(
     evaluate, language, categories, counts, expected, translation_family_catalog
 ):
+    """LANG-11."""
     catalog = translation_family_catalog(language, **sentences(*categories))
     module = render_translation(catalog, LanguageTag("de"))
 
@@ -278,6 +280,7 @@ def test_a_family_and_a_plain_text_of_a_translation_are_two_keys_of_its_words(ev
 
 
 def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by_a_dynamic_import():
+    """LANG-14."""
     assert render_loader(LanguageTag("de"), (LanguageTag("pl"), LanguageTag("pt-BR"))) == (
         "// Generated from the catalogs by design-catalogs. Do not edit.\n"
         "\n"
@@ -349,6 +352,7 @@ PARTS = 'readonly (string | { readonly marker: "strong"; readonly text: string }
 
 
 def test_render_writes_a_marked_text_with_gaps_as_a_function_returning_parts_with_an_explicit_type(source_catalog):
+    """LANG-25."""
     module = render(source_catalog(home_confirm="Lösche {#strong}{count} Takes{/strong} von {name}"))
 
     gaps = "gaps: { readonly count: number; readonly name: string }"

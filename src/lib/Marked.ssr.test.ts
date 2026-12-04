@@ -28,7 +28,7 @@ describe('Marked server-rendered', () => {
 		expect(withoutAnchors(markup(parts))).toBe(expected);
 	});
 
-	it('escapes the text of a marked part', () => {
+	it('LANG-25: escapes the text of a marked part', () => {
 		const body = markup([{ marker: 'strong', text: '<b>{#x}</b>' }]);
 		expect(withoutAnchors(body)).toContain('<strong>&lt;b>{#x}&lt;/b></strong>');
 	});

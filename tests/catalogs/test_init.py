@@ -27,6 +27,7 @@ PLURAL = 'msgctxt "table.seats"\nmsgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0
     ],
 )
 def test_catalog_directory_is_the_generators_default_where_nothing_declares_one(pyproject_text):
+    """LANG-23."""
     assert catalog_directory(pyproject_text) == PurePosixPath(DEFAULT.catalogs.as_posix())
 
 
@@ -38,6 +39,7 @@ def test_catalog_directory_is_the_generators_default_where_nothing_declares_one(
     ],
 )
 def test_catalog_directory_is_the_declared_directory_in_posix_form(declared, directory):
+    """LANG-23."""
     text = f'[tool.design-catalogs]\ncatalogs = "{declared}"\n'
 
     assert catalog_directory(text) == PurePosixPath(directory)

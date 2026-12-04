@@ -62,6 +62,7 @@ def test_key_names_its_plural_category_and_the_key_of_its_family(value, category
     ],
 )
 def test_key_rejects_anything_but_surface_dot_camel_case(value):
+    """LANG-9."""
     with pytest.raises(ValueError, match=r"surface\.camelCase"):
         Key(value)
 
@@ -305,6 +306,7 @@ def test_read_translation_names_file_and_key_of_every_broken_entry(source, raw, 
 
 
 def test_read_translation_names_the_key_the_text_it_was_made_from_and_the_sources_current_text(source):
+    """LANG-6, LANG-22."""
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, translated(entry("table.seatFree", "Platz frei", "Wolne")), source
     )
@@ -374,6 +376,7 @@ def test_read_translation_names_the_offending_piece_of_a_malformed_gap(gap_sourc
 
 
 def test_read_translation_names_an_empty_msgstr_alone_without_a_gap_mismatch(gap_source):
+    """LANG-22."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, greeting(""), gap_source)
 
     assert [finding.problem for finding in findings] == ["has an empty msgstr"]
@@ -391,6 +394,7 @@ def test_read_translation_names_an_empty_msgstr_alone_without_a_gap_mismatch(gap
     ],
 )
 def test_read_language_takes_the_tag_from_the_file_stem_and_requires_the_header_to_equal_it(stem, header, tag, problem):
+    """LANG-22."""
     language, findings = read_language(TRANSLATION_FILE, stem, header)
 
     assert language == (LanguageTag(tag) if tag else None)
@@ -419,6 +423,7 @@ SEATS = {"one": "{count} Platz", "other": "{count} Plätze"}
     ],
 )
 def test_read_source_takes_a_family_holding_exactly_the_categories_of_its_language(categories, texts):
+    """LANG-11."""
     catalog, findings = read_source(FILE, LanguageTag("de"), categories, family("table.seats", **texts))
 
     assert findings == ()
@@ -450,6 +455,7 @@ def test_read_source_names_the_language_and_the_categories_it_needs_in_the_findi
 
 
 def test_read_source_refuses_a_plain_key_equal_to_the_key_of_a_family():
+    """LANG-9."""
     _, findings = read_source(
         FILE, LanguageTag("de"), GERMAN, (entry("table.seats", "Plätze"), *family("table.seats", **SEATS))
     )
@@ -625,6 +631,7 @@ def test_read_translation_compares_the_gaps_with_the_source_text_of_the_same_cat
     ],
 )
 def test_read_translation_refuses_a_key_whose_family_or_plain_key_the_source_lacks(family_source, key):
+    """LANG-22."""
     raw = (*seats_translation(**POLISH_SEATS), entry(key, "{count} Platz", "x"))
 
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, raw, family_source)
@@ -633,6 +640,7 @@ def test_read_translation_refuses_a_key_whose_family_or_plain_key_the_source_lac
 
 
 def test_read_translation_names_the_missing_plain_key_beside_a_family(family_source):
+    """LANG-10."""
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, seats_translation(**POLISH_SEATS)[:-1], family_source
     )

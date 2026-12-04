@@ -36,6 +36,7 @@ def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgs
 
 @pytest.mark.parametrize("translation", ["Wolne", ""], ids=["translated", "empty"])
 def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_entry_fuzzy(translation, source_catalog):
+    """LANG-22."""
     source = source_catalog(table_seatFree="Frei oder besetzt")
 
     assert sync_translation(source, frozenset(), (entry("table.seatFree", "Frei", translation),)) == (
@@ -44,6 +45,7 @@ def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_e
 
 
 def test_sync_removes_a_key_the_source_dropped(source_catalog):
+    """LANG-22."""
     source = source_catalog(app_name="Skat")
 
     assert sync_translation(
@@ -72,6 +74,7 @@ def test_sync_keeps_the_order_of_existing_entries_and_puts_a_new_key_after_its_p
 
 
 def test_sync_gives_a_family_exactly_the_categories_of_its_language(seats):
+    """LANG-22."""
     translation = (
         entry("table.seats.one", "{count} Platz", "{count} miejsce"),
         entry("table.seats.other", "{count} Plätze", "{count} miejsc"),
