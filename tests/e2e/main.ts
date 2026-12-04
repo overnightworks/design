@@ -235,19 +235,25 @@ async function mountTurnState(variant: string, words: KitWords): Promise<void> {
 	}
 	const stage = document.createElement('div');
 	stage.className = variant === 'alone' ? 'turn-stage' : `turn-stage turn-stage-${variant}`;
+	// The tight stage stays hidden until its containers are narrowed, so the part is never seen wider.
+	if (variant === 'tight') stage.style.visibility = 'hidden';
 	document.body.append(stage);
 	for (const outcome of outcomes) {
 		const row = document.createElement('div');
 		stage.append(row);
-		if (variant === 'tight') row.style.width = 'max-content';
 		mount(TurnState, { target: row, props: { outcome, words } });
 	}
 	if (variant === 'tight') {
-		// The part's unforced one-line width, read once the font is in, becomes the container's fixed width.
+		// The word's width on one line, read once the font is in, becomes the container's fixed width.
 		await document.fonts.ready;
-		const rows = [...stage.children] as HTMLElement[];
-		const widths = rows.map((row) => row.getBoundingClientRect().width);
-		rows.forEach((row, index) => (row.style.width = `${widths[index]}px`));
+		for (const row of stage.children) {
+			const part = row.querySelector('.turn-state');
+			if (!part) continue;
+			const range = document.createRange();
+			range.selectNodeContents([...part.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!);
+			(row as HTMLElement).style.width = `${Math.ceil(range.getBoundingClientRect().width)}px`;
+		}
+		stage.style.visibility = '';
 	}
 }
 
