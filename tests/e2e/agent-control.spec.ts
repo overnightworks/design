@@ -1,8 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './coverage.ts';
 import type { Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
 import { numberOf, resolveStyle } from './probe.ts';
+
+/** Node cannot import a `.svelte` module, so the one owner's constant is read from its source. */
+const outcomeMilliseconds = Number(
+	/export const outcomeMilliseconds = (\d+);/.exec(
+		readFileSync(new URL('../../src/lib/AgentControl.svelte', import.meta.url), 'utf8')
+	)![1]
+);
 
 const touchRowFloor = 44;
 /** The names of the consumer page's rows. */
@@ -186,6 +194,7 @@ for (const consumer of consumerNames) {
 		test('shows the outcome still under reduced motion, clears it, draws the row callable again and reports the call', async ({
 			page
 		}) => {
+			await page.clock.install();
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-busy`);
@@ -196,7 +205,8 @@ for (const consumer of consumerNames) {
 			await expect(outcome.locator('i')).toHaveCount(0);
 			expect(await outcome.boundingBox()).toEqual(boxBefore);
 			const call = page.getByRole('button', { name: callMozart });
-			await expect(call).toBeVisible({ timeout: 10_000 });
+			await page.clock.runFor(outcomeMilliseconds);
+			await expect(call).toBeVisible();
 			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toHaveCount(0);
 			await call.click();
 			expect(await reportsOf(page)).toEqual(['call:key-mozart']);
