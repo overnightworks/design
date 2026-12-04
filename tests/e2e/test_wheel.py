@@ -264,9 +264,11 @@ def run_declared_command(installed_package, tmp_path):
     measurement = tmp_path / "measurement.rc"
     running = coverage.Coverage.current()
     if running is not None:
-        # the probe adds its data to the run that spawned it, so it takes that run's mode and data file
+        # the probe adds its data to the run that spawned it, so it takes that run's mode and data file; it measures by
+        # path, since a source package would also record the installed files it never executed
         measurement.write_text(
-            f"[run]\nparallel = true\nbranch = {running.config.branch}\nsource_pkgs = design\n"
+            f"[run]\nparallel = true\nbranch = {running.config.branch}\n"
+            f"include = {wheel.parent / 'site' / 'design' / '*'}\n"
             f"data_file = {Path(running.config.data_file).resolve()}\n"
         )
     project = tmp_path / "project"
