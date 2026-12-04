@@ -102,10 +102,15 @@ export interface ConsumerBuild {
 	base?: string;
 }
 
+/** Where the global setup builds a consumer, and where the specs read it. */
+export function consumerOutput(name: ConsumerName): string {
+	return join(consumersRoot, name, 'dist');
+}
+
 /** Builds the consumer for production and returns its output directory. */
 export async function buildConsumer(
 	name: ConsumerName,
-	{ outDir = join(consumersRoot, name, 'dist'), counters = true, base = '/' }: ConsumerBuild = {}
+	{ outDir = consumerOutput(name), counters = true, base = '/' }: ConsumerBuild = {}
 ): Promise<string> {
 	installPackage();
 	await build({
@@ -147,7 +152,6 @@ export async function routeTo(target: Page | BrowserContext, outDir: string): Pr
 
 /** What a prerendering `load` does under Node: the kit's words export, imported by name, then the words of one language. */
 export async function loadKitWordsUnderNode(language: KitLanguage): Promise<KitWords> {
-	installPackage();
 	const { loadKitWords } = await import('overnightworks-design/words');
 	return loadKitWords(language);
 }
@@ -158,26 +162,29 @@ export const widths = [390, 1280] as const;
 export { languages };
 export const consumerNames = ['imported', 'linked'] as const satisfies readonly ConsumerName[];
 
+/** Packs, installs and builds every consumer once; the builds share one install directory, so they run in sequence. */
+export async function buildConsumers(): Promise<void> {
+	for (const name of consumerNames) await buildConsumer(name);
+}
+
 /** The describe title every spec gives to one of its consumers. */
 export function consumerTitle(subject: string, name: ConsumerName): string {
 	return `${subject} in a production consumer that ${name === 'imported' ? 'imports' : 'statically links'} design.css`;
 }
 
 /**
- * Builds a consumer once before the tests of the enclosing describe, loads the kit's words in
- * every language unless the spec reads none, and hands back what the tests drive it with.
+ * Hands back what the tests drive a consumer with, as the global setup built it; it builds nothing.
+ * Loads the kit's words in every language before the tests of the enclosing describe, unless the spec reads none.
  * The words are filled in place before the first test, so a spec may hold `en` while it defines its tests.
  * `open` routes the page to the consumer and loads the variant `query` names in `language`.
  */
 export function useConsumer(name: ConsumerName, { words = true } = {}) {
-	let outDir: string;
+	const outDir = consumerOutput(name);
 	const wordsOf: Record<KitLanguage, KitWords> = { de: {} as KitWords, en: {} as KitWords };
 	test.beforeAll(async () => {
-		outDir = await buildConsumer(name);
-		if (words) {
-			for (const language of languages) {
-				Object.assign(wordsOf[language], await loadKitWordsUnderNode(language));
-			}
+		if (!words) return;
+		for (const language of languages) {
+			Object.assign(wordsOf[language], await loadKitWordsUnderNode(language));
 		}
 	});
 	const route = (target: Page | BrowserContext) => routeTo(target, outDir);
