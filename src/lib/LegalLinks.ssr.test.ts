@@ -1,12 +1,12 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import LegalLinks from './LegalLinks.svelte';
-import { loadWords, type Language } from './words/index.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
 
 const links = [{ label: 'Imprint', href: '/imprint' }];
 
-describe.each<Language>(['en', 'de'])('LegalLinks server-rendered in the %s words', (language) => {
-	it('names the row on a page and in a menu', async () => {
+describe('LegalLinks server-rendered', () => {
+	it.each(languages)('names the row on a page and in a menu in the %s words', async (language) => {
 		const words = await loadWords(language);
 		const page = render(LegalLinks, { props: { links, words } }).body;
 		const menu = render(LegalLinks, { props: { links, words, place: 'menu' } }).body;
@@ -15,7 +15,7 @@ describe.each<Language>(['en', 'de'])('LegalLinks server-rendered in the %s word
 	});
 
 	it('renders nothing for an empty list', async () => {
-		const words = await loadWords(language);
+		const words = await loadWords(sourceLanguage);
 		expect(render(LegalLinks, { props: { links: [], words } }).body).not.toMatch(/<nav\b/);
 	});
 });

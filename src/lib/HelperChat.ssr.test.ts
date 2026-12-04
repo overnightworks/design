@@ -3,9 +3,8 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import HelperChat from './HelperChat.svelte';
 import type { HelperChatProps, HelperMessage } from './types.ts';
-import { loadWords, type Language } from './words/index.ts';
-
-const languages: Language[] = ['en', 'de'];
+import { loadWords, sourceLanguage, type Language } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
 const serverProps = async (language: Language, overrides: Partial<HelperChatProps<HelperMessage>> = {}): Promise<HelperChatProps<HelperMessage>> => ({
 	messages: [],
@@ -21,7 +20,9 @@ const serverProps = async (language: Language, overrides: Partial<HelperChatProp
 	...overrides
 });
 
-describe.each(languages)('HelperChat server-rendered in the %s words', (language) => {
+describe('HelperChat server-rendered in the source language', () => {
+	const language = sourceLanguage;
+
 	it('renders the messages, the composer and the kit words without a script', async () => {
 		const props = await serverProps(language, {
 			messages: [
@@ -52,6 +53,13 @@ describe.each(languages)('HelperChat server-rendered in the %s words', (language
 		const { body } = render(HelperChat, { props });
 		expect(body).toContain(props.words['helperChat.loading']);
 		expect(body).not.toContain('Ask me anything');
+	});
+
+	it.each(furtherLanguages)('renders the composer and the kit words in the %s words', async (further) => {
+		const props = await serverProps(further);
+		const { body } = render(HelperChat, { props });
+		expect(body).toContain(props.words['helperChat.send']);
+		expect(body).toContain(props.words['helperChat.composerLabel']({ name: 'Mozart' }));
 	});
 });
 

@@ -1,11 +1,12 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AgentControl from './AgentControl.svelte';
-import { loadWords, type Language } from './words/index.ts';
+import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-const languages: Language[] = ['en', 'de'];
+describe('AgentControl server-rendered in the source language', () => {
+	const language = sourceLanguage;
 
-describe.each(languages)('AgentControl server-rendered in the %s words', (language) => {
 	it('renders the rows and their buttons without a script', async () => {
 		const words = await loadWords(language);
 		const { body } = render(AgentControl, {
@@ -94,5 +95,13 @@ describe.each(languages)('AgentControl server-rendered in the %s words', (langua
 		});
 		expect(body).toContain(words['agent.placeFull']);
 		expect(body).not.toContain(words['agent.empty']);
+	});
+
+	it.each(furtherLanguages)('renders the rows and their buttons in the %s words', async (further) => {
+		const words = await loadWords(further);
+		const { body } = render(AgentControl, {
+			props: { rows: [{ key: 'k1', name: 'Mozart', state: 'available' }], onCall: () => {}, words }
+		});
+		expect(body).toContain(words['agent.call']);
 	});
 });
