@@ -148,7 +148,7 @@ Ruled by the operator.
   a second catalog for the server, which doubles the source of truth and the freshness check;
   one module holding every language, which ships every language to every person.
 
-webauth's host contract holds "A person's language" and "The page shell" for the next four rules.
+webauth's host contract holds "A person's language" and "The page shell" for the next four retired IDs.
 
 - LANG-15 (retired). webauth's LANGUAGE-13 to LANGUAGE-17.
 - LANG-16 (retired). webauth's LANGUAGE-01 to LANGUAGE-13 and LANGUAGE-23.
