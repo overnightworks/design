@@ -1,7 +1,0 @@
-claim_id = "142d17922e05478a9cdedfa79aae9a28"
-agent = "Claude ab245b25-97c1-41f4-ae57-0b8d42651b93"
-role = "builder"
-base = "e48e9d4c1fae3eec529f1aeeae82bdd1d95ef8ce"
-branch = "claude/issue-400-design-pins-quality-v0-33-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml"]
-opened_commit = "fb4daf444a4d9bf4b15f5ae87256baa547259d03"
