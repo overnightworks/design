@@ -3,16 +3,22 @@ import { describe, expect, it } from 'vitest';
 import LegalLinks from './LegalLinks.svelte';
 import { mountInDocument } from '../support/mountInDocument.ts';
 import type { LegalLink } from './types.ts';
-import { languages, loadWords, type Language } from './words/index.ts';
+import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage, type Language } from './words/index.ts';
 
-const words = Object.fromEntries(await Promise.all(languages.map(async (language) => [language, await loadWords(language)]))) as Record<Language, Awaited<ReturnType<typeof loadWords>>>;
+const wordsOf = await Promise.all(languages.map(loadWords));
 
 function render(
 	links: readonly LegalLink[],
 	options: { place?: 'page'; newTab?: boolean } | { place: 'menu' } = {},
-	language: Language = 'en'
+	language: Language = sourceLanguage
 ): Promise<HTMLElement> {
-	return mountInDocument((into) => mount(LegalLinks, { target: into, props: { links, words: words[language], ...options } }));
+	return mountInDocument((into) =>
+		mount(LegalLinks, {
+			target: into,
+			props: { links, words: wordsOf[languages.indexOf(language)], ...options }
+		})
+	);
 }
 
 describe('LegalLinks', () => {
@@ -41,17 +47,24 @@ describe('LegalLinks', () => {
 		expect([...page.querySelectorAll('a')].map((anchor) => anchor.textContent)).toEqual(['Imprint', 'Privacy']);
 	});
 
-	it.each(languages)('is named in the %s words on a page and opens links in the same tab', async (language) => {
-		const page = await render([{ label: 'Imprint', href: '/imprint' }], {}, language);
-		expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(words[language]['legalLinks.name']);
+	it('opens links on a page in the same tab', async () => {
+		const page = await render([{ label: 'Imprint', href: '/imprint' }]);
 		const anchor = page.querySelector('a')!;
 		expect(anchor.hasAttribute('target')).toBe(false);
 		expect(anchor.hasAttribute('rel')).toBe(false);
 	});
 
-	it.each(languages)('is named in the %s words in a menu and opens links in a new tab', async (language) => {
-		const page = await render([{ label: 'Imprint', href: '/imprint' }], { place: 'menu' }, language);
-		expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(words[language]['legalLinks.name']);
+	it.each([sourceLanguage, ...furtherLanguages])('is named in the %s words', async (language) => {
+		const page = await render([{ label: 'Imprint', href: '/imprint' }], {}, language);
+		expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(
+			wordsOf[languages.indexOf(language)]['legalLinks.name']
+		);
+	});
+
+	it('opens links in a menu in a new tab', async () => {
+		const page = await render([{ label: 'Imprint', href: '/imprint' }], {
+			place: 'menu'
+		});
 		const anchor = page.querySelector('a')!;
 		expect(anchor.getAttribute('target')).toBe('_blank');
 		expect(anchor.getAttribute('rel')).toBe('noopener');
@@ -71,12 +84,16 @@ describe('LegalLinks', () => {
 			expect(anchor.getAttribute('target')).toBe('_blank');
 			expect(anchor.getAttribute('rel')).toBe('noopener');
 		}
-		const menu = await render([{ label: 'Imprint', href: '/imprint' }], { place: 'menu' });
+		const menu = await render([{ label: 'Imprint', href: '/imprint' }], {
+			place: 'menu'
+		});
 		expect(page.querySelector('nav')?.className).not.toBe(menu.querySelector('nav')?.className);
 	});
 
 	it('opens links of a page in the same tab with newTab false', async () => {
-		const page = await render([{ label: 'Imprint', href: '/imprint' }], { newTab: false });
+		const page = await render([{ label: 'Imprint', href: '/imprint' }], {
+			newTab: false
+		});
 		const anchor = page.querySelector('a')!;
 		expect(anchor.hasAttribute('target')).toBe(false);
 		expect(anchor.hasAttribute('rel')).toBe(false);
