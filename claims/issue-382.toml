@@ -1,8 +1,0 @@
-claim_id = "4316e38a252046c3b70eb4b5238cf362"
-agent = "Claude ac3ed694-e76a-433a-b486-0a99799d7415"
-role = "builder"
-base = "77dcd89342afbb5b5b83cc2f2ed2c961315d1aff"
-branch = "claude/issue-382-e2e-specs-share-probe-helpers"
-scope = ["tests/e2e"]
-opened_commit = "25d25f100a518b726a6bf4c0dfecc3f6ce0218f3"
-whole_reason = "One shared module and the specs that drop their private copies of its helpers change together."
