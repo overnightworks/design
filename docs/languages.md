@@ -4,8 +4,8 @@ The standard by which every app is built so that a further language is added wit
 rebuild. Read it when you cut an app's epic for it, build against it or judge an app's
 conformance. A rule is cited by its ID, such as `LANG-9`.
 
-This document is a requirement. A rule under **Ruled** is the operator's ruling; a rule
-under **Proposed** is this document's proposal, judged by plan review, and changes with it.
+This document is a requirement. A rule with an ID under **Ruled** is the operator's ruling.
+The rules under **Proposed** are this document's proposals without IDs, judged by plan review.
 
 **Done** means a further language is a new catalog file and its translations. No code changes.
 Around the app it also takes the kit's words for that language, the identity provider's
@@ -40,6 +40,8 @@ flowchart LR
 
 ### Ruled
 
+Ruled by the operator.
+
 - LANG-1: Each language has one gettext catalog. A generated, typed message
   module is the only way a page reads a text. The server sends message tokens. Checks hold
   all of it.
@@ -53,9 +55,6 @@ flowchart LR
   check blocks a build for a missing sign-off. A correction comes later as an ordinary
   change. A check fails when a translation is older than its source.
 - LANG-7 (retired). "Ruled rules held by review" holds it.
-
-### Proposed: catalogs and texts
-
 - LANG-8: What is used as is: Babel reads the `.po` files and gives the CLDR plural
   categories per language; the browser's `Intl` formats numbers, dates, lists and plurals.
   What is built: one thin generator (several languages, typed named gaps, plural families, a
@@ -149,16 +148,12 @@ flowchart LR
   a second catalog for the server, which doubles the source of truth and the freshness check;
   one module holding every language, which ships every language to every person.
 
-### Proposed: the person's language
-
-webauth's host contract holds these rules: "A person's language" and "The page shell".
+webauth's host contract holds "A person's language" and "The page shell" for the next four retired IDs.
 
 - LANG-15 (retired). webauth's LANGUAGE-13 to LANGUAGE-17.
 - LANG-16 (retired). webauth's LANGUAGE-01 to LANGUAGE-13 and LANGUAGE-23.
-- LANG-17 (retired). webauth's SHELL-02, SHELL-03, SHELL-05 and SHELL-10.
+- LANG-17 (retired). webauth's SHELL-02, SHELL-03, SHELL-05, SHELL-10, SHELL-15 and SHELL-18.
 - LANG-18 (retired). webauth's LANGUAGE-21 to LANGUAGE-26.
-
-### Proposed: kit, content, source and freshness
 
 - LANG-19: The kit ships its components' words per language as the generator's modules and
   loader. The app loads them with `loadKitWords` for the page's language, as it loads its own,
