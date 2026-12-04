@@ -6,7 +6,7 @@ import type { LegalLink } from './types.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 import { languages, loadWords, sourceLanguage, type Language } from './words/index.ts';
 
-const wordsOf = await Promise.all(languages.map(loadWords));
+const wordsOf = new Map(await Promise.all(languages.map(async (language) => [language, await loadWords(language)] as const)));
 
 function render(
 	links: readonly LegalLink[],
@@ -16,7 +16,7 @@ function render(
 	return mountInDocument((into) =>
 		mount(LegalLinks, {
 			target: into,
-			props: { links, words: wordsOf[languages.indexOf(language)], ...options }
+			props: { links, words: wordsOf.get(language)!, ...options }
 		})
 	);
 }
@@ -57,7 +57,7 @@ describe('LegalLinks', () => {
 	it.each([sourceLanguage, ...furtherLanguages])('is named in the %s words', async (language) => {
 		const page = await render([{ label: 'Imprint', href: '/imprint' }], {}, language);
 		expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(
-			wordsOf[languages.indexOf(language)]['legalLinks.name']
+			wordsOf.get(language)!['legalLinks.name']
 		);
 	});
 

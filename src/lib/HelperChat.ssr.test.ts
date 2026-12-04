@@ -6,7 +6,6 @@ import type { HelperChatProps, HelperMessage } from './types.ts';
 import { loadWords, sourceLanguage, type Language } from './words/index.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-
 const serverProps = async (language: Language, overrides: Partial<HelperChatProps<HelperMessage>> = {}): Promise<HelperChatProps<HelperMessage>> => ({
 	messages: [],
 	running: false,

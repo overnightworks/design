@@ -5,7 +5,6 @@ import type { HearingKind } from './types.ts';
 import { loadWords, sourceLanguage } from './words/index.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-
 describe('HearingSwitch server-rendered in the source language', () => {
 	const language = sourceLanguage;
 

@@ -4,7 +4,6 @@ import EarMark from './EarMark.svelte';
 import { loadWords, sourceLanguage } from './words/index.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-
 describe('EarMark server-rendered in the source language', () => {
 	const language = sourceLanguage;
 

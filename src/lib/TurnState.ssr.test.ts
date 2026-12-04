@@ -4,7 +4,6 @@ import TurnState from './TurnState.svelte';
 import { loadWords, sourceLanguage } from './words/index.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-
 describe('TurnState server-rendered in the source language', () => {
 	const language = sourceLanguage;
 

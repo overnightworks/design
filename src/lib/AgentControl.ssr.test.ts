@@ -4,7 +4,6 @@ import AgentControl from './AgentControl.svelte';
 import { loadWords, sourceLanguage } from './words/index.ts';
 import { furtherLanguages } from '../support/furtherLanguages.ts';
 
-
 describe('AgentControl server-rendered in the source language', () => {
 	const language = sourceLanguage;
 
