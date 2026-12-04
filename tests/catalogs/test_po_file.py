@@ -121,6 +121,7 @@ def test_list_files_gives_the_files_of_a_directory_by_name_and_nothing_of_a_miss
     ],
 )
 def test_plural_categories_are_the_cldr_categories_of_the_language_and_other(tag, names):
+    """LANG-8."""
     assert plural_categories(LanguageTag(tag), Path(f"{tag}.po")) == {PluralCategory(name) for name in names}
 
 

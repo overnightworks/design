@@ -71,6 +71,7 @@ def test_a_consumer_using_catalog_keys_passes_tsc_strict(tmp_path):
     ],
 )
 def test_a_consumer_using_a_wrong_key_fails_tsc_strict(tmp_path, probe):
+    """LANG-1."""
     result = type_check(tmp_path, probe)
 
     assert result.returncode != 0
@@ -96,6 +97,7 @@ def test_a_target_module_with_every_key_of_the_source_passes_tsc_strict(tmp_path
     ],
 )
 def test_a_target_module_whose_keys_differ_from_the_sources_fails_tsc_strict(tmp_path, keys, named):
+    """LANG-14."""
     target = render_translation(translation(*keys), LanguageTag("de"))
 
     result = type_check(tmp_path, TARGET_CONSUMER, target)
@@ -301,6 +303,7 @@ def test_a_target_module_without_the_family_fails_tsc_strict(tmp_path, family_ca
 
 
 def test_a_consumer_reading_the_page_language_and_loading_its_words_passes_tsc_strict(tmp_path):
+    """LANG-14."""
     probe = (
         'import { languages, loadWords, sourceLanguage } from "./index";\n'
         "const tag = document.documentElement.lang;\n"

@@ -387,6 +387,7 @@ def test_the_package_root_exports_no_per_component_words_type(consumer):
 
 
 def test_a_consumer_imports_the_kit_words_loader_and_both_types_from_the_package_root(consumer):
+    """LANG-19."""
     consumer.check(
         f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{consumer.name}';\n"
         "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
@@ -404,6 +405,7 @@ def test_a_consumer_imports_the_kit_words_from_the_words_export_without_allowing
 
 
 def test_a_plain_node_process_loads_the_words_of_every_kit_language_from_the_words_export(consumer):
+    """LANG-3."""
     catalogs = REPOSITORY / "src" / "catalogs"
     first_key = re.search(r'^msgctxt "(.+)"$', (catalogs / "de.po").read_text(), re.MULTILINE).group(1)
     output = consumer.run_node(
@@ -428,6 +430,7 @@ def test_a_consumer_cannot_load_kit_words_for_a_language_the_kit_lacks(consumer)
 
 
 def test_a_consumer_list_of_the_kit_languages_satisfies_kit_language_and_one_with_a_missing_language_does_not(consumer):
+    """LANG-19."""
     covered = ", ".join(f"'{language}'" for language in catalog_languages())
     consumer.check(
         f"import type {{ KitLanguage }} from '{consumer.name}';\n"

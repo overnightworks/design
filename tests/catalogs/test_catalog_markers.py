@@ -51,6 +51,7 @@ MARKER_REFUSALS = [
 
 @pytest.mark.parametrize(("text", "named"), MARKER_REFUSALS)
 def test_read_source_refuses_a_malformed_marker_with_one_finding_naming_the_key_and_the_marker(text, named):
+    """LANG-25."""
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", text),))
 
     assert [(finding.file, finding.key) for finding in findings] == [(FILE, "table.seatFree")]
@@ -145,6 +146,7 @@ def powered(translation):
     ],
 )
 def test_read_translation_takes_markers_moved_and_gaps_moved_into_or_out_of_a_part(marked_source, translation):
+    """LANG-25."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, powered(translation), marked_source)
 
     assert findings == ()
@@ -173,6 +175,7 @@ def test_read_translation_takes_markers_moved_and_gaps_moved_into_or_out_of_a_pa
 def test_read_translation_names_the_key_and_both_marker_multisets_of_a_translation_whose_markers_differ(
     marked_source, translation, markers
 ):
+    """LANG-25."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, powered(translation), marked_source)
 
     assert [(finding.file, finding.key, finding.problem) for finding in findings] == [
@@ -219,6 +222,7 @@ MARKED_SEATS = {"one": "{#strong}{count}{/strong} Platz", "other": "{#strong}{co
 
 
 def test_read_source_refuses_a_family_whose_entries_carry_different_markers_and_names_each_set():
+    """LANG-25."""
     texts = {"one": "{#strong}{count}{/strong} Platz", "other": "{count} Plätze"}
 
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, family("table.seats", **texts))

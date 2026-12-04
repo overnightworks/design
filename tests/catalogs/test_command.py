@@ -70,6 +70,7 @@ def test_main_check_passes_on_a_current_module_and_writes_nothing(generated_modu
 def test_main_check_fails_naming_a_missing_or_differing_module_and_writes_nothing(
     generated_module, capsys, content, sentence
 ):
+    """LANG-1."""
     main([])
     if content is None:
         generated_module.unlink()
@@ -86,6 +87,7 @@ def test_main_check_fails_naming_a_missing_or_differing_module_and_writes_nothin
 def test_main_check_fails_naming_a_file_in_the_module_directory_that_no_catalog_produces(
     clean_translation, module_for, capsys
 ):
+    """LANG-23."""
     main([])
     stray = module_for("xx")
     stray.write_text("// left over\n", encoding="utf-8")
@@ -97,6 +99,7 @@ def test_main_check_fails_naming_a_file_in_the_module_directory_that_no_catalog_
 
 @pytest.mark.parametrize("name", [".gitkeep", ".DS_Store"])
 def test_main_check_does_not_count_a_dotfile_in_the_module_directory_as_a_stray(clean_translation, module_for, name):
+    """LANG-23."""
     main([])
     (module_for("xx").parent / name).write_text("", encoding="utf-8")
 
@@ -199,6 +202,7 @@ def test_main_fails_naming_a_catalog_that_is_not_utf8_without_a_traceback(
 def test_main_writes_the_translation_typed_by_the_source_and_the_loader_of_the_languages_the_catalogs_name(
     clean_translation, module_for
 ):
+    """LANG-14."""
     assert main([]) == 0
 
     translation = module_for("pl").read_text(encoding="utf-8")
@@ -210,6 +214,7 @@ def test_main_writes_the_translation_typed_by_the_source_and_the_loader_of_the_l
 def test_main_writes_the_python_module_of_every_language_where_the_declaration_names_one(
     clean_translation, python_module, import_module
 ):
+    """LANG-14."""
     assert main([]) == 0
 
     words = import_module(python_module)
@@ -225,6 +230,7 @@ def test_main_writes_no_python_module_where_the_declaration_names_none(clean_tra
 
 
 def test_main_reads_and_writes_the_paths_of_the_declaration(project, declare, catalog_text, block):
+    """LANG-23."""
     declare(source="en", catalogs="locales", typescript="web/words")
     (project / "locales").mkdir()
     (project / "locales" / "en.po").write_text(catalog_text(block("app.name", "Skat"), language="en"), encoding="utf-8")
@@ -317,6 +323,7 @@ def stale_translation(write_source, write_catalog, catalog_text, block):
 
 
 def test_main_sync_brings_a_translation_in_line_with_its_source_by_key(stale_translation, capsys):
+    """LANG-22."""
     assert main(["--sync"]) == 0
 
     written = stale_translation.read_text(encoding="utf-8")
@@ -347,6 +354,7 @@ def test_main_sync_writes_catalogs_only(stale_translation, module_for):
 def test_main_check_fails_on_a_synced_catalog_until_the_translations_are_written_and_the_marks_cleared(
     stale_translation, write_catalog, catalog_text, block, capsys
 ):
+    """LANG-6, LANG-22."""
     main(["--sync"])
 
     assert main(["--check"]) == 1
