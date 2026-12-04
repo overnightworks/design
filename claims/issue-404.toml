@@ -1,7 +1,0 @@
-claim_id = "37395f3a0984443faf04c36cc69e6f2c"
-agent = "Claude ab245b25-97c1-41f4-ae57-0b8d42651b93"
-role = "builder"
-base = "4bf376235117c8e5101ddadec5e1587f8fc30061"
-branch = "claude/issue-404-turnstate-s-tight-test-takes-its-width-f"
-scope = ["tests/e2e/app.css", "tests/e2e/main.ts", "tests/e2e/turn-state.spec.ts"]
-opened_commit = "64ac7940a989f5fc2af19cc25782a7cc303f5e3b"
