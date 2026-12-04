@@ -19,7 +19,6 @@ locale and the legal reading versions: configuration and texts, not code.
 - **webauth** owns handing the account's language to the app and the language resolver.
 - **quality** owns the check rule that enforces it.
 - **platform** owns the legal pages and the identity provider's locales and pages.
-- **Speech:** LANG-5 binds speech too.
 
 ## How the parts meet
 
@@ -44,25 +43,16 @@ flowchart LR
 - LANG-1: Each language has one gettext catalog. A generated, typed message
   module is the only way a page reads a text. The server sends message tokens. Checks hold
   all of it.
-- LANG-2: A person's language is the account's locale at the identity provider,
-  else the browser's. The sign-in wiring hands it to the app. No app stores a person's
-  language or offers its own language switch; the person changes it at the identity
-  provider's account.
+- LANG-2 (retired). webauth's host contract holds the order and the hand-over (LANGUAGE-04, LANGUAGE-13, LANGUAGE-17).
 - LANG-3: The kit ships its components' words in every language, the sign-in
   page, the no-access page and the account menu's log-out included.
-- LANG-4: The German version of a legal text binds. Each further language gets a
-  reading version that says so. The approach is checked legally once before the first reading version ships. The
-  reading versions are translated by a model like every other text (LANG-6), with no human
-  review as a condition.
-- LANG-5: An agent answers and speaks in the language the person wrote or asked
-  in. No app fixes a language for its agents.
+- LANG-4 (retired). "Ruled rules held by review" holds it.
+- LANG-5 (retired). "Ruled rules held by review" holds it.
 - LANG-6: A model writes each translation once from
   the German source, to the best of its knowledge. No human review is a condition, and no
   check blocks a build for a missing sign-off. A correction comes later as an ordinary
   change. A check fails when a translation is older than its source.
-- LANG-7: Behaviour tests run in one language and find elements by
-  catalog key. A further language costs a static catalog check and one render pass per
-  surface.
+- LANG-7 (retired). "Ruled rules held by review" holds it.
 
 ### Proposed: catalogs and texts
 
@@ -146,20 +136,8 @@ flowchart LR
   CLDR release and the browser's differ for some smaller languages, so a family is checked
   against Babel's categories; where the page's `Intl.PluralRules` gives such a language a
   category the family lacks, the sentence falls to `other`.
-- LANG-12: The server sends tokens (a catalog key and named values) and data, never a
-  sentence for a person. A response may carry a sentence for agents beside the token; the
-  page never shows it. The token has one shape in every app: a field `message` holding `key`
-  and `values`, beside the field that carries the sentence for agents where the response has
-  one. The shape holds where a response carries a text for the person; a domain token that
-  the page maps to its own key (a refusal's reason, a game's ending) is data and needs no
-  `message` field. A response with several texts for the person carries one token per text,
-  each in `<field>_message` (`key` and `values`) beside the unchanged sentence for agents in
-  `<field>`, such as `error_message` beside `error`; `message` stays the form for a single
-  text. Rejected: a token nested inside each agent field, which changes the shape agents
-  already read, and a list of tokens, where the page could no longer tell which text is
-  which. Tool descriptions for agents and log lines are not interface text.
-- LANG-13: A text that is stored, such as a failure message in a database, stores its
-  token and data, never the sentence; the page renders it in the reader's language.
+- LANG-12 (retired).
+- LANG-13 (retired).
 - LANG-14: A shipped unit has one catalog per language, read by both sides. The generator emits
   one TypeScript module per language, whose key type comes from the source module, and a
   Python module where the server sends tokens, serves a script-less page (LANG-17) or a
@@ -173,28 +151,12 @@ flowchart LR
 
 ### Proposed: the person's language
 
-- LANG-15: The sign-in wiring hands the app the account's tag as the identity provider
-  issued it (its `locale` claim), or a named absence, and does not interpret it; the tag is
-  read at sign-in, so a change at the identity provider takes effect at the latest at the next
-  sign-in.
-- LANG-16: One pure function in webauth owns the order: the account's tag or none, the
-  browser's `Accept-Language` header and the app's languages give one of the app's languages.
-  It matches by RFC 4647 Lookup (section 3.4) over the account's tag, then the browser's
-  weighted list (RFC 9110, section 12.5.4), then the app's default, which is the source
-  language unless the app states another. It answers one of the app's own language tags as the
-  app spelled it (`de-AT` finds `de`). A tag is BCP 47 in shape; a tag it cannot parse, and
-  one that matches none of the app's languages, counts as absent. The languages an app offers
-  are its catalog files, nothing else. The sign-in page and every page after sign-in call it.
-  webauth owns the ID token's `locale` claim and the sign-in request that carries
-  `ui_locales`. Rejected: a fleet list of languages, which makes each new language a change to
-  every app; a copy per app, which parses a weighted header four times; design's wheel
-  (LANG-8).
-- LANG-17: The server writes the resolved language into `<html lang>` before any script
-  runs. A page that needs no script is served once per language from the same catalog.
-- LANG-18: At sign-in start the app names its resolved language to the issuer as
-  `ui_locales` (OpenID Connect Core 1.0, section 3.1.2.1), so the identity provider's own
-  pages follow it. Those pages differ from the app's language only when that language is not
-  among the realm's supported locales; adding a language adds it there (platform).
+webauth's host contract holds these rules: "A person's language" and "The page shell".
+
+- LANG-15 (retired). webauth's LANGUAGE-13 to LANGUAGE-17.
+- LANG-16 (retired). webauth's LANGUAGE-01 to LANGUAGE-13 and LANGUAGE-23.
+- LANG-17 (retired). webauth's SHELL-02, SHELL-03, SHELL-05 and SHELL-10.
+- LANG-18 (retired). webauth's LANGUAGE-21 to LANGUAGE-26.
 
 ### Proposed: kit, content, source and freshness
 
@@ -204,15 +166,9 @@ flowchart LR
   its generated `Language`, never a literal or a cast, and an app-owned module outside the
   generated words directory carries the statement `void (languages satisfies readonly KitLanguage[]);`, so
   the app's type check fails when it offers a language the kit lacks.
-- LANG-20: Content never follows the interface language: lyrics, slides, chat messages
-  and names. Where an app needs content's own language (for example to mark a span with
-  `lang`), the content carries a tag of its own. An agent's reply follows the message that
-  caused it (LANG-5); where no message did, such as a click, the app passes the person's
-  interface language to the agent. That is no language rule inside the agent's prompt.
-- LANG-21: German is the source language (LANG-6). An app whose texts are English today
-  converts to a German source or asks for a deviation (see Deviations). Wherever this
-  document says "the German catalog" or "the source", an app with a ruled deviation reads its
-  own source catalog.
+- LANG-20 (retired).
+- LANG-21: German is the source language (LANG-6). Wherever this document says "the German
+  catalog" or "the source", an app with a ruled deviation reads its own source catalog.
 - LANG-22: A catalog entry is gettext's standard shape, keyed in `msgctxt`. The source
   language's file holds each key with its text in `msgid` and an empty `msgstr`. A
   translation's file holds the same `msgctxt`, the source text it was translated from as
@@ -243,9 +199,7 @@ flowchart LR
   declaration is the optional table `[tool.design-catalogs]` in the `pyproject.toml` of the
   unit's directory (see Using the generator). A file in the module directory that no catalog
   produces is a stray, which `--check` fails; a dotfile (`.gitkeep`) is no stray.
-- LANG-24: The rule for new text: no new literal sentence in markup, no sentence from the
-  server. Literal strings in script (toasts, confirm dialogs) are bound by it too, but no
-  machine catches them; the scheduled audit finds them.
+- LANG-24 (retired).
 - LANG-25: A sentence with a part the page sets apart (emphasis, code, a link) stays one
   text and marks that part as `{#name}…{/name}`, the markup placeholder of Unicode
   MessageFormat 2, only the open and close pair. The name is a plain identifier the app
@@ -297,6 +251,39 @@ flowchart LR
     {/each}
   </p>
   ```
+
+### Proposed: rules held by review
+
+These are proposals no machine checks; review holds them.
+
+- An app's default language is the source language unless the app states another. The
+  languages an app offers are its catalog files, nothing else.
+- Content never follows the interface language: lyrics, slides, chat messages and names.
+  Where an app needs content's own language (for example to mark a span with `lang`), the
+  content carries a tag of its own. An agent's reply follows the message that caused it
+  (LANG-5); where no message did, such as a click, the app passes the person's interface
+  language to the agent. That is no language rule inside the agent's prompt.
+- The rule for new text: no new literal sentence in markup, no sentence from the server.
+  Literal strings in script (toasts, confirm dialogs) are bound by it too, but no machine
+  catches them; the scheduled audit finds them.
+
+## Ruled rules held by review
+
+This section holds contract rules: the fleet standard for languages.
+
+No app stores a person's language or offers its own language switch; the person changes it
+at the identity provider's account.
+
+The German version of a legal text binds. Each further language gets a reading version that
+says so. The approach is checked legally once before the first reading version ships. The
+reading versions are translated by a model like every other text (LANG-6), with no human
+review as a condition.
+
+An agent answers and speaks in the language the person wrote or asked in. No app fixes a
+language for its agents.
+
+Behaviour tests run in one language and find elements by catalog key. A further language
+costs a static catalog check and one render pass per surface.
 
 ## Tests and checks
 
@@ -556,6 +543,8 @@ A deviation is asked for at design, as marketplace's `docs/standards.md` ("How a
 works") requires. The request names enduring harm: a lost capability, recurring upkeep, an
 unmet operational constraint or a credible risk, with its uncertainty stated. design's head
 reviews it. Only the operator rules it, and the ruling is recorded here.
+
+An app whose texts are English today converts to a German source or asks for a deviation.
 
 Ruled today: songmaker keeps English as its source
 catalog, and German is generated from it as its first added language. Its keys are neutral

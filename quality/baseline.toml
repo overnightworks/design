@@ -3,21 +3,6 @@
 [clones]
 
 [spec_citations]
-uncited = [
-    "LANG-12",
-    "LANG-13",
-    "LANG-15",
-    "LANG-16",
-    "LANG-17",
-    "LANG-18",
-    "LANG-2",
-    "LANG-20",
-    "LANG-21",
-    "LANG-24",
-    "LANG-4",
-    "LANG-5",
-    "LANG-7",
-]
 
 [test_twins]
 "tests/catalogs/test_python_module.py" = { twins = 2 }
