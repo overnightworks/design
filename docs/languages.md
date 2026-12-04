@@ -43,7 +43,7 @@ flowchart LR
 - LANG-1: Each language has one gettext catalog. A generated, typed message
   module is the only way a page reads a text. The server sends message tokens. Checks hold
   all of it.
-- LANG-2 (retired). webauth's host contract holds the order and the hand-over (LANGUAGE-04, LANGUAGE-13, LANGUAGE-17).
+- LANG-2 (retired). webauth's host contract holds the order and the hand-over (LANGUAGE-04, LANGUAGE-13, LANGUAGE-17); "Ruled rules held by review" holds sentence 3.
 - LANG-3: The kit ships its components' words in every language, the sign-in
   page, the no-access page and the account menu's log-out included.
 - LANG-4 (retired). "Ruled rules held by review" holds it.
