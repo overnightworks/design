@@ -1,6 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer } from './build-consumer.ts';
+import { computedOf } from './probe.ts';
 
 const sides = ['top', 'right', 'bottom', 'left'] as const;
 const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const;
@@ -23,12 +24,6 @@ const actionProperties = [
 	'cursor'
 ] as const;
 const focusProperties = ['outline-width', 'outline-style', 'outline-color', 'outline-offset'] as const;
-
-const computedOf = (element: Locator, properties: readonly string[]) =>
-	element.evaluate((node, names) => {
-		const style = getComputedStyle(node);
-		return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
-	}, properties);
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the sign-in card', consumer), () => {

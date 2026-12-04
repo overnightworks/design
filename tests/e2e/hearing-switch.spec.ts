@@ -2,15 +2,13 @@ import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import type { KitLanguage, KitWords } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
-import { resolveStyle } from './probe.ts';
+import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 const nameKeys = {
 	hear: 'hearing.agentMayHearMe',
 	listen: 'hearing.iWantToHearAgent',
 	see: 'hearing.agentMaySeeMe'
 } as const satisfies Record<'hear' | 'listen' | 'see', keyof KitWords>;
-
-const reportsOf = (page: Page) => page.evaluate(() => window.reports);
 
 /** The computed `transform` of the knob, the track's `::after`. */
 const knobTransform = (track: Locator) => track.evaluate((node) => getComputedStyle(node, '::after').transform);
@@ -183,8 +181,8 @@ for (const consumer of consumerNames) {
 						height: node.getBoundingClientRect().height + parseFloat(margin.marginTop) + parseFloat(margin.marginBottom)
 					};
 				});
-				expect(layout.width).toBeGreaterThanOrEqual(44);
-				expect(layout.height).toBeGreaterThanOrEqual(44);
+				expect(layout.width).toBeGreaterThanOrEqual(touchTargetFloor);
+				expect(layout.height).toBeGreaterThanOrEqual(touchTargetFloor);
 				for (const [dx, dy] of directions) {
 					const point = { x: box.x + box.width / 2 + dx * reach, y: box.y + box.height / 2 + dy * reach };
 					expect(

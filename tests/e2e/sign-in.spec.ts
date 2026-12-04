@@ -1,7 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
-import { expectFocusRing, resolveStyle } from './probe.ts';
+import { expectFocusRing, reportsOf, resolveStyle } from './probe.ts';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the sign-in page', consumer), () => {
@@ -46,7 +46,7 @@ for (const consumer of consumerNames) {
 
 			await page.getByRole('link', { name: en['signIn.logIn'] }).click();
 			expect(page.url()).toBe(`${origin}/?on-sign-in`);
-			expect(await page.evaluate(() => window.reports)).toEqual(['sign-in']);
+			expect(await reportsOf(page)).toEqual(['sign-in']);
 			await expect(page.getByRole('link')).toHaveCount(3);
 		});
 
@@ -76,7 +76,7 @@ for (const consumer of consumerNames) {
 					return;
 				}
 				await page.keyboard.press('Enter');
-				if (outcome === 'report') expect(await page.evaluate(() => window.reports)).toEqual(['sign-in']);
+				if (outcome === 'report') expect(await reportsOf(page)).toEqual(['sign-in']);
 				else await expect(page).toHaveURL(`${origin}${outcome}`);
 			});
 		}
@@ -93,7 +93,7 @@ for (const consumer of consumerNames) {
 				await click(page.getByRole('link', { name: en['signIn.logIn'] }));
 				// Meta on Linux is no new-tab modifier: the browser follows the link in this page.
 				if (navigatesThisPage) await expect(page).toHaveURL(`${origin}/login`);
-				expect((await page.evaluate(() => window.reports)) ?? []).toEqual([]);
+				expect((await reportsOf(page)) ?? []).toEqual([]);
 			});
 		}
 
