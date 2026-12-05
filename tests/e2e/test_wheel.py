@@ -345,7 +345,7 @@ def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
         venv=consumer_environment, consumer="from design.words import text\n\nsentence = text('de', 'account.logOut')\n"
     )
 
-    assert not [finding for finding in findings if "reportMissingTypeStubs" in finding]
+    assert findings == []
 
 
 @pytest.fixture
