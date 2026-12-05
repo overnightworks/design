@@ -32,11 +32,9 @@ def test_render_writes_the_key_language_and_category_types_with_the_family_as_on
     assert laid_out.startswith(
         "# Generated from the catalogs by design-catalogs. Do not edit.\n"
         "# fmt: off\n"
+        "from collections.abc import Mapping\n"
         "from string import Formatter\n"
-        "from typing import TYPE_CHECKING, Final, Literal, TypedDict, Unpack, overload\n"
-        "\n"
-        "if TYPE_CHECKING:\n"
-        "    from collections.abc import Mapping\n"
+        "from typing import Final, Literal, TypedDict, Unpack, cast, overload\n"
         "\n"
         "type Key = Literal[\n"
         "    'table.seatFree',\n"
@@ -504,6 +502,16 @@ def test_message_refuses_a_key_or_values_that_misfit(construct, key, values, err
         construct(key, **values)
 
 
+@pytest.mark.parametrize(
+    ("key", "values"),
+    [pytest.param(3, {}, id="key as a number"), pytest.param("chat.greeting", None, id="values as none")],
+)
+def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(message_module, key, values):
+    """LANG-26."""
+    with pytest.raises(TypeError, match="key and its values"):
+        message_module.message_of(key, values)
+
+
 def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(message_module):
     """LANG-26."""
     key = "table." + "seats"
@@ -612,6 +620,8 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
         pytest.param({"key": "chat.greeting", "values": None}, TypeError, "key and its values", id="values as none"),
         pytest.param({"key": "chat.greeting"}, TypeError, "key and its values", id="row without values"),
         pytest.param({"values": {}}, TypeError, "key and its values", id="row without key"),
+        pytest.param([1], TypeError, "key and its values", id="row as a list"),
+        pytest.param(None, TypeError, "key and its values", id="row as none"),
     ],
 )
 def test_message_text_raises_for_a_row_that_misfits_its_key(message_module, token, error, named):

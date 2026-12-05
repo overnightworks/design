@@ -1,10 +1,8 @@
 # Generated from the catalogs by design-catalogs. Do not edit.
 # fmt: off
+from collections.abc import Mapping
 from string import Formatter
-from typing import TYPE_CHECKING, Final, Literal, TypedDict, Unpack, overload
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from typing import Final, Literal, TypedDict, Unpack, cast, overload
 
 type Key = Literal[
     'signIn.loggedOut',
@@ -424,7 +422,13 @@ def message(key: MessageKey, /, **values: str | int) -> Message:
     return message_of(key, values)
 
 
+def _check_shape(key: object, values: object, shown: str, /) -> None:
+    if not isinstance(key, str) or not isinstance(values, Mapping):
+        raise TypeError(f'a message is a key and its values, not {shown}')
+
+
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
+    _check_shape(key, values, f'{key!r} and {values!r}')
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
@@ -432,9 +436,10 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
     return {'key': key, 'values': dict(values)}
 
 
-def _check_message(message: Mapping[str, object], /) -> None:
-    if not isinstance(message.get('key'), str) or not isinstance(message.get('values'), dict):
-        raise TypeError(f'a message is a key and its values, not {message!r}')
+def _check_message(message: object, /) -> None:
+    shown = repr(message)
+    row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
+    _check_shape(row.get('key'), row.get('values'), shown)
 
 
 def message_text(language: Language, message: Message, /) -> str:

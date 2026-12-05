@@ -76,7 +76,13 @@ def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
 MESSAGE_FUNCTIONS = """\
 
 
+def _check_shape(key: object, values: object, shown: str, /) -> None:
+    if not isinstance(key, str) or not isinstance(values, Mapping):
+        raise TypeError(f'a message is a key and its values, not {shown}')
+
+
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
+    _check_shape(key, values, f'{key!r} and {values!r}')
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
@@ -84,9 +90,10 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
     return {'key': key, 'values': dict(values)}
 
 
-def _check_message(message: Mapping[str, object], /) -> None:
-    if not isinstance(message.get('key'), str) or not isinstance(message.get('values'), dict):
-        raise TypeError(f'a message is a key and its values, not {message!r}')
+def _check_message(message: object, /) -> None:
+    shown = repr(message)
+    row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
+    _check_shape(row.get('key'), row.get('values'), shown)
 
 
 def message_text(language: Language, message: Message, /) -> str:
@@ -203,7 +210,7 @@ def _message_section(message_words: list[Entry | Family], marked_words: list[Ent
         "    values: dict[str, str | int]\n"
         f"{CHECK_VALUES}{types}\n\n{_constructor(groups, values)}{MESSAGE_FUNCTIONS}"
     )
-    names = {"TypedDict"}
+    names = {"TypedDict", "cast"}
     if values:
         names |= {"Unpack", "overload"}
     if len(groups) == 1 and values:
@@ -229,16 +236,25 @@ def render(
     messages, message_names = _message_section(message_words, marked_words)
     message_keys = [word.key.value for word in message_words]
     message_type = f"type MessageKey = Literal[\n{_lines(map(repr, message_keys))}]\n" if message_keys else ""
-    imported = {"TYPE_CHECKING", "Final", "Literal", *message_names, *(() if keys else ("Never",))}
+    imported = {
+        *(() if message_keys else ("TYPE_CHECKING",)),
+        "Final",
+        "Literal",
+        *message_names,
+        *(() if keys else ("Never",)),
+    }
     typing_names = ", ".join(sorted(imported, key=lambda name: (not name.isupper(), name[0].islower(), name)))
     # `Final` on WORDS would narrow its type to the literal below, and a catalog without a plural family or without a
     # gap then makes a branch of `text` unnecessary for a strict type checker.
+    # `message_of` tests its values against `Mapping` at run time; every other use is an annotation.
+    mapping_import = "from collections.abc import Mapping\n" if message_keys else ""
+    type_checking_import = "" if message_keys else "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
     return (
         f"{HEADER}\n{KEEP_LAYOUT}\n"
+        f"{mapping_import}"
         "from string import Formatter\n"
         f"from typing import {typing_names}\n\n"
-        "if TYPE_CHECKING:\n"
-        "    from collections.abc import Mapping\n\n"
+        f"{type_checking_import}"
         f"type Key = {key_type}\n"
         f"{message_type}"
         f"type Language = Literal[\n{languages}]\n"
