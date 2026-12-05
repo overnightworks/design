@@ -2,7 +2,7 @@
 
 import re
 from io import BytesIO
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, override
 
 from babel import Locale, UnknownLocaleError
 from babel.messages.catalog import Catalog, Message
@@ -67,7 +67,8 @@ class _EveryEntry(Catalog):
         """The forms Babel allocates and bounds an entry's msgstr by."""
         return super().num_plurals if self.bounded else len(self.being_read)
 
-    def __setitem__(self, id, message: Message) -> None:  # noqa: A002 - Babel's parameter name
+    @override
+    def __setitem__(self, id, message: Message) -> None:
         self.entries.append(_ReadEntry(message, self.being_read))
 
 
