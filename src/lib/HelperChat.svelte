@@ -101,6 +101,19 @@
 		box.addEventListener('mousedown', keepFocusInField);
 		return () => box.removeEventListener('mousedown', keepFocusInField);
 	});
+
+	// A press on an option picks it; the field takes the keys, so the pick list listens once for every option.
+	$effect(() => {
+		if (pickList === undefined) return;
+		const options = pickList;
+		function pickPressedOption(event: MouseEvent): void {
+			const children = Array.from(options.children);
+			const option = (event.target as Element).closest('[role="option"]');
+			if (option !== null) pick!.onPick(pick!.keys[children.indexOf(option)]);
+		}
+		options.addEventListener('click', pickPressedOption);
+		return () => options.removeEventListener('click', pickPressedOption);
+	});
 </script>
 
 <div class="helper-chat">
@@ -165,8 +178,7 @@
 				<div class="pick-list" role="listbox" id={listId} aria-label={pick.label} hidden={!pickShown} bind:this={pickList}>
 					{#each pick.keys as key (key)}
 						<!-- The field keeps the focus and takes the keys, so an option takes only the pointer. A scrolling list needs a focusable option for axe's scrollable-region-focusable; the field's keys scroll it. -->
-						<!-- svelte-ignore a11y_click_events_have_key_events -->
-						<div role="option" tabindex="-1" id={optionId(key)} aria-selected={key === activeKey} onclick={() => pick.onPick(key)}>
+						<div role="option" tabindex="-1" id={optionId(key)} aria-selected={key === activeKey}>
 							{@render pick.option(key)}
 						</div>
 					{/each}

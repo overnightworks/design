@@ -12,6 +12,7 @@ import threading
 import tomllib
 import zipfile
 from pathlib import Path
+from typing import override
 
 import coverage
 import pytest
@@ -374,7 +375,8 @@ def test_kit_words_refuse_an_unknown_key(kit_words_probe):
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format, *args):  # noqa: A002 - the base class's parameter name
+    @override
+    def log_message(self, format, *args):
         """Serves without writing a line per request."""
 
 
