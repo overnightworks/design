@@ -344,6 +344,15 @@ def words_of(entries: tuple[Entry, ...]) -> tuple[Entry | Family, ...]:
     return tuple(words)
 
 
+def word_gaps(word: Entry | Family) -> frozenset[str]:
+    """The names of the gaps a word's text names, a family's across its entries."""
+    return word.gaps if isinstance(word, Family) else gap_names(pieces_of(word.text))
+
+
+def word_markers(word: Entry | Family) -> tuple[str, ...]:
+    return word.markers if isinstance(word, Family) else tuple(sorted(set(markers_of(pieces_of(word.text)))))
+
+
 @dataclass(frozen=True)
 class SourceCatalog:
     language: LanguageTag

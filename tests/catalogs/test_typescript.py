@@ -1,8 +1,6 @@
-import json
-
 import pytest
 
-from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, TranslationCatalog
+from design.catalogs.catalog import Entry, Key, LanguageTag, TranslationCatalog
 from design.catalogs.typescript import render, render_loader, render_translation
 
 
@@ -279,12 +277,14 @@ def test_a_family_and_a_plain_text_of_a_translation_are_two_keys_of_its_words(ev
     ]
 
 
-def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by_a_dynamic_import():
+def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by_a_dynamic_import(source_catalog):
     """LANG-14."""
-    assert render_loader(LanguageTag("de"), (LanguageTag("pl"), LanguageTag("pt-BR"))) == (
+    loader = render_loader(source_catalog(app_name="Skat"), (LanguageTag("pl"), LanguageTag("pt-BR")))
+
+    assert loader.startswith(
         "// Generated from the catalogs by design-catalogs. Do not edit.\n"
         "\n"
-        'import type { Words } from "./de.js";\n'
+        'import type { Key, Words } from "./de.js";\n'
         "\n"
         'export const languages = ["de", "pl", "pt-BR"] as const;\n'
         "export type Language = (typeof languages)[number];\n"
@@ -299,38 +299,27 @@ def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by
     )
 
 
-def test_render_loader_lists_the_source_alone_when_there_is_no_translation():
-    assert 'export const languages = ["de"] as const;\n' in render_loader(LanguageTag("de"), ())
+def test_render_loader_lists_the_source_alone_when_there_is_no_translation(source_catalog):
+    assert 'export const languages = ["de"] as const;\n' in render_loader(source_catalog(app_name="Skat"), ())
 
 
-@pytest.fixture
-def run_loader(evaluate):
-    """Runs a probe over the loader and the modules of a source (`de`) and a translation (`pl`) in Node.
+@pytest.mark.parametrize(
+    ("texts", "families"),
+    [
+        pytest.param({"app_name": "Skat"}, "[]", id="no family"),
+        pytest.param(
+            {"table_seats_one": "{count}", "table_seats_other": "{count}", "songs_left_other": "{count}"},
+            '["table.seats", "songs.left"]',
+            id="two families",
+        ),
+    ],
+)
+def test_render_loader_writes_the_message_type_the_family_keys_and_the_renderer(source_catalog, texts, families):
+    loader = render_loader(source_catalog(**texts), ())
 
-    The modules import each other by their `.js` ending, which a bundler maps to the `.ts` file; the hook does the
-    same for Node.
-    """
-
-    def run(probe: str):
-        source = SourceCatalog(LanguageTag("de"), (Entry(Key("table.seatFree"), "Frei"),))
-        translation = TranslationCatalog(LanguageTag("pl"), (Entry(Key("table.seatFree"), "Wolne"),))
-        hook = (
-            "export async function resolve(specifier, context, next) {"
-            " try { return await next(specifier, context); }"
-            " catch { return next(specifier.replace(/\\.js$/, '.ts'), context); } }"
-        )
-        return evaluate(
-            {
-                "de.ts": render(source),
-                "pl.ts": render_translation(translation, source.language),
-                "index.ts": render_loader(source.language, (translation.language,)),
-            },
-            'import { register } from "node:module";'
-            f"register({json.dumps('data:text/javascript,' + hook)});"
-            f'const loader = await import("./index.ts"); {probe}',
-        )
-
-    return run
+    assert f"const families: ReadonlySet<string> = new Set({families});\n" in loader
+    assert "export type Message = " in loader
+    assert "export const messageText = " in loader
 
 
 def test_load_words_resolves_to_the_words_of_the_language(run_loader):
@@ -346,6 +335,20 @@ def test_the_loader_names_the_languages_and_the_source_language(run_loader):
     probe = "process.stdout.write(JSON.stringify([loader.languages, loader.sourceLanguage]));"
 
     assert run_loader(probe) == [["de", "pl"], "de"]
+
+
+def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_key_the_words_lack_as_undefined(
+    run_loader, messages_probe, every_kind, written_messages
+):
+    """LANG-27."""
+    tokens, sentences = written_messages
+    probe = messages_probe(
+        tokens,
+        'const gone = { key: "app.gone", values: {} };'
+        "result.gone = loader.messageText(await loader.loadWords('de'), gone) ?? null;",
+    )
+
+    assert run_loader(probe, *every_kind) == {**sentences, "gone": None}
 
 
 PARTS = 'readonly (string | { readonly marker: "strong"; readonly text: string })[]'

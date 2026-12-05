@@ -10,8 +10,9 @@ from design.catalogs.catalog import (
     Marker,
     PluralCategory,
     gap_names,
-    markers_of,
     pieces_of,
+    word_gaps,
+    word_markers,
     words_of,
 )
 
@@ -31,6 +32,40 @@ TRANSLATED = "translated"
 GAP_SET_CHECK = (
     f"// A translation that leaves out a gap of its source fails here.\n({{}}) as Words satisfies typeof {TRANSLATED};"
 )
+
+
+# A message is a marked-free key and the gaps of its word, so the wire type is derived from `Words`, which already types
+# every key's gaps; a marked word is a list of parts, which no message carries.
+MESSAGE_TYPES = """\
+type MarkedKey = {
+    [K in Key]: Words[K] extends readonly unknown[] | ((...values: never[]) => readonly unknown[]) ? K : never;
+}[Key];
+export type MessageKey = Exclude<Key, MarkedKey>;
+type ValuesOf<K extends MessageKey> = Words[K] extends (count: number, gaps: infer G) => string
+    ? G & { readonly count: number }
+    : Words[K] extends (count: number) => string
+      ? { readonly count: number }
+      : Words[K] extends (gaps: infer G) => string
+        ? G
+        : Record<string, never>;
+export type Message = { [K in MessageKey]: { readonly key: K; readonly values: ValuesOf<K> } }[MessageKey];
+"""
+# A plural family and a gap function both take one parameter, so only the generated family keys tell them apart. The
+# message is read through a widened type so the loader compiles for a catalog without a message key, and the entry
+# is called through a typed callable, as a `Function` call is an error under `no-unsafe-call`.
+MESSAGE_RENDERER = """\
+export const messageText = (words: Words, message: Message): string | undefined => {
+    const { key, values }: { readonly key: string; readonly values: Readonly<Record<string, unknown>> } = message;
+    if (!Object.hasOwn(words, key)) return undefined;
+    const entry: unknown = (words as Readonly<Record<string, unknown>>)[key];
+    if (typeof entry === "string") return entry;
+    if (typeof entry !== "function") return undefined;
+    const render = entry as (...values: readonly unknown[]) => unknown;
+    const { count, ...gaps } = values;
+    const sentence = families.has(key) ? render(count, gaps) : render(values);
+    return typeof sentence === "string" ? sentence : undefined;
+};
+"""
 
 
 def header(language: LanguageTag) -> str:
@@ -79,10 +114,6 @@ def parts_type(markers: Iterable[str]) -> str:
     return f"readonly (string | {{ readonly marker: {names}; readonly text: string }})[]"
 
 
-def word_markers(word: Entry | Family) -> tuple[str, ...]:
-    return word.markers if isinstance(word, Family) else tuple(sorted(set(markers_of(pieces_of(word.text)))))
-
-
 def parts_expression(pieces: tuple[Piece, ...], *, family: bool = False) -> str:
     """The list of a marked text's parts: its plain runs as strings, each marked part as `{ marker, text }`."""
     runs: list[tuple[str | None, tuple[Piece, ...]]] = []
@@ -112,7 +143,7 @@ def word_type(word: Entry | Family) -> str:
     result = parts_type(markers) if markers else "string"
     if isinstance(word, Family):
         return f"({family_parameters(word)}) => {result}"
-    names = sorted(gap_names(pieces_of(word.text)))
+    names = sorted(word_gaps(word))
     return f"({gap_parameter(names)}) => {result}" if names else result
 
 
@@ -156,8 +187,7 @@ def word_lines(words: tuple[Entry | Family, ...]) -> str:
 
 
 def formats_count(word: Entry | Family) -> bool:
-    gaps = word.gaps if isinstance(word, Family) else gap_names(pieces_of(word.text))
-    return COUNT in gaps
+    return COUNT in word_gaps(word)
 
 
 def helper_lines(language: LanguageTag, words: tuple[Entry | Family, ...]) -> str:
@@ -209,21 +239,27 @@ def render_translation(catalog: TranslationCatalog, source: LanguageTag) -> str:
     )
 
 
-def render_loader(source: LanguageTag, translations: Sequence[LanguageTag]) -> str:
-    """The module naming the languages, the source first, and loading the words of one on demand.
+def render_loader(source: SourceCatalog, translations: Sequence[LanguageTag]) -> str:
+    """The module naming the languages, the source first, loading the words of one on demand and giving the type and
+    the renderer of the server's message.
 
     A dynamic import gives each language its own chunk, so a person's page loads one language only.
     """
-    languages = [source, *translations]
+    languages = [source.language, *translations]
     imports = "".join(f"    {quoted(tag.value)}: () => import({module_specifier(tag)}),\n" for tag in languages)
+    families = ", ".join(quoted(word.key.value) for word in words_of(source.entries) if isinstance(word, Family))
     return (
         "// Generated from the catalogs by design-catalogs. Do not edit.\n\n"
-        f"import type {{ Words }} from {module_specifier(source)};\n\n"
+        f"import type {{ Key, Words }} from {module_specifier(source.language)};\n\n"
         f"export const languages = [{', '.join(quoted(tag.value) for tag in languages)}] as const;\n"
         "export type Language = (typeof languages)[number];\n"
-        f"export const sourceLanguage: Language = {quoted(source.value)};\n"
+        f"export const sourceLanguage: Language = {quoted(source.language.value)};\n"
         f"{PRETTIER_IGNORE}\n"
         "const modules: Record<Language, () => Promise<{ readonly words: Words }>> = {\n"
         f"{imports}}};\n"
         "export const loadWords = async (language: Language): Promise<Words> => (await modules[language]()).words;\n"
+        f"{MESSAGE_TYPES}"
+        f"{PRETTIER_IGNORE}\n"
+        f"const families: ReadonlySet<string> = new Set([{families}]);\n"
+        f"{MESSAGE_RENDERER}"
     )

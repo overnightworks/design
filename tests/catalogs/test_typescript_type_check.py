@@ -25,7 +25,7 @@ def type_check(
 ) -> subprocess.CompletedProcess[str]:
     (directory / "de.ts").write_text(render(catalog), encoding="utf-8")
     (directory / "pl.ts").write_text(target, encoding="utf-8")
-    (directory / "index.ts").write_text(render_loader(catalog.language, (LanguageTag("pl"),)), encoding="utf-8")
+    (directory / "index.ts").write_text(render_loader(catalog, (LanguageTag("pl"),)), encoding="utf-8")
     (directory / "consumer.ts").write_text(probe, encoding="utf-8")
     return subprocess.run(
         [
@@ -489,3 +489,72 @@ def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_che
     assert result.returncode != 0
     assert "Page.svelte" in result.stdout
     assert "no overlap" in result.stdout
+
+
+@pytest.fixture
+def every_kind_catalog(catalog, every_kind):
+    return catalog(SourceCatalog, *every_kind[0])
+
+
+@pytest.fixture
+def polish(catalog, every_kind):
+    """The Polish module of the every-kind catalog."""
+    return render_translation(catalog(TranslationCatalog, *every_kind[2]), LanguageTag("de"))
+
+
+def message_probe(literal: str) -> str:
+    return f'import type {{ Message }} from "./index";\nexport const message: Message = {literal};\n'
+
+
+def test_the_tokens_python_writes_for_each_kind_pass_tsc_strict_as_a_message(
+    tmp_path, every_kind_catalog, polish, written_messages
+):
+    """LANG-26."""
+    tokens, _ = written_messages
+    stored = '{ "key": "chat.greeting", "values": { "name": "Eva" } }'
+    probe = (
+        'import type { Message } from "./index";\n'
+        f"export const messages: readonly Message[] = [{', '.join(json.dumps(token) for token in tokens)}, {stored}];\n"
+    )
+
+    result = type_check(tmp_path, probe, polish, every_kind_catalog)
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("texts", [{}, {"home_note": "Nur {#strong}wichtig{/strong}"}], ids=["empty", "all marked"])
+def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_path, catalog, texts):
+    """LANG-26."""
+    probe = (
+        'import { messageText, type Message } from "./index";\n'
+        "export const render = (message: Message) => message;\n"
+        "export const text = messageText;\n"
+    )
+
+    target = render_translation(catalog(TranslationCatalog, "pl", texts), LanguageTag("de"))
+
+    result = type_check(tmp_path, probe, target, catalog(SourceCatalog, "de", texts))
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("literal", "named"),
+    [
+        pytest.param('{ key: "home.note", values: {} }', "home.note", id="marked key"),
+        pytest.param('{ key: "chat.greeting", values: {} }', "name", id="missing gap"),
+        pytest.param('{ key: "chat.greeting", values: { name: "Eva", more: "x" } }', "never", id="unknown gap"),
+        pytest.param('{ key: "chat.greeting", values: { name: 3 } }', "number", id="gap as a number"),
+        pytest.param('{ key: "takes.count", values: { count: "3" } }', "string", id="count as a string"),
+        pytest.param('{ key: "table.seats", values: { name: "Eva" } }', "count", id="family without its count"),
+        pytest.param('{ key: "app.name", values: { name: "Eva" } }', "name", id="values on a plain key"),
+        pytest.param('{ key: "app.nope", values: {} }', "app.nope", id="non-key"),
+    ],
+)
+def test_a_message_that_misfits_its_key_fails_tsc_strict(tmp_path, every_kind_catalog, polish, literal, named):
+    """LANG-26."""
+    result = type_check(tmp_path, message_probe(literal), polish, every_kind_catalog)
+
+    assert result.returncode != 0
+    assert "consumer.ts" in result.stdout
+    assert named in result.stdout

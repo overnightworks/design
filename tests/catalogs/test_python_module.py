@@ -1,6 +1,9 @@
+import json
 import subprocess
 import sys
+import typing
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from babel import Locale, localedata
@@ -11,18 +14,6 @@ from design.catalogs.typescript import render as render_typescript
 from design.catalogs.typescript import render_translation
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture
-def load(tmp_path, import_module):
-    """Imports module text the way an app does: as a file on disk."""
-
-    def import_text(text):
-        path = tmp_path / "words.py"
-        path.write_text(text, encoding="utf-8")
-        return import_module(path)
-
-    return import_text
 
 
 @pytest.fixture
@@ -41,13 +32,15 @@ def test_render_writes_the_key_language_and_category_types_with_the_family_as_on
     assert laid_out.startswith(
         "# Generated from the catalogs by design-catalogs. Do not edit.\n"
         "# fmt: off\n"
+        "from collections.abc import Mapping\n"
         "from string import Formatter\n"
-        "from typing import TYPE_CHECKING, Final, Literal\n"
-        "\n"
-        "if TYPE_CHECKING:\n"
-        "    from collections.abc import Mapping\n"
+        "from typing import Final, Literal, TypedDict, Unpack, cast, overload\n"
         "\n"
         "type Key = Literal[\n"
+        "    'table.seatFree',\n"
+        "    'table.seats',\n"
+        "]\n"
+        "type MessageKey = Literal[\n"
         "    'table.seatFree',\n"
         "    'table.seats',\n"
         "]\n"
@@ -157,6 +150,13 @@ def run_ruff(arguments, path):
 SHORT_TEXTS = {"table_seatFree": "Frei", "app_text": 'say "hi" and it\'s'}
 LONG_TEXTS = {**SHORT_TEXTS, "app_long": "long " * 80}
 FAMILY_TEXTS = {**SHORT_TEXTS, "table_seats_one": "{count} Platz", "table_seats_other": "{count} Plätze"}
+MESSAGE_TEXTS = {
+    **FAMILY_TEXTS,
+    "chat_greeting": "Hallo {id} {appName}",
+    "takes_count": "{count} Takes",
+    "e_f": "{class} und {count}",
+    "home_note": "Nur {#strong}wichtig{/strong}",
+}
 
 
 @pytest.fixture
@@ -170,7 +170,9 @@ def write_module(module_text, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "texts", [SHORT_TEXTS, LONG_TEXTS, FAMILY_TEXTS, {}], ids=["short", "long", "with a family", "without entries"]
+    "texts",
+    [SHORT_TEXTS, LONG_TEXTS, FAMILY_TEXTS, MESSAGE_TEXTS, {}],
+    ids=["short", "long", "with a family", "with message gaps", "without entries"],
 )
 def test_ruff_format_leaves_the_module_unchanged_whatever_the_texts_and_their_length(write_module, texts):
     result = run_ruff(["format", "--check"], write_module(texts))
@@ -179,7 +181,9 @@ def test_ruff_format_leaves_the_module_unchanged_whatever_the_texts_and_their_le
 
 
 @pytest.mark.parametrize(
-    "texts", [SHORT_TEXTS, FAMILY_TEXTS, {}], ids=["with texts", "with a family", "without entries"]
+    "texts",
+    [SHORT_TEXTS, FAMILY_TEXTS, MESSAGE_TEXTS, {}],
+    ids=["with texts", "with a family", "with message gaps", "without entries"],
 )
 def test_ruff_check_finds_nothing_in_the_module(write_module, texts):
     result = run_ruff(["check", "--no-cache"], write_module(texts))
@@ -440,3 +444,235 @@ def test_text_raises_saying_whether_the_language_or_the_key_is_unknown(laid_out,
 
     with pytest.raises(KeyError, match=sentence):
         module.text(*arguments, count=1)
+
+
+@pytest.fixture
+def message_module(module_text, load, every_kind):
+    return load(module_text(*every_kind))
+
+
+@pytest.fixture(params=["message", "message_of"])
+def construct(request, message_module):
+    """The constructor of a token as `construct(key, **values)`: `message`, and `message_of` with the values as a
+    mapping."""
+    if request.param == "message":
+        return message_module.message
+    return lambda key, **values: message_module.message_of(key, values)
+
+
+@pytest.mark.parametrize(
+    ("key", "values", "token"),
+    [
+        pytest.param("app.name", {}, {"key": "app.name", "values": {}}, id="plain"),
+        pytest.param("chat.greeting", {"name": "Eva"}, {"key": "chat.greeting", "values": {"name": "Eva"}}, id="gap"),
+        pytest.param("takes.count", {"count": 3}, {"key": "takes.count", "values": {"count": 3}}, id="plain count"),
+        pytest.param(
+            "table.seats",
+            {"count": 3, "name": "Eva"},
+            {"key": "table.seats", "values": {"count": 3, "name": "Eva"}},
+            id="family",
+        ),
+        pytest.param("songs.left", {"count": 5}, {"key": "songs.left", "values": {"count": 5}}, id="family count only"),
+    ],
+)
+def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a_number(construct, key, values, token):
+    """LANG-26."""
+    written = construct(key, **values)
+
+    assert written == token
+    assert json.dumps(written) == json.dumps(token)
+
+
+@pytest.mark.parametrize(
+    ("key", "values", "error", "named"),
+    [
+        pytest.param("app.nope", {}, KeyError, "unknown key 'app.nope'", id="unknown key"),
+        pytest.param("home.note", {}, TypeError, "marked", id="marked key"),
+        pytest.param("chat.greeting", {}, TypeError, "missing the gaps", id="missing gap"),
+        pytest.param("chat.greeting", {"name": "Eva", "more": "x"}, TypeError, "has no gaps", id="unknown gap"),
+        pytest.param("chat.greeting", {"name": 3}, TypeError, "name", id="gap as a number"),
+        pytest.param("takes.count", {"count": "3"}, TypeError, "count", id="count as text"),
+        pytest.param("takes.count", {"count": True}, TypeError, "count", id="count as true"),
+        pytest.param("table.seats", {"name": "Eva"}, TypeError, "pass count", id="family without its count"),
+    ],
+)
+def test_message_refuses_a_key_or_values_that_misfit(construct, key, values, error, named):
+    """LANG-26."""
+    with pytest.raises(error, match=named):
+        construct(key, **values)
+
+
+@pytest.mark.parametrize(
+    ("key", "values"),
+    [pytest.param(3, {}, id="key as a number"), pytest.param("chat.greeting", None, id="values as none")],
+)
+def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(message_module, key, values):
+    """LANG-26."""
+    with pytest.raises(TypeError, match="key and its values"):
+        message_module.message_of(key, values)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        pytest.param({1: "x"}, id="lone gap name that is no string"),
+        pytest.param({1: "x", "a": "y"}, id="mixed gap names"),
+    ],
+)
+def test_message_of_refuses_a_gap_name_that_is_no_string_by_name(message_module, values):
+    """LANG-26."""
+    with pytest.raises(TypeError, match="gap name 1 is no string"):
+        message_module.message_of("chat.greeting", values)
+
+
+def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(message_module):
+    """LANG-26."""
+    key = "table." + "seats"
+
+    assert message_module.message_of(key, MappingProxyType({"count": 2, "name": "Eva"})) == {
+        "key": "table.seats",
+        "values": {"count": 2, "name": "Eva"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("texts", "key", "values", "named"),
+    [
+        pytest.param(
+            {"chat_greeting": "Hallo {name}"},
+            "chat.greeting",
+            {"name": "Eva", "more": "x"},
+            "has no gaps",
+            id="unknown gap",
+        ),
+        pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {}, "missing the gaps", id="missing gap"),
+        pytest.param(
+            {"table_seats_one": "{count}", "table_seats_other": "{count}"},
+            "table.seats",
+            {},
+            "pass count",
+            id="family without its count",
+        ),
+    ],
+)
+def test_message_refuses_the_same_when_every_key_of_the_catalog_has_the_same_gaps(
+    module_text, load, texts, key, values, named
+):
+    """LANG-26."""
+    module = load(module_text(("de", texts)))
+
+    with pytest.raises(TypeError, match=named):
+        module.message(key, **values)
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        pytest.param({"paramField_defaultMissing": "Default missing for {key}", "app_name": "x"}, id="many signatures"),
+        pytest.param({"paramField_defaultMissing": "Default missing for {key}"}, id="one signature"),
+    ],
+)
+def test_message_takes_a_gap_named_like_its_key_parameter(module_text, load, texts):
+    module = load(module_text(("de", texts)))
+
+    assert module.message("paramField.defaultMissing", key="tempo") == {
+        "key": "paramField.defaultMissing",
+        "values": {"key": "tempo"},
+    }
+
+
+def test_message_of_builds_and_message_text_renders_the_message_of_a_key_whose_gap_is_a_python_keyword(
+    module_text, load
+):
+    module = load(module_text(("de", {"e_f": "{class} und {count}"})))
+
+    assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
+    assert module.message_text("de", module.message_of("e.f", {"class": "x", "count": 1})) == "x und 1"
+
+
+@pytest.mark.parametrize("language", ["de", "en", "pl"])
+def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(message_module, written_messages, language):
+    """LANG-27."""
+    tokens, sentences = written_messages
+
+    assert [message_module.message_text(language, token) for token in tokens] == sentences[language]
+
+
+@pytest.mark.parametrize(
+    ("language", "token", "sentence"),
+    [
+        pytest.param("de", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Hallo Eva", id="stored row"),
+        pytest.param(
+            "pl", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Cześć Eva", id="stored row in polish"
+        ),
+        pytest.param("de", '{"key": "home.note", "values": {}}', "Nur wichtig", id="stored marked key"),
+    ],
+)
+def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers_of_a_marked_key(
+    message_module, language, token, sentence
+):
+    """LANG-27."""
+    assert message_module.message_text(language, json.loads(token)) == sentence
+
+
+@pytest.mark.parametrize(
+    ("token", "error", "named"),
+    [
+        pytest.param({"key": "app.gone", "values": {}}, KeyError, "unknown key 'app.gone'", id="key the catalog lacks"),
+        pytest.param({"key": "chat.greeting", "values": {}}, TypeError, "missing the gaps", id="missing gap"),
+        pytest.param(
+            {"key": "chat.greeting", "values": {"name": "Eva", "x": "y"}}, TypeError, "has no gaps", id="unknown gap"
+        ),
+        pytest.param({"key": "chat.greeting", "values": {"name": 3}}, TypeError, "name", id="gap as a number"),
+        pytest.param({"key": "takes.count", "values": {"count": "3"}}, TypeError, "count", id="count as text"),
+        pytest.param({"key": "takes.count", "values": {"count": True}}, TypeError, "count", id="count as true"),
+        pytest.param(
+            {"key": "takes.count", "values": {"count": 3.0}}, TypeError, "count", id="count as a fraction-free float"
+        ),
+        pytest.param(
+            {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
+        ),
+        pytest.param(
+            {"key": "chat.greeting", "values": {1: "a", "name": "Eva"}},
+            TypeError,
+            "the gap name 1 is no string",
+            id="mixed gap names",
+        ),
+        pytest.param({"key": 3, "values": {}}, TypeError, "key and its values", id="key as a number"),
+        pytest.param({"key": "chat.greeting", "values": None}, TypeError, "key and its values", id="values as none"),
+        pytest.param({"key": "chat.greeting"}, TypeError, "key and its values", id="row without values"),
+        pytest.param({"values": {}}, TypeError, "key and its values", id="row without key"),
+        pytest.param([1], TypeError, "key and its values", id="row as a list"),
+        pytest.param(None, TypeError, "key and its values", id="row as none"),
+    ],
+)
+def test_message_text_raises_for_a_row_that_misfits_its_key(message_module, token, error, named):
+    """LANG-27."""
+    with pytest.raises(error, match=named):
+        message_module.message_text("de", token)
+
+
+def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(message_module):
+    hints = typing.get_type_hints(message_module.Message)
+
+    assert list(hints) == ["key", "values"]
+
+
+def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
+    message_module, run_loader, messages_probe, every_kind
+):
+    """LANG-26 and LANG-27."""
+    counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
+    tokens = [
+        *(message_module.message("table.seats", count=count, name="Eva") for count in counts),
+        *(message_module.message("songs.left", count=count) for count in counts),
+        *(message_module.message("takes.count", count=count) for count in counts),
+        message_module.message("app.name"),
+        message_module.message_of("chat.greeting", {"name": "Eva"}),
+        json.loads('{"key": "chat.greeting", "values": {"name": "Eva"}}'),
+    ]
+    probe = messages_probe(tokens)
+
+    assert run_loader(probe, *every_kind) == {
+        language: [message_module.message_text(language, token) for token in tokens] for language in ("de", "en", "pl")
+    }
