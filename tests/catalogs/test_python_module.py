@@ -563,17 +563,10 @@ def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword_be
     module_text, load
 ):
     texts = {"e_f": "{class} und {count}", "app_name": "x", "g_h": "{app} {name}", "i_j": "{appName}"}
-    typing.clear_overloads()
     module = load(module_text(("de", texts)))
 
     assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
     assert module.message_text("de", module.message_of("e.f", {"class": "x", "count": 1})) == "x und 1"
-    values_types = {
-        overload.__annotations__["values"]
-        for overload in typing.get_overloads(module.message)
-        if "values" in overload.__annotations__
-    }
-    assert len(values_types) == 3
 
 
 @pytest.mark.parametrize("language", ["de", "en", "pl"])

@@ -46,6 +46,7 @@ def test_a_generated_module_and_its_caller_pass_pyright_strict(diagnostics, modu
 PLAIN = {"app_name": "Skat"}
 GAPS = {"chat_greeting": "Hallo {name}"}
 FAMILIES = {"table_seats_one": "{count} Platz für {name}", "table_seats_other": "{count} Plätze für {name}"}
+CASE_GAPS = {"g_h": "{app} {name}", "i_j": "{appName}", "e_f": "{class} und {count}"}
 MARKED = {"home_note": "Nur {#strong}wichtig{/strong}"}
 MESSAGE_IMPORT = "import words\n\n"
 RIGHT_CALLS = (
@@ -94,6 +95,13 @@ RIGHT_CALLS = (
             + 'sentence: str = words.message_text("de", words.message_of("e.f", {"class": "x", "count": 1}))',
             id="a gap named after a keyword",
         ),
+        pytest.param(
+            CASE_GAPS,
+            MESSAGE_IMPORT
+            + 'sentence: str = words.message_text("de", words.message("g.h", app="x", name="y"))\n'
+            + 'sentence = words.message_text("de", words.message("i.j", appName="x"))\n',
+            id="gap sets that differ in case",
+        ),
     ],
 )
 def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyright_strict(
@@ -134,6 +142,15 @@ def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyri
             PLAIN,
             ['words.message("app.name", name="Eva")', 'words.message("app.nope")'],
             id="one signature without gaps",
+        ),
+        pytest.param(
+            CASE_GAPS,
+            [
+                'words.message("g.h", appName="x")',
+                'words.message("i.j", app="x", name="y")',
+                'words.message("e.f", count=1)',
+            ],
+            id="gap sets that differ in case",
         ),
     ],
 )
