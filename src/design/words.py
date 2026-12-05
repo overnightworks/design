@@ -432,6 +432,12 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
     return {'key': key, 'values': dict(values)}
 
 
+def _check_message(message: Mapping[str, object], /) -> None:
+    if not isinstance(message.get('key'), str) or not isinstance(message.get('values'), dict):
+        raise TypeError(f'a message is a key and its values, not {message!r}')
+
+
 def message_text(language: Language, message: Message, /) -> str:
+    _check_message(message)
     _check_values(message['key'], message['values'])
     return _sentence(language, message['key'], message['values'])

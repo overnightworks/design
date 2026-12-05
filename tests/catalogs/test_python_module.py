@@ -608,6 +608,10 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
         pytest.param(
             {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
         ),
+        pytest.param({"key": 3, "values": {}}, TypeError, "key and its values", id="key as a number"),
+        pytest.param({"key": "chat.greeting", "values": None}, TypeError, "key and its values", id="values as none"),
+        pytest.param({"key": "chat.greeting"}, TypeError, "key and its values", id="row without values"),
+        pytest.param({"values": {}}, TypeError, "key and its values", id="row without key"),
     ],
 )
 def test_message_text_raises_for_a_row_that_misfits_its_key(message_module, token, error, named):
