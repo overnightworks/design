@@ -236,55 +236,86 @@ interface FakeThemeHarness {
 	selectTheme: (page: ThemePerPersonPage, choice: PersistedThemeChoice) => Promise<void>;
 }
 
-function createThemeHarness({
-	storageKey = 'app.theme',
-	themePath = '/api/settings/theme',
-	saveOk = true,
-	setDomOnDark = true,
-	setStorageOnDark = true,
-	keepOnHeldReload = true,
-	keepOnFullReload = true,
-	clearDomOnFollow = true,
-	followStorageValue = 'follow-system' as string | null
-} = {}): FakeThemeHarness {
-	let heldRoute = false;
-	let persisted: PersistedThemeChoice = 'follow-system';
-	const unrouted: string[] = [];
-	const responseWaiters: {
+interface ThemeHarnessOptions {
+	storageKey: string;
+	themePath: string;
+	saveOk: boolean;
+	setDomOnDark: boolean;
+	setStorageOnDark: boolean;
+	keepOnHeldReload: boolean;
+	keepOnFullReload: boolean;
+	clearDomOnFollow: boolean;
+	followStorageValue: string | null;
+}
+
+const DEFAULT_THEME_HARNESS: ThemeHarnessOptions = {
+	storageKey: 'app.theme',
+	themePath: '/api/settings/theme',
+	saveOk: true,
+	setDomOnDark: true,
+	setStorageOnDark: true,
+	keepOnHeldReload: true,
+	keepOnFullReload: true,
+	clearDomOnFollow: true,
+	followStorageValue: 'follow-system'
+};
+
+function createResponseBus() {
+	const waiters: {
 		predicate: (response: ThemeResponseLike) => boolean | Promise<boolean>;
 		resolve: (response: ThemeResponseLike) => void;
 	}[] = [];
-
-	const emitResponse = async (url: string, method: string, ok: boolean): Promise<void> => {
-		const response: ThemeResponseLike = {
-			url: () => url,
-			ok: () => ok,
-			request: () => ({ method: () => method })
-		};
-		for (const waiter of responseWaiters) {
-			if (await waiter.predicate(response)) waiter.resolve(response);
+	return {
+		waitForResponse: (predicate: (response: ThemeResponseLike) => boolean | Promise<boolean>) =>
+			new Promise<ThemeResponseLike>((resolve) => {
+				waiters.push({ predicate, resolve });
+			}),
+		emitResponse: async (url: string, method: string, ok: boolean): Promise<void> => {
+			const response: ThemeResponseLike = {
+				url: () => url,
+				ok: () => ok,
+				request: () => ({ method: () => method })
+			};
+			for (const waiter of waiters) {
+				if (await waiter.predicate(response)) waiter.resolve(response);
+			}
 		}
 	};
+}
+
+function applyThemeSelection(choice: PersistedThemeChoice, options: ThemeHarnessOptions): void {
+	if (choice === 'dark') {
+		if (options.setDomOnDark) document.documentElement.dataset.theme = 'dark';
+		if (options.setStorageOnDark) localStorage.setItem(options.storageKey, 'dark');
+	} else if (choice === 'follow-system') {
+		if (options.clearDomOnFollow) delete document.documentElement.dataset.theme;
+		if (options.followStorageValue === null) localStorage.removeItem(options.storageKey);
+		else localStorage.setItem(options.storageKey, options.followStorageValue);
+	}
+}
+
+function createThemeHarness(overrides: Partial<ThemeHarnessOptions> = {}): FakeThemeHarness {
+	const options: ThemeHarnessOptions = { ...DEFAULT_THEME_HARNESS, ...overrides };
+	let heldRoute = false;
+	let persisted: PersistedThemeChoice = 'follow-system';
+	const unrouted: string[] = [];
+	const { waitForResponse, emitResponse } = createResponseBus();
 
 	const page: ThemePerPersonPage = {
 		emulateMedia: async () => {},
 		evaluate: async (fn, arg) => fn(arg),
-		reload: async (options) => {
-			if (heldRoute && options?.waitUntil === 'domcontentloaded') {
-				if (!keepOnHeldReload) delete document.documentElement.dataset.theme;
+		reload: async (reloadOptions) => {
+			if (heldRoute && reloadOptions?.waitUntil === 'domcontentloaded') {
+				if (!options.keepOnHeldReload) delete document.documentElement.dataset.theme;
 				return;
 			}
-			if (!keepOnFullReload) {
+			if (!options.keepOnFullReload || persisted === 'follow-system') {
 				delete document.documentElement.dataset.theme;
 				return;
 			}
-			if (persisted === 'follow-system') delete document.documentElement.dataset.theme;
-			else document.documentElement.dataset.theme = persisted;
+			document.documentElement.dataset.theme = persisted;
 		},
-		waitForResponse: (predicate) =>
-			new Promise((resolve) => {
-				responseWaiters.push({ predicate, resolve });
-			}),
+		waitForResponse,
 		route: async (_url, handler) => {
 			heldRoute = true;
 			void (handler as (route: ThemeRouteLike) => void)({ continue: async () => {} });
@@ -302,17 +333,10 @@ function createThemeHarness({
 		selectTheme: async (_page, choice) => {
 			// Emit non-matching noise responses first to exercise the response predicate.
 			await emitResponse('/api/other', 'PUT', true);
-			await emitResponse(themePath, 'GET', true);
+			await emitResponse(options.themePath, 'GET', true);
 			persisted = choice;
-			if (choice === 'dark') {
-				if (setDomOnDark) document.documentElement.dataset.theme = 'dark';
-				if (setStorageOnDark) localStorage.setItem(storageKey, 'dark');
-			} else if (choice === 'follow-system') {
-				if (clearDomOnFollow) delete document.documentElement.dataset.theme;
-				if (followStorageValue === null) localStorage.removeItem(storageKey);
-				else localStorage.setItem(storageKey, followStorageValue);
-			}
-			await emitResponse(themePath, 'PUT', saveOk);
+			applyThemeSelection(choice, options);
+			await emitResponse(options.themePath, 'PUT', options.saveOk);
 		}
 	};
 }

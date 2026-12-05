@@ -57,7 +57,7 @@ class _PageErrorRecord:
 
 
 _CONSOLE_STATUS = re.compile(r"\bstatus of (\d{3})\b")
-_RENDER_PASS_MARKER = "export function evaluateRenderPass"
+_EVALUATOR_HEADER = "export function evaluateRenderPass"
 _RECORDED_ERRORS: WeakKeyDictionary[RenderPassPage, list[_PageErrorRecord]] = WeakKeyDictionary()
 
 
@@ -69,7 +69,7 @@ def further_languages[Language: str](languages: Sequence[Language], source: Lang
 def render_pass_script() -> str:
     """Return the shared browser-side render-pass evaluator function expression."""
     source = files("design").joinpath("render-pass.js").read_text(encoding="utf-8")
-    start = source.index(_RENDER_PASS_MARKER)
+    start = source.index(_EVALUATOR_HEADER)
     return f"({source[start:].removeprefix('export ').strip()})"
 
 

@@ -10,7 +10,7 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { build } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 import { languages } from '../../src/lib/words/index.ts';
-import { RENDER_PASS_VIEWPORTS } from '../../src/testing/index.ts';
+import { RENDER_PASS_VIEWPORTS } from '../../src/testing/renderPass.ts';
 import { test } from './coverage.ts';
 
 const consumersRoot = dirname(fileURLToPath(import.meta.url));
