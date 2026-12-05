@@ -15,7 +15,7 @@ export function evaluateRenderPass({ language, catalogKeys, allowOverflowSelecto
 	const actualLang = root.getAttribute('lang');
 	if (actualLang !== language) findings.push(`lang: expected "${language}", got "${actualLang ?? ''}"`);
 	const allowed = (el) => allowOverflowSelectors.some((sel) => el.closest(sel) !== null);
-	const describe = (el) => `${el.localName}${[...el.classList].map((name) => `.${name}`).join('')}`;
+	const describe = (el) => [el.localName, ...el.classList].join('.');
 	const attrs = ['aria-label', 'title', 'placeholder', 'alt'];
 	const readDirectText = (el) =>
 		[...el.childNodes].filter((node) => node.nodeType === 3).map((node) => /** @type {Text} */ (node).data).join(' ').trim();
@@ -24,7 +24,11 @@ export function evaluateRenderPass({ language, catalogKeys, allowOverflowSelecto
 	const seenBoxes = new Set();
 	const checkText = (el, text) => {
 		for (const raw of text.split(/[^A-Za-z0-9._-]+/)) {
-			const token = raw.replace(/^\.+|\.+$/g, '');
+			let start = 0;
+			let end = raw.length;
+			while (start < end && raw[start] === '.') start += 1;
+			while (end > start && raw[end - 1] === '.') end -= 1;
+			const token = raw.slice(start, end);
 			if (keySet.has(token) && !seenKeys.has(token)) {
 				seenKeys.add(token);
 				findings.push(`catalog key: ${token} in ${describe(el)}`);

@@ -134,11 +134,13 @@ describe('assertRenderPass and watchPageErrors', () => {
 		setGeometry(document.body, { clientWidth: 0, scrollWidth: 0 });
 
 		const { page } = createDomPage();
-		await assertRenderPass(page, {
-			language: 'en',
-			catalogKeys: ['signIn.logIn', 'ok'],
-			allowOverflowSelectors: ['.allowed-el', '.allowed-box']
-		});
+		await expect(
+			assertRenderPass(page, {
+				language: 'en',
+				catalogKeys: ['signIn.logIn', 'ok'],
+				allowOverflowSelectors: ['.allowed-el', '.allowed-box']
+			})
+		).resolves.toBeUndefined();
 	});
 
 	it('allows page-level overflow when html matches allowOverflowSelectors and handles zero-width root', async () => {
@@ -147,14 +149,16 @@ describe('assertRenderPass and watchPageErrors', () => {
 		setGeometry(document.body, { clientWidth: 390, scrollWidth: 390, visible: false });
 
 		const { page } = createDomPage();
-		await assertRenderPass(page, {
-			language: 'de',
-			catalogKeys: [],
-			allowOverflowSelectors: ['html']
-		});
+		await expect(
+			assertRenderPass(page, {
+				language: 'de',
+				catalogKeys: [],
+				allowOverflowSelectors: ['html']
+			})
+		).resolves.toBeUndefined();
 
 		setGeometry(document.documentElement, { clientWidth: 0, scrollWidth: 450 });
-		await assertRenderPass(page, { language: 'de', catalogKeys: [] });
+		await expect(assertRenderPass(page, { language: 'de', catalogKeys: [] })).resolves.toBeUndefined();
 	});
 
 	it('reports missing or wrong lang, leaked keys, unrendered objects, function source, and overflow', async () => {
@@ -162,7 +166,7 @@ describe('assertRenderPass and watchPageErrors', () => {
 		setGeometry(document.body, { clientWidth: 390, scrollWidth: 390 });
 
 		document.body.innerHTML = `
-			<p class="keys">Leaked signIn.logIn and signIn.logIn. again</p>
+			<p class="keys">Leaked .signIn.logIn and signIn.logIn. again</p>
 			<button aria-label="account.logOut">Button</button>
 			<p class="obj">Hello [object Object]</p>
 			<p class="arrow">({ name }) => name</p>
@@ -355,12 +359,15 @@ describe('assertThemePerPerson', () => {
 
 	it('passes when follow-system removes the storage key completely', async () => {
 		const harness = createThemeHarness({ followStorageValue: null });
-		await assertThemePerPerson(harness.page, {
-			themePath: '/api/settings/theme',
-			storageKey: 'app.theme',
-			openMenu: harness.openMenu,
-			selectTheme: harness.selectTheme
-		});
+		await expect(
+			assertThemePerPerson(harness.page, {
+				themePath: '/api/settings/theme',
+				storageKey: 'app.theme',
+				openMenu: harness.openMenu,
+				selectTheme: harness.selectTheme
+			})
+		).resolves.toBeUndefined();
+		expect(localStorage.getItem('app.theme')).toBeNull();
 	});
 
 	it.each([

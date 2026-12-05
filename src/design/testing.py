@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from importlib.resources import files
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Literal, Protocol, TypedDict, TypeIs, overload
+from typing import TYPE_CHECKING, Final, Literal, Protocol, TypedDict, overload
 from weakref import WeakKeyDictionary
 
 if TYPE_CHECKING:
@@ -91,10 +91,6 @@ def watch_page_errors(page: RenderPassPage) -> None:
     page.on("pageerror", on_pageerror)
 
 
-def _is_object_list(value: object) -> TypeIs[list[object]]:
-    return isinstance(value, list)
-
-
 def _is_allowed_console_error(message: str, allowed_statuses: Collection[int]) -> bool:
     match = _CONSOLE_STATUS.search(message)
     return match is not None and int(match.group(1)) in allowed_statuses
@@ -117,7 +113,7 @@ def assert_render_pass(
             "allowOverflowSelectors": list(allow_overflow_selectors),
         },
     )
-    if not _is_object_list(raw_findings):
+    if not isinstance(raw_findings, list):
         msg = f"Render pass evaluator returned {type(raw_findings).__name__}, expected list"
         raise TypeError(msg)
     findings = [str(item) for item in raw_findings]
