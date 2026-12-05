@@ -632,6 +632,12 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
         pytest.param(
             {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
         ),
+        pytest.param(
+            {"key": "chat.greeting", "values": {1: "a", "name": "Eva"}},
+            TypeError,
+            "the gap name 1 is no string",
+            id="mixed gap names",
+        ),
         pytest.param({"key": 3, "values": {}}, TypeError, "key and its values", id="key as a number"),
         pytest.param({"key": "chat.greeting", "values": None}, TypeError, "key and its values", id="values as none"),
         pytest.param({"key": "chat.greeting"}, TypeError, "key and its values", id="row without values"),
