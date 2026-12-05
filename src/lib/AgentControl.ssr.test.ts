@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AgentControl from './AgentControl.svelte';
-import { loadWords, sourceLanguage } from './words/index.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
 
 describe('AgentControl server-rendered in the source language', () => {
 	const language = sourceLanguage;
@@ -97,7 +97,7 @@ describe('AgentControl server-rendered in the source language', () => {
 		expect(body).not.toContain(words['agent.empty']);
 	});
 
-	it.each(furtherLanguages)('renders the rows and their buttons in the %s words', async (further) => {
+	it.each(furtherLanguages(languages, sourceLanguage))('renders the rows and their buttons in the %s words', async (further) => {
 		const words = await loadWords(further);
 		const { body } = render(AgentControl, {
 			props: { rows: [{ key: 'k1', name: 'Mozart', state: 'available' }], onCall: () => {}, words }

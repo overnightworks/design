@@ -3,8 +3,8 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import HelperChat from './HelperChat.svelte';
 import type { HelperChatProps, HelperMessage } from './types.ts';
-import { loadWords, sourceLanguage, type Language } from './words/index.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage, type Language } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
 
 const serverProps = async (language: Language, overrides: Partial<HelperChatProps<HelperMessage>> = {}): Promise<HelperChatProps<HelperMessage>> => ({
 	messages: [],
@@ -55,7 +55,7 @@ describe('HelperChat server-rendered in the source language', () => {
 		expect(body).not.toContain('Ask me anything');
 	});
 
-	it.each(furtherLanguages)('renders the composer and the kit words in the %s words', async (further) => {
+	it.each(furtherLanguages(languages, sourceLanguage))('renders the composer and the kit words in the %s words', async (further) => {
 		const props = await serverProps(further);
 		const { body } = render(HelperChat, { props });
 		expect(body).toContain(props.words['helperChat.send']);

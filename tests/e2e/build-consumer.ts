@@ -10,6 +10,7 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { build } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 import { languages } from '../../src/lib/words/index.ts';
+import { RENDER_PASS_VIEWPORTS } from '../../src/testing/index.ts';
 import { test } from './coverage.ts';
 
 const consumersRoot = dirname(fileURLToPath(import.meta.url));
@@ -157,7 +158,7 @@ export async function loadKitWordsUnderNode(language: KitLanguage): Promise<KitW
 }
 
 export const colorSchemes = ['light', 'dark'] as const;
-export const widths = [390, 1280] as const;
+export const widths = [RENDER_PASS_VIEWPORTS.mobile.width, RENDER_PASS_VIEWPORTS.desktop.width] as const;
 /** Every language the kit ships words in, from the generated list. */
 export { languages };
 export const consumerNames = ['imported', 'linked'] as const satisfies readonly ConsumerName[];

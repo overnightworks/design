@@ -114,6 +114,8 @@ for (const consumer of consumerNames) {
 				test(`shows every state in the ${language} words at ${width} px and keeps the page within the viewport`, async ({
 					page
 				}) => {
+					const { assertRenderPass, watchPageErrors } = await import('overnightworks-design/testing');
+					watchPageErrors(page);
 					await page.setViewportSize({ width, height: 800 });
 					await route(page);
 					const kit = wordsOf[language];
@@ -136,9 +138,7 @@ for (const consumer of consumerNames) {
 						if (variant === 'no-access') {
 							await expect(card.getByText(kit['signIn.noAccessSentence']({ appName: 'Probe' }))).toBeVisible();
 						}
-						expect(
-							await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-						).toBe(true);
+						await assertRenderPass(page, { language, catalogKeys: Object.keys(kit) });
 					}
 				});
 			}

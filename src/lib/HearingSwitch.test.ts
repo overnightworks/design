@@ -1,9 +1,11 @@
 import { mount } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import HearingSwitch from './HearingSwitch.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { HearingKind, HearingSwitchProps } from './types.ts';
 import { loadWords } from './words/index.ts';
+
+afterEach(unmountMounted);
 
 const en = await loadWords('en');
 const de = await loadWords('de');

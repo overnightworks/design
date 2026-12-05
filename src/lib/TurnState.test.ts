@@ -1,9 +1,11 @@
 import { mount } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import TurnState from './TurnState.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { TurnOutcome } from './types.ts';
 import { loadWords, type Language } from './words/index.ts';
+
+afterEach(unmountMounted);
 
 async function render(outcome: TurnOutcome | undefined, language: Language = 'en'): Promise<HTMLElement> {
 	const words = await loadWords(language);

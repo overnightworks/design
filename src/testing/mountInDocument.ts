@@ -1,9 +1,8 @@
 import { mount, tick, unmount } from 'svelte';
-import { afterEach } from 'vitest';
 
 const mounted: { target: HTMLElement; component: ReturnType<typeof mount> }[] = [];
 
-/** Unmounts everything mounted so far; the helper does it after each test. */
+/** Unmounts everything mounted so far and removes each mount target from the document. */
 export async function unmountMounted(): Promise<void> {
 	await Promise.all(
 		mounted.splice(0).map(async ({ target, component }) => {
@@ -13,9 +12,7 @@ export async function unmountMounted(): Promise<void> {
 	);
 }
 
-afterEach(unmountMounted);
-
-/** Mounts what `mountInto` mounts into a fresh element of the document, or into `place`, and unmounts it after the test. */
+/** Mounts what `mountInto` mounts into a fresh element of the document, or into `place`. Call `unmountMounted` after each test. */
 export async function mountInDocument(
 	mountInto: (target: HTMLElement) => ReturnType<typeof mount>,
 	place?: HTMLElement

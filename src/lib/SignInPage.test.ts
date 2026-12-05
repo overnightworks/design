@@ -1,7 +1,7 @@
 import { mount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import SignInPage from './SignInPage.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { SignInPageProps } from './types.ts';
 import { loadWords } from './words/index.ts';
 
@@ -19,6 +19,7 @@ async function render(overrides: Partial<SignInPageProps> = {}): Promise<HTMLEle
 	return mountInDocument((into) => mount(SignInPage, { target: into, props }));
 }
 
+afterEach(unmountMounted);
 afterEach(() => {
 	document.title = '';
 });

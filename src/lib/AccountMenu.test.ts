@@ -1,10 +1,12 @@
 import { mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import AccountMenu from './AccountMenu.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { AccountMenuProps } from './types.ts';
 import { loadWords } from './words/index.ts';
+
+afterEach(unmountMounted);
 
 const en = await loadWords('en');
 const de = await loadWords('de');
