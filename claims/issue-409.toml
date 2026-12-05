@@ -1,0 +1,7 @@
+claim_id = "f6b05f41229941f69249aa544438bc20"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "133899128de7f7c34d6f284a3383fa683c00bd9c"
+branch = "claude/issue-409-design-ships-py-typed"
+scope = ["src/design/py.typed", "tests/e2e/test_wheel.py"]
+opened_commit = "7d7208e7353808274d5ba3c1553c552712e6ec02"
