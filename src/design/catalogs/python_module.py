@@ -172,10 +172,8 @@ def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset
 
 def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Family], list[Entry | Family]]:
     """The words a message may name, and the marked ones it refuses (a marked text is no message)."""
-    message_words: list[Entry | Family] = []
-    marked_words: list[Entry | Family] = []
-    for word in words:
-        (marked_words if word_markers(word) else message_words).append(word)
+    message_words = [word for word in words if not word_markers(word)]
+    marked_words = [word for word in words if word_markers(word)]
     return message_words, marked_words
 
 
