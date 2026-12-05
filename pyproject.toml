@@ -80,3 +80,8 @@ external = ["S", "T20"]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+[tool.pyright]
+include = ["src/design", "scripts"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"

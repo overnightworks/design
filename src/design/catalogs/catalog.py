@@ -140,7 +140,7 @@ def _marker(piece: str) -> Marker:
     return Marker(name, closing=piece[1] == CLOSING_SIGN)
 
 
-def _check_closing(opened: Marker, piece: Marker, content: list[Piece]) -> None:
+def _check_closing(opened: Marker, piece: Marker, content: list[str | Gap]) -> None:
     """The marker after an opened part closes it by its own name and leaves it not empty."""
     if not piece.closing:
         raise ValueError(f"marker {piece} comes inside the part {opened}; parts do not nest or cross")
@@ -153,7 +153,7 @@ def _check_closing(opened: Marker, piece: Marker, content: list[Piece]) -> None:
 def _check_parts(pieces: tuple[Piece, ...]) -> None:
     """Every marked part is opened, closed by its own marker, not empty and holds no other marker."""
     opened: Marker | None = None
-    content: list[Piece] = []
+    content: list[str | Gap] = []
     for piece in pieces:
         if not isinstance(piece, Marker):
             content.append(piece)
@@ -321,12 +321,12 @@ class Family:
 
     @property
     def gaps(self) -> frozenset[str]:
-        return frozenset().union(*(gap_names(pieces_of(entry.text)) for entry in self.entries))
+        return frozenset[str]().union(*(gap_names(pieces_of(entry.text)) for entry in self.entries))
 
     @property
     def markers(self) -> tuple[str, ...]:
         """The marker names of the family's entries, sorted, a name once: its entries carry the same markers."""
-        return tuple(sorted(set().union(*(markers_of(pieces_of(entry.text)) for entry in self.entries))))
+        return tuple(sorted(set[str]().union(*(markers_of(pieces_of(entry.text)) for entry in self.entries))))
 
 
 def words_of(entries: tuple[Entry, ...]) -> tuple[Entry | Family, ...]:

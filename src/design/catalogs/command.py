@@ -46,7 +46,7 @@ def source_catalog(declaration: Declaration) -> tuple[SourceCatalog | None, list
     path = source_path(declaration)
     try:
         raw = read_catalog(path)
-        categories = plural_categories(declaration.source, path) if raw.holds_family else frozenset()
+        categories = plural_categories(declaration.source, path) if raw.holds_family else PluralCategories()
     except CatalogFileError as error:
         return None, [error]
     _, header_findings = read_language(str(path), declaration.source.value, raw.language)
@@ -79,7 +79,7 @@ def translation_files(
             problems.extend(language_findings)
             if language is None:
                 continue
-            categories = plural_categories(language, path) if source.holds_family else frozenset()
+            categories = plural_categories(language, path) if source.holds_family else PluralCategories()
         except CatalogFileError as error:
             problems.append(error)
             continue
