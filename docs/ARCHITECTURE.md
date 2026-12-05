@@ -65,7 +65,9 @@ flowchart TB
   TypeScript module per language and, if the app declares one, a Python module;
   `--check` fails on a broken catalog or a stale module. It is in the wheel only,
   behind the extra `catalogs` (which requires the extra `po`, Babel), and runs at
-  build time, never in a server or a browser.
+  build time, never in a server or a browser. The modules carry the server's
+  message, typed: a constructor and renderer in Python, a type and renderer in
+  the loader.
 - **The kit's words** (`src/catalogs`): the catalogs are the one source of two
   outputs, `src/lib/words` for the tarball and `src/design/words.py` for the wheel,
   which the kit's own `design-catalogs` generates and `--check` gates in CI. The
@@ -174,9 +176,10 @@ has no client entry in any report, because the compiler's source map has no
 segment for it. Only the consumer's copy of the kit carries counters; the
 tarball and the wheel are built without them. A `.ts` module of `src/lib` is
 measured by Vitest alone, because the tarball ships it transpiled without a
-source map; none has a branch today. The shared quality gate adds the secret
-scan, the workflow-security scan and SonarCloud for CSS, HTML, Python and
-TypeScript.
+source map; none has a branch today. The generated loader has branches, in the
+renderer of the server's message, and `tests/catalogs` proves them, not Vitest.
+The shared quality gate adds the secret scan, the workflow-security scan and
+SonarCloud for CSS, HTML, Python and TypeScript.
 
 **The parts page.** `tests/e2e/variants.ts` is the one list of the states the
 consumers render; the accessibility check and the page read it, so a new state
@@ -202,6 +205,10 @@ loopback only, because its frames load module scripts a file address cannot.
 
 ## 7. Not chosen
 
+- A hand-written kit module for the server's message: Python cannot type a key's
+  values without the app's keys, and the page cannot tell a plural family from a
+  gap function without the generated family keys, so one decision would have two
+  owners. Reopens if a second generator needs the shape.
 - A custom element, or pages the kit renders on the server, instead of Svelte
   components: every app is on one stack, SvelteKit, and non-Svelte consumers (the
   Keycloak themes and the legal pages) take only the stylesheet. Reopens if an app

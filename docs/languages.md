@@ -135,8 +135,8 @@ Ruled by the operator.
   CLDR release and the browser's differ for some smaller languages, so a family is checked
   against Babel's categories; where the page's `Intl.PluralRules` gives such a language a
   category the family lacks, the sentence falls to `other`.
-- LANG-12 (retired).
-- LANG-13 (retired).
+- LANG-12 (retired). LANG-26; the proposals held by review hold the rest.
+- LANG-13 (retired). LANG-27; the proposals held by review hold the rest.
 - LANG-14: A shipped unit has one catalog per language, read by both sides. The generator emits
   one TypeScript module per language, whose key type comes from the source module, and a
   Python module where the server sends tokens, serves a script-less page (LANG-17) or a
@@ -246,6 +246,8 @@ webauth's host contract holds "A person's language" and "The page shell" for the
     {/each}
   </p>
   ```
+- LANG-26: The Python module's `message` and `message_of` give the token as `{"key": key, "values": values}`, `count` a number and every other gap a string, and refuse a marked key or misfitting values; the loader's `Message` type accepts exactly that JSON.
+- LANG-27: The Python module's `message_text(language, message)` and the loader's `messageText(words, message)` give a token's sentence in the given language, as `text` and that language's words give its key and values; `messageText` gives `undefined` for a key the words lack.
 
 ### Proposed: rules held by review
 
@@ -258,6 +260,20 @@ These are proposals no machine checks; review holds them.
   content carries a tag of its own. An agent's reply follows the message that caused it
   (LANG-5); where no message did, such as a click, the app passes the person's interface
   language to the agent. That is no language rule inside the agent's prompt.
+- The server sends tokens (a catalog key and named values) and data, never a sentence for a
+  person. A response may carry a sentence for agents beside the token; the page never shows it.
+- The token has one shape in every app: a field `message` holding `key` and `values`, beside the
+  field that carries the sentence for agents where the response has one. The shape holds where a
+  response carries a text for the person; a domain token that the page maps to its own key (a
+  refusal's reason, a game's ending) is data and needs no `message` field.
+- A response with several texts for the person carries one token per text, each in
+  `<field>_message` (`key` and `values`) beside the unchanged sentence for agents in `<field>`,
+  such as `error_message` beside `error`; `message` stays the form for a single text. Rejected: a
+  token nested inside each agent field, which changes the shape agents already read, and a list of
+  tokens, where the page could no longer tell which text is which. Tool descriptions for agents
+  and log lines are not interface text.
+- A text that is stored, such as a failure message in a database, stores its token and data,
+  never the sentence; the page renders it in the reader's language.
 - The rule for new text: no new literal sentence in markup, no sentence from the server.
   Literal strings in script (toasts, confirm dialogs) are bound by it too, but no machine
   catches them; the scheduled audit finds them.
@@ -415,6 +431,22 @@ language or key; `text("de", "table.seats", count=3, name="Eva")` names a family
 key, chooses the sentence by the count and fills `count` as plain digits. The page gets
 the same from the TypeScript module, a family as `words["table.seats"](3, { name })`.
 
+A message is the server's token for a text a person reads: `{"key": key, "values": values}`.
+The Python module builds it with `message("chat.greeting", name="Eva")`, which a type checker
+holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
+both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
+no string and a `count` that is no whole number. `message_text("de", message)` gives its
+sentence, as `text` does, and raises on the same misfits, a message read back from storage
+included. The loader gives the page the `Message` type, derived from `Words`, and
+`messageText(words, message)`, which fills the key's entry, a family by its `count`, and gives
+`undefined` for a key the words lack. A catalog without an unmarked key, empty or with every
+key marked, gets no message members in the Python module:
+
+```ts
+import { loadWords, messageText } from "./words";
+const sentence = messageText(await loadWords(language), { key: "chat.greeting", values: { name: "Eva" } });
+```
+
 What the generated files mean for an app's tooling:
 
 - The Python module is `# fmt: off`, with single-quoted texts and lines longer than the
@@ -438,7 +470,9 @@ What the generated files mean for an app's tooling:
 - An app with 100 % coverage thresholds omits the generated Python module from its
   measured set, because the module carries the paths for gaps and plural families whether
   or not the app's catalog uses them. It also excludes the loader `index.ts` from frontend
-  coverage until a second language calls it.
+  coverage until a second language calls it, and while the app renders no message: the loader's
+  renderer carries branches that only a message reaches. An app whose dead-code check runs at vulture's default confidence lists
+  the module's unused members in its allowlist or excludes the module.
 - The TypeScript modules use four spaces and double quotes; an app whose prettier settings
   differ adds the words directory (`frontend/src/lib/words/`) to `.prettierignore`.
 
