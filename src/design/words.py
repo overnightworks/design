@@ -297,6 +297,8 @@ class Message(TypedDict):
 
 def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
     for name, value in values.items():
+        if not isinstance(cast('object', name), str):
+            raise TypeError(f'{key!r}: the gap name {name!r} is no string')
         if name == 'count':
             if isinstance(value, bool) or not isinstance(value, int):
                 raise TypeError(f'{key!r}: the gap {name!r} takes an integer, not {value!r}')

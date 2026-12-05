@@ -512,6 +512,19 @@ def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(message_
         message_module.message_of(key, values)
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        pytest.param({1: "x"}, id="lone gap name that is no string"),
+        pytest.param({1: "x", "a": "y"}, id="mixed gap names"),
+    ],
+)
+def test_message_of_refuses_a_gap_name_that_is_no_string_by_name(message_module, values):
+    """LANG-26."""
+    with pytest.raises(TypeError, match="gap name 1 is no string"):
+        message_module.message_of("chat.greeting", values)
+
+
 def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(message_module):
     """LANG-26."""
     key = "table." + "seats"

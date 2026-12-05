@@ -67,6 +67,8 @@ CHECK_VALUES = """\
 
 def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
     for name, value in values.items():
+        if not isinstance(cast('object', name), str):
+            raise TypeError(f'{key!r}: the gap name {name!r} is no string')
         if name == 'count':
             if isinstance(value, bool) or not isinstance(value, int):
                 raise TypeError(f'{key!r}: the gap {name!r} takes an integer, not {value!r}')
@@ -192,11 +194,11 @@ def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Famil
 
 class _MessageSection(NamedTuple):
     """What the message adds to the module: its members and key type, the `typing` names and the `Mapping` import
-    of the module's header."""
+    of the module's header. Exactly one of `mapping_import` and `guarded_import` is set."""
 
     members: str
     key_type: str
-    typing_names: set[str]
+    typing_names: frozenset[str]
     mapping_import: str
     guarded_import: str
 
@@ -207,7 +209,7 @@ def _message_section(message_words: list[Entry | Family], marked_words: list[Ent
     it, else under `TYPE_CHECKING` for the annotations alone."""
     if not message_words:
         guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
-        return _MessageSection("", "", {"TYPE_CHECKING"}, "", guarded)
+        return _MessageSection("", "", frozenset({"TYPE_CHECKING"}), "", guarded)
     groups: dict[frozenset[str], list[str]] = {}
     for word in message_words:
         groups.setdefault(_signature(word), []).append(word.key.value)
@@ -230,7 +232,7 @@ def _message_section(message_words: list[Entry | Family], marked_words: list[Ent
         names.add("Never")
     message_keys = _lines(repr(word.key.value) for word in message_words)
     key_type = f"type MessageKey = Literal[\n{message_keys}]\n"
-    return _MessageSection(section, key_type, names, "from collections.abc import Mapping\n", "")
+    return _MessageSection(section, key_type, frozenset(names), "from collections.abc import Mapping\n", "")
 
 
 def render(
