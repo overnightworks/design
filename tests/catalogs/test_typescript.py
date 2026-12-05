@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from design.catalogs.catalog import Entry, Key, LanguageTag, TranslationCatalog
@@ -340,18 +338,14 @@ def test_the_loader_names_the_languages_and_the_source_language(run_loader):
 
 
 def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_key_the_words_lack_as_undefined(
-    run_loader, every_kind, written_messages
+    run_loader, messages_probe, every_kind, written_messages
 ):
     """LANG-27."""
     tokens, sentences = written_messages
-    probe = (
-        f"const tokens = {json.dumps(tokens)}; const result = {{}};"
-        "for (const language of loader.languages) {"
-        " const words = await loader.loadWords(language);"
-        " result[language] = tokens.map((token) => loader.messageText(words, token)); }"
+    probe = messages_probe(
+        tokens,
         'const gone = { key: "app.gone", values: {} };'
-        "result.gone = loader.messageText(await loader.loadWords('de'), gone) ?? null;"
-        "process.stdout.write(JSON.stringify(result));"
+        "result.gone = loader.messageText(await loader.loadWords('de'), gone) ?? null;",
     )
 
     assert run_loader(probe, *every_kind) == {**sentences, "gone": None}

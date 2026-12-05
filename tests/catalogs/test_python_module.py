@@ -156,6 +156,7 @@ MESSAGE_TEXTS = {
     **FAMILY_TEXTS,
     "chat_greeting": "Hallo {id} {appName}",
     "takes_count": "{count} Takes",
+    "e_f": "{class} und {count}",
     "home_note": "Nur {#strong}wichtig{/strong}",
 }
 
@@ -622,7 +623,9 @@ def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(m
     assert list(hints) == ["key", "values"]
 
 
-def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(message_module, run_loader, every_kind):
+def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
+    message_module, run_loader, messages_probe, every_kind
+):
     """LANG-26 and LANG-27."""
     counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
     tokens = [
@@ -633,13 +636,7 @@ def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(mess
         message_module.message_of("chat.greeting", {"name": "Eva"}),
         json.loads('{"key": "chat.greeting", "values": {"name": "Eva"}}'),
     ]
-    probe = (
-        f"const tokens = {json.dumps(tokens)}; const result = {{}};"
-        "for (const language of loader.languages) {"
-        " const words = await loader.loadWords(language);"
-        " result[language] = tokens.map((token) => loader.messageText(words, token)); }"
-        "process.stdout.write(JSON.stringify(result));"
-    )
+    probe = messages_probe(tokens)
 
     assert run_loader(probe, *every_kind) == {
         language: [message_module.message_text(language, token) for token in tokens] for language in ("de", "en", "pl")

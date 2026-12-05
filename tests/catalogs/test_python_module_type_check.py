@@ -165,7 +165,6 @@ def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_str
 
 @pytest.mark.parametrize("texts", [{}, MARKED], ids=["empty", "all marked"])
 def test_a_module_of_a_catalog_without_a_message_key_has_no_message_functions(diagnostics, module_text, texts):
-    """LANG-26."""
     found = diagnostics(words=module_text(("de", texts)), caller="import words\n\nwords.message\n")
 
     assert "reportAttributeAccessIssue" in {line.split(":")[0] for line in found}

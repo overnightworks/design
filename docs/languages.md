@@ -472,8 +472,9 @@ What the generated files mean for an app's tooling:
   measured set, because the module carries the paths for gaps and plural families whether
   or not the app's catalog uses them. It also excludes the loader `index.ts` from frontend
   coverage until a second language calls it, and while the app renders no message: the loader's
-  renderer carries branches that only a message reaches. An app whose dead-code check runs at vulture's default confidence lists
-  the module's unused members in its allowlist or excludes the module.
+  renderer carries branches that only a message reaches. An app whose dead-code check runs
+  at vulture's default confidence lists the module's unused members in its allowlist or
+  excludes the module.
 - The TypeScript modules use four spaces and double quotes; an app whose prettier settings
   differ adds the words directory (`frontend/src/lib/words/`) to `.prettierignore`.
 

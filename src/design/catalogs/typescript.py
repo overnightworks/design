@@ -143,7 +143,7 @@ def word_type(word: Entry | Family) -> str:
     result = parts_type(markers) if markers else "string"
     if isinstance(word, Family):
         return f"({family_parameters(word)}) => {result}"
-    names = sorted(gap_names(pieces_of(word.text)))
+    names = sorted(word_gaps(word))
     return f"({gap_parameter(names)}) => {result}" if names else result
 
 

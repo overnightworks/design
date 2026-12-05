@@ -207,6 +207,23 @@ def run_loader(catalog, evaluate):
 
 
 @pytest.fixture
+def messages_probe():
+    """The probe for `run_loader` that renders each token with `messageText` of every language's words and writes
+    `{language: [sentence, ...]}`; `after` is more script that sets further keys of `result` before it writes."""
+
+    def probe(tokens: list[dict], after: str = "") -> str:
+        return (
+            f"const tokens = {json.dumps(tokens)}; const result = {{}};"
+            "for (const language of loader.languages) {"
+            " const words = await loader.loadWords(language);"
+            " result[language] = tokens.map((token) => loader.messageText(words, token)); }"
+            f"{after}process.stdout.write(JSON.stringify(result));"
+        )
+
+    return probe
+
+
+@pytest.fixture
 def every_kind():
     """The scratch catalogs holding every kind of key (a plain text, a gap, a plain text with a count, two plural
     families and a marked text) in German, English and Polish, each a language and its texts, the source first."""
