@@ -1,7 +1,0 @@
-claim_id = "27f0ee34c48b4fa992f4ed80af564051"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "60c60e9a0745e24f7117ac7c457a1644e833ec38"
-branch = "fix/minimatch-advisory"
-scope = ["package.json", "pnpm-lock.yaml"]
-opened_commit = "0c89c8dc31b5f7ef235082350b5fdf4b203aa5fc"
