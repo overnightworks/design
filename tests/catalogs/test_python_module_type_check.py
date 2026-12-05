@@ -1,33 +1,4 @@
-import json
-import subprocess
-from pathlib import Path
-
 import pytest
-
-REPOSITORY = Path(__file__).resolve().parent.parent.parent
-
-
-@pytest.fixture
-def diagnostics(tmp_path):
-    """The pyright strict findings of the files written to a temporary directory, as `rule: message` lines."""
-
-    def check(**files: str) -> list[str]:
-        for name, content in files.items():
-            (tmp_path / f"{name}.py").write_text(content, encoding="utf-8")
-        (tmp_path / "pyrightconfig.json").write_text(
-            json.dumps({"typeCheckingMode": "strict", "pythonVersion": "3.14"}), encoding="utf-8"
-        )
-        result = subprocess.run(
-            ["pnpm", "exec", "pyright", "--outputjson", "--project", str(tmp_path)],
-            cwd=REPOSITORY,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        report = json.loads(result.stdout)
-        return [f"{item.get('rule')}: {item['message']}" for item in report["generalDiagnostics"]]
-
-    return check
 
 
 @pytest.fixture

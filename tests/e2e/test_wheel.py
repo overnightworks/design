@@ -12,6 +12,7 @@ import threading
 import tomllib
 import zipfile
 from pathlib import Path
+from typing import override
 
 import coverage
 import pytest
@@ -323,9 +324,29 @@ def test_wheel_holds_every_module_of_the_catalogs_package(installed_package):
     assert {f"design/catalogs/{name}" for name in modules} <= names
 
 
-def test_wheel_holds_the_kit_words_module(installed_package):
+@pytest.mark.parametrize("member", ["design/words.py", "design/py.typed"], ids=["kit words module", "typed marker"])
+def test_wheel_holds(installed_package, member):
     wheel, _ = installed_package
-    assert "design/words.py" in zipfile.ZipFile(wheel).namelist()
+    assert member in zipfile.ZipFile(wheel).namelist()
+
+
+def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
+    installed_package, diagnostics, tmp_path
+):
+    wheel, _ = installed_package
+    consumer_environment = tmp_path / "consumer-venv"
+    subprocess.run(["uv", "venv", str(consumer_environment)], check=True, capture_output=True)
+    subprocess.run(
+        ["uv", "pip", "install", "--python", str(consumer_environment), str(wheel)],
+        check=True,
+        capture_output=True,
+    )
+
+    findings = diagnostics(
+        venv=consumer_environment, consumer="from design.words import text\n\nsentence = text('de', 'account.logOut')\n"
+    )
+
+    assert findings == []
 
 
 @pytest.fixture
@@ -374,7 +395,8 @@ def test_kit_words_refuse_an_unknown_key(kit_words_probe):
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format, *args):  # noqa: A002 - the base class's parameter name
+    @override
+    def log_message(self, format, *args):
         """Serves without writing a line per request."""
 
 

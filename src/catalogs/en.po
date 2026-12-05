@@ -28,8 +28,8 @@ msgid "Kein Zugang"
 msgstr "No access"
 
 msgctxt "signIn.noAccessSentence"
-msgid "Du bist angemeldet, aber dieses Konto hat keinen Zugang zu {appName}."
-msgstr "You are signed in, but this account has no access to {appName}."
+msgid "Du bist angemeldet, aber dieses Konto hat keinen Zugang zu {appName}. Bitte die Person, die {appName} betreibt, um Zugang."
+msgstr "You are signed in, but this account has no access to {appName}. Ask the person who runs {appName} for access."
 
 msgctxt "signIn.logOut"
 msgid "Abmelden"

@@ -9,7 +9,8 @@ Distribution is a GitHub release. It carries:
 
 - the wheel `overnightworks_design-<version>-py3-none-any.whl` (import `design`):
   `design/static/design.css` and `design/static/fonts/`, the command
-  `design-catalogs` and the kit's Python words;
+  `design-catalogs` and the kit's Python words, typed for type checkers
+  (PEP 561, `design/py.typed`);
 - `overnightworks-design-<version>.tgz`: the same stylesheet and fonts, plus the
   [components](#components) and the kit's words per language. It is the only npm
   distribution, and `svelte` ^5.20 is its only, peer, dependency;
