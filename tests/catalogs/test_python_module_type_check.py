@@ -76,10 +76,10 @@ PLAIN = {"app_name": "Skat"}
 GAPS = {"chat_greeting": "Hallo {name}"}
 FAMILIES = {"table_seats_one": "{count} Platz für {name}", "table_seats_other": "{count} Plätze für {name}"}
 MARKED = {"home_note": "Nur {#strong}wichtig{/strong}"}
-MESSAGE_IMPORT = "from words import message, message_of, message_text\n\n"
+MESSAGE_IMPORT = "import words\n\n"
 RIGHT_CALLS = (
-    'sentence: str = message_text("de", message_of("chat.greeting", {"name": "Eva"}))\n'
-    'sentence = message_text("de", message("chat.greeting", name="Eva"))\n'
+    'sentence: str = words.message_text("de", words.message_of("chat.greeting", {"name": "Eva"}))\n'
+    'sentence = words.message_text("de", words.message("chat.greeting", name="Eva"))\n'
 )
 
 
@@ -88,7 +88,7 @@ RIGHT_CALLS = (
     [
         pytest.param(
             PLAIN,
-            MESSAGE_IMPORT + 'sentence: str = message_text("de", message("app.name"))',
+            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("app.name"))',
             id="one signature without gaps",
         ),
         pytest.param(
@@ -98,27 +98,27 @@ RIGHT_CALLS = (
         ),
         pytest.param(
             {"table_seats_one": "{count} Platz", "table_seats_other": "{count} Plätze"},
-            MESSAGE_IMPORT + 'sentence: str = message_text("de", message("table.seats", count=3))',
+            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("table.seats", count=3))',
             id="one signature of plural families",
         ),
         pytest.param(
             FAMILIES,
-            MESSAGE_IMPORT + 'sentence: str = message_text("de", message("table.seats", count=3, name="Eva"))',
+            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("table.seats", count=3, name="Eva"))',
             id="one signature of a count and a gap",
         ),
         pytest.param(
             PLAIN | GAPS | FAMILIES | MARKED | {"takes_count": "{count} Takes", "key_label": "{key}"},
             MESSAGE_IMPORT
             + RIGHT_CALLS
-            + 'sentence = message_text("de", message("app.name"))\n'
-            + 'sentence = message_text("de", message("table.seats", count=3, name="Eva"))\n'
-            + 'sentence = message_text("de", message("takes.count", count=3))\n'
-            + 'sentence = message_text("de", message("key.label", key="tempo"))\n',
+            + 'sentence = words.message_text("de", words.message("app.name"))\n'
+            + 'sentence = words.message_text("de", words.message("table.seats", count=3, name="Eva"))\n'
+            + 'sentence = words.message_text("de", words.message("takes.count", count=3))\n'
+            + 'sentence = words.message_text("de", words.message("key.label", key="tempo"))\n',
             id="many signatures",
         ),
         pytest.param(
             {"e_f": "{class} und {count}", "app_name": "x"},
-            MESSAGE_IMPORT + 'sentence: str = message_text("de", message_of("e.f", {"class": "x", "count": 1}))',
+            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message_of("e.f", {"class": "x", "count": 1}))',
             id="a gap named after a keyword",
         ),
     ],
@@ -136,25 +136,25 @@ def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyri
         pytest.param(
             PLAIN | GAPS | FAMILIES | MARKED | {"takes_count": "{count} Takes"},
             [
-                'message("chat.greeting")',
-                'message("chat.greeting", name=3)',
-                'message("chat.greeting", name="Eva", more="x")',
-                'message("table.seats", count="3", name="Eva")',
-                'message("table.seats", name="Eva")',
-                'message("takes.count", count="3")',
-                'message("app.name", name="Eva")',
-                'message("app.nope")',
-                'message("home.note")',
+                'words.message("chat.greeting")',
+                'words.message("chat.greeting", name=3)',
+                'words.message("chat.greeting", name="Eva", more="x")',
+                'words.message("table.seats", count="3", name="Eva")',
+                'words.message("table.seats", name="Eva")',
+                'words.message("takes.count", count="3")',
+                'words.message("app.name", name="Eva")',
+                'words.message("app.nope")',
+                'words.message("home.note")',
             ],
             id="many signatures",
         ),
         pytest.param(
             GAPS,
-            ['message("chat.greeting")', 'message("chat.greeting", name=3)', 'message("chat.greeting", more="x")'],
+            ['words.message("chat.greeting")', 'words.message("chat.greeting", name=3)', 'words.message("chat.greeting", more="x")'],
             id="one signature with gaps",
         ),
         pytest.param(
-            PLAIN, ['message("app.name", name="Eva")', 'message("app.nope")'], id="one signature without gaps"
+            PLAIN, ['words.message("app.name", name="Eva")', 'words.message("app.nope")'], id="one signature without gaps"
         ),
     ],
 )
@@ -162,7 +162,7 @@ def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_str
     diagnostics, module_text, texts, calls
 ):
     """LANG-26."""
-    found = diagnostics(words=module_text(("de", texts)), caller="from words import message\n\n" + "\n".join(calls))
+    found = diagnostics(words=module_text(("de", texts)), caller="import words\n\n" + "\n".join(calls))
 
     assert len(found) == len(calls)
 
@@ -170,7 +170,6 @@ def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_str
 @pytest.mark.parametrize("texts", [{}, MARKED], ids=["empty", "all marked"])
 def test_a_module_of_a_catalog_without_a_message_key_has_no_message_functions(diagnostics, module_text, texts):
     """LANG-26."""
-    found = diagnostics(words=module_text(("de", texts)), caller="from words import message\n")
+    found = diagnostics(words=module_text(("de", texts)), caller="import words\n\nwords.message\n")
 
-    assert len(found) == 1
-    assert '"message" is unknown import symbol' in found[0]
+    assert "reportAttributeAccessIssue" in {line.split(":")[0] for line in found}

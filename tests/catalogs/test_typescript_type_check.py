@@ -496,12 +496,18 @@ def every_kind_catalog(catalog, every_kind):
     return catalog(SourceCatalog, *every_kind[0])
 
 
+@pytest.fixture
+def polish(catalog, every_kind):
+    """The Polish module of the every-kind catalog."""
+    return render_translation(catalog(TranslationCatalog, *every_kind[2]), LanguageTag("de"))
+
+
 def message_probe(literal: str) -> str:
     return f'import type {{ Message }} from "./index";\nexport const message: Message = {literal};\n'
 
 
 def test_the_tokens_python_writes_for_each_kind_pass_tsc_strict_as_a_message(
-    tmp_path, every_kind_catalog, written_messages
+    tmp_path, every_kind_catalog, polish, written_messages
 ):
     """LANG-26."""
     tokens, _ = written_messages
@@ -511,7 +517,7 @@ def test_the_tokens_python_writes_for_each_kind_pass_tsc_strict_as_a_message(
         f"export const messages: readonly Message[] = [{', '.join(json.dumps(token) for token in tokens)}, {stored}];\n"
     )
 
-    result = type_check(tmp_path, probe, catalog=every_kind_catalog)
+    result = type_check(tmp_path, probe, polish, every_kind_catalog)
 
     assert result.returncode == 0, result.stdout
 
@@ -525,7 +531,9 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_pat
         "export const text = messageText;\n"
     )
 
-    result = type_check(tmp_path, probe, catalog=catalog(SourceCatalog, "de", texts))
+    target = render_translation(catalog(TranslationCatalog, "pl", texts), LanguageTag("de"))
+
+    result = type_check(tmp_path, probe, target, catalog(SourceCatalog, "de", texts))
 
     assert result.returncode == 0, result.stdout
 
@@ -535,7 +543,7 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_pat
     [
         pytest.param('{ key: "home.note", values: {} }', "home.note", id="marked key"),
         pytest.param('{ key: "chat.greeting", values: {} }', "name", id="missing gap"),
-        pytest.param('{ key: "chat.greeting", values: { name: "Eva", more: "x" } }', "more", id="unknown gap"),
+        pytest.param('{ key: "chat.greeting", values: { name: "Eva", more: "x" } }', "never", id="unknown gap"),
         pytest.param('{ key: "chat.greeting", values: { name: 3 } }', "number", id="gap as a number"),
         pytest.param('{ key: "takes.count", values: { count: "3" } }', "string", id="count as a string"),
         pytest.param('{ key: "table.seats", values: { name: "Eva" } }', "count", id="family without its count"),
@@ -543,9 +551,9 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_pat
         pytest.param('{ key: "app.nope", values: {} }', "app.nope", id="non-key"),
     ],
 )
-def test_a_message_that_misfits_its_key_fails_tsc_strict(tmp_path, every_kind_catalog, literal, named):
+def test_a_message_that_misfits_its_key_fails_tsc_strict(tmp_path, every_kind_catalog, polish, literal, named):
     """LANG-26."""
-    result = type_check(tmp_path, message_probe(literal), catalog=every_kind_catalog)
+    result = type_check(tmp_path, message_probe(literal), polish, every_kind_catalog)
 
     assert result.returncode != 0
     assert "consumer.ts" in result.stdout

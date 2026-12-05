@@ -128,9 +128,7 @@ def render_modules(
         (declaration.typescript / f"{catalog.language.value}.ts", render_translation(catalog, source.language))
         for catalog in translations
     )
-    modules[declaration.typescript / LOADER] = render_loader(
-        source.language, tuple(catalog.language for catalog in translations)
-    )
+    modules[declaration.typescript / LOADER] = render_loader(source, tuple(catalog.language for catalog in translations))
     if declaration.python is not None:
         from design.catalogs.po_file import plural_rule
 

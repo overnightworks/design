@@ -33,12 +33,16 @@ def test_render_writes_the_key_language_and_category_types_with_the_family_as_on
         "# Generated from the catalogs by design-catalogs. Do not edit.\n"
         "# fmt: off\n"
         "from string import Formatter\n"
-        "from typing import TYPE_CHECKING, Final, Literal\n"
+        "from typing import TYPE_CHECKING, Final, Literal, TypedDict, Unpack, overload\n"
         "\n"
         "if TYPE_CHECKING:\n"
         "    from collections.abc import Mapping\n"
         "\n"
         "type Key = Literal[\n"
+        "    'table.seatFree',\n"
+        "    'table.seats',\n"
+        "]\n"
+        "type MessageKey = Literal[\n"
         "    'table.seatFree',\n"
         "    'table.seats',\n"
         "]\n"
@@ -514,7 +518,7 @@ def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(mess
 @pytest.mark.parametrize(
     ("texts", "key", "values", "named"),
     [
-        pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {"more": "x"}, "has no gaps", id="unknown gap"),
+        pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {"name": "Eva", "more": "x"}, "has no gaps", id="unknown gap"),
         pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {}, "missing the gaps", id="missing gap"),
         pytest.param(
             {"table_seats_one": "{count}", "table_seats_other": "{count}"},
@@ -555,6 +559,7 @@ def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword_be
     module_text, load
 ):
     texts = {"e_f": "{class} und {count}", "app_name": "x", "g_h": "{app} {name}", "i_j": "{appName}"}
+    typing.clear_overloads()
     module = load(module_text(("de", texts)))
 
     assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
