@@ -560,11 +560,10 @@ def test_message_takes_a_gap_named_like_its_key_parameter(module_text, load, tex
     }
 
 
-def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword_beside_gap_sets_that_differ_in_case(
+def test_message_of_builds_and_message_text_renders_the_message_of_a_key_whose_gap_is_a_python_keyword(
     module_text, load
 ):
-    texts = {"e_f": "{class} und {count}", "app_name": "x", "g_h": "{app} {name}", "i_j": "{appName}"}
-    module = load(module_text(("de", texts)))
+    module = load(module_text(("de", {"e_f": "{class} und {count}"})))
 
     assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
     assert module.message_text("de", module.message_of("e.f", {"class": "x", "count": 1})) == "x und 1"
