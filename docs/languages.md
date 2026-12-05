@@ -436,11 +436,12 @@ The Python module builds it with `message("chat.greeting", name="Eva")`, which a
 holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
 both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
 no string and a `count` that is no whole number. `message_text("de", message)` gives its
-sentence, as `text` does, and raises on the same misfits, a message read back from storage
-included. The loader gives the page the `Message` type, derived from `Words`, and
-`messageText(words, message)`, which fills the key's entry, a family by its `count`, and gives
-`undefined` for a key the words lack. A catalog without an unmarked key, empty or with every
-key marked, gets no message members in the Python module:
+sentence, as `text` does, and raises on the same misfits except a marked key, whose sentence
+it gives without its markers; a message read back from storage is checked the same way. A
+catalog without an unmarked key, empty or with every key marked, gets no message members in
+the Python module. The loader gives the page the `Message` type, derived from `Words`, and
+`messageText(words, message)`, which fills the key's entry, a family by its `count`, and
+gives `undefined` for a key the words lack:
 
 ```ts
 import { loadWords, messageText } from "./words";
