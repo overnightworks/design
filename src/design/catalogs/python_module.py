@@ -170,17 +170,25 @@ def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset
     return "".join((*overloads, implementation))
 
 
-def _message_section(words: tuple[Entry | Family, ...]) -> tuple[str, set[str]]:
+def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Family], list[Entry | Family]]:
+    """The words a message may name, and the marked ones it refuses (a marked text is no message)."""
+    message_words: list[Entry | Family] = []
+    marked_words: list[Entry | Family] = []
+    for word in words:
+        (marked_words if word_markers(word) else message_words).append(word)
+    return message_words, marked_words
+
+
+def _message_section(message_words: list[Entry | Family], marked_words: list[Entry | Family]) -> tuple[str, set[str]]:
     """The members of the module that build, check and render the server's message, and the `typing` names they
-    use; none for a catalog without a message key (a marked text is no message)."""
-    keys = [word for word in words if not word_markers(word)]
-    if not keys:
+    use; none for a catalog without a message key."""
+    if not message_words:
         return "", set()
     groups: dict[frozenset[str], list[str]] = {}
-    for word in keys:
+    for word in message_words:
         groups.setdefault(_signature(word), []).append(word.key.value)
     values = {names: f"_Values{ordinal}" for ordinal, names in enumerate(filter(None, groups), start=1)}
-    marked = _lines(repr(word.key.value) for word in words if word_markers(word))
+    marked = _lines(repr(word.key.value) for word in marked_words)
     marked_keys = f"frozenset({{\n{marked}}})" if marked else "frozenset()"
     types = "".join(f"\n\n{_values_type(ordinal, names)}" for ordinal, names in enumerate(values, start=1))
     section = (
@@ -213,8 +221,9 @@ def render(
     keys = tuple(word.key.value for word in words)
     key_type = f"Literal[\n{_lines(map(repr, keys))}]" if keys else "Never"
     categories = _lines(repr(category.value) for category in PluralCategory)
-    messages, message_names = _message_section(words)
-    message_keys = [word.key.value for word in words if not word_markers(word)]
+    message_words, marked_words = _split_marked(words)
+    messages, message_names = _message_section(message_words, marked_words)
+    message_keys = [word.key.value for word in message_words]
     message_type = f"type MessageKey = Literal[\n{_lines(map(repr, message_keys))}]\n" if message_keys else ""
     imported = {"TYPE_CHECKING", "Final", "Literal", *message_names, *(() if keys else ("Never",))}
     typing_names = ", ".join(sorted(imported, key=lambda name: (not name.isupper(), name[0].islower(), name)))
