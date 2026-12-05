@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import EarMark from './EarMark.svelte';
-import { loadWords, sourceLanguage } from './words/index.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
 
 describe('EarMark server-rendered in the source language', () => {
 	const language = sourceLanguage;
@@ -24,7 +24,7 @@ describe('EarMark server-rendered in the source language', () => {
 		expect(body).toContain(`aria-label="${words['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' })}"`);
 	});
 
-	it.each(furtherLanguages)('renders the name of the agent in the %s words', async (further) => {
+	it.each(furtherLanguages(languages, sourceLanguage))('renders the name of the agent in the %s words', async (further) => {
 		const words = await loadWords(further);
 		const { body } = render(EarMark, { props: { agent: 'Mozart', words } });
 		expect(body).toContain(`aria-label="${words['hearing.agentHearsYou']({ agent: 'Mozart' })}"`);

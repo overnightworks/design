@@ -154,6 +154,16 @@ def component_files():
     return packed
 
 
+def testing_files():
+    """What svelte-package builds from each non-test source of src/testing, with its declaration."""
+    return {
+        f"svelte-dist/testing/{source.stem}{ending}"
+        for source in (REPOSITORY / "src" / "testing").iterdir()
+        if source.is_file() and ".test." not in source.name
+        for ending in (".js", ".d.ts")
+    }
+
+
 def packed_files(package):
     return {path.relative_to(package).as_posix() for path in package.rglob("*") if path.is_file()}
 
@@ -168,7 +178,12 @@ def export_targets(exports):
 def test_tarball_holds_exactly_the_manifest_readme_licence_stylesheet_fonts_font_licences_and_component(
     tarball, font_files, licences
 ):
-    expected = {"package.json", "README.md", "LICENSE", f"{STATIC}/design.css"} | component_files() | kit_words_files()
+    expected = (
+        {"package.json", "README.md", "LICENSE", f"{STATIC}/design.css", "src/design/render-pass.js"}
+        | component_files()
+        | kit_words_files()
+        | testing_files()
+    )
     expected |= {f"{STATIC}/fonts/{name}" for name in font_files | licences}
     assert packed_files(tarball) == expected
 
@@ -197,9 +212,10 @@ def test_manifest_is_private_and_exports_the_component_with_types_and_the_styles
     manifest = json.loads((tarball / "package.json").read_text())
     assert manifest["private"] is True
     exports = manifest["exports"]
-    assert set(exports) == {".", "./design.css", "./words"}
+    assert set(exports) == {".", "./design.css", "./words", "./testing"}
     assert set(exports["."]) == {"types", "svelte"}
     assert list(exports["./words"]) == ["types", "default"]
+    assert list(exports["./testing"]) == ["types", "default"]
     assert exports["./design.css"] == f"./{STATIC}/design.css"
 
 
@@ -394,14 +410,47 @@ def test_a_consumer_imports_the_kit_words_loader_and_both_types_from_the_package
     )
 
 
-def test_a_consumer_imports_the_kit_words_from_the_words_export_without_allowing_ts_import_endings(consumer):
-    consumer.check(
-        f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{consumer.name}/words';\n"
-        "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
-        "// @ts-expect-error the kit ships no pl words\n"
-        "export const polish = loadKitWords('pl');\n",
-        TSC_WITHOUT_TS_ENDINGS,
-    )
+@pytest.mark.parametrize(
+    "source_template",
+    [
+        pytest.param(
+            "import {{ loadKitWords, type KitLanguage, type KitWords }} from '{name}/words';\n"
+            "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
+            "// @ts-expect-error the kit ships no pl words\n"
+            "export const polish = loadKitWords('pl');\n",
+            id="words export",
+        ),
+        pytest.param(
+            "import {{\n"
+            "  RENDER_PASS_VIEWPORTS,\n"
+            "  assertRenderPass,\n"
+            "  assertThemePerPerson,\n"
+            "  furtherLanguages,\n"
+            "  mountInDocument,\n"
+            "  unmountMounted,\n"
+            "  watchPageErrors,\n"
+            "  type RenderPassOptions,\n"
+            "  type RenderPassPage,\n"
+            "  type ThemePerPersonOptions,\n"
+            "  type ThemePerPersonPage,\n"
+            "}} from '{name}/testing';\n"
+            "export const mobileWidth: 390 = RENDER_PASS_VIEWPORTS.mobile.width;\n"
+            "export const rest: ('de' | 'en')[] = furtherLanguages(['de', 'en'] as const, 'de');\n"
+            "export const mountFn = mountInDocument;\n"
+            "export const unmountFn = unmountMounted;\n"
+            "export const watchFn: (page: RenderPassPage) => void = watchPageErrors;\n"
+            "export const renderPassFn: (page: RenderPassPage, options: RenderPassOptions) => Promise<void> = "
+            "assertRenderPass;\n"
+            "export const themeFn: (page: ThemePerPersonPage, options: ThemePerPersonOptions) => Promise<void> = "
+            "assertThemePerPerson;\n"
+            "// @ts-expect-error catalogKeys is required\n"
+            "export const missingKeys: RenderPassOptions = {{ language: 'en' }};\n",
+            id="testing export without playwright or vitest",
+        ),
+    ],
+)
+def test_a_consumer_imports_subpath_exports_without_allowing_ts_import_endings(consumer, source_template):
+    consumer.check(source_template.format(name=consumer.name), TSC_WITHOUT_TS_ENDINGS)
 
 
 def test_a_plain_node_process_loads_every_kit_word_in_every_kit_language_from_the_words_export(consumer):
@@ -578,3 +627,30 @@ def test_a_consumer_page_with_a_missing_or_an_unused_snippet_in_place_fails_its_
     assert status != 0
     assert "Page.svelte" in findings
     assert finding in findings
+
+
+def test_a_plain_node_process_runs_the_testing_export_backed_by_the_packed_render_pass_evaluator(tarball, consumer):
+    assert (tarball / "src/design/render-pass.js").read_bytes() == (
+        REPOSITORY / "src/design/render-pass.js"
+    ).read_bytes()
+    output = consumer.run_node(
+        f"import {{ RENDER_PASS_VIEWPORTS, assertRenderPass, furtherLanguages, watchPageErrors }} "
+        f"from '{consumer.name}/testing';"
+        "globalThis.document = {"
+        "  documentElement: { getAttribute: (n) => (n === 'lang' ? 'en' : null), clientWidth: 390, scrollWidth: 390, "
+        "closest: () => null },"
+        "  body: { querySelectorAll: () => [], getClientRects: () => [], childNodes: [], getAttribute: () => null, "
+        "localName: 'body', classList: [] }"
+        "};"
+        "globalThis.getComputedStyle = () => ({ visibility: 'visible', overflowX: 'visible', textOverflow: 'clip' });"
+        "const page = { evaluate: async (fn, arg) => fn(arg), on: () => {} };"
+        "watchPageErrors(page);"
+        "await assertRenderPass(page, { language: 'en', catalogKeys: ['signIn.logIn'] });"
+        "process.stdout.write(JSON.stringify({ rest: furtherLanguages(['de', 'en'], 'de'), "
+        "viewports: RENDER_PASS_VIEWPORTS }));"
+    )
+    shipped = json.loads(output)
+    assert shipped == {
+        "rest": ["en"],
+        "viewports": {"mobile": {"width": 390, "height": 844}, "desktop": {"width": 1280, "height": 800}},
+    }

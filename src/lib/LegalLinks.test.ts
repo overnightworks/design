@@ -1,10 +1,11 @@
 import { mount } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import LegalLinks from './LegalLinks.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { furtherLanguages, mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { LegalLink } from './types.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
 import { languages, loadWords, sourceLanguage, type Language } from './words/index.ts';
+
+afterEach(unmountMounted);
 
 const wordsOf = new Map(await Promise.all(languages.map(async (language) => [language, await loadWords(language)] as const)));
 
@@ -54,7 +55,7 @@ describe('LegalLinks', () => {
 		expect(anchor.hasAttribute('rel')).toBe(false);
 	});
 
-	it.each([sourceLanguage, ...furtherLanguages])('is named in the %s words', async (language) => {
+	it.each([sourceLanguage, ...furtherLanguages(languages, sourceLanguage)])('is named in the %s words', async (language) => {
 		const page = await render([{ label: 'Imprint', href: '/imprint' }], {}, language);
 		expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(
 			wordsOf.get(language)!['legalLinks.name']

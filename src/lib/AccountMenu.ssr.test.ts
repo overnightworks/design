@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AccountMenu from './AccountMenu.svelte';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
-import { loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
 
 describe('AccountMenu server-rendered', () => {
 	it('logs out through a script-free post form when it has a logOutAction', async () => {
@@ -34,7 +34,7 @@ describe('AccountMenu server-rendered', () => {
 		expect(body).not.toMatch(/role="alert"/);
 	});
 
-	it.each([sourceLanguage, ...furtherLanguages])('names the legal row in the %s words', async (language) => {
+	it.each([sourceLanguage, ...furtherLanguages(languages, sourceLanguage)])('names the legal row in the %s words', async (language) => {
 		const words = await loadWords(language);
 		const { body } = render(AccountMenu, {
 			props: {

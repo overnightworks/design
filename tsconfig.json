@@ -9,7 +9,8 @@
 		"skipLibCheck": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
+		"allowJs": true,
 		"types": []
 	},
-	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "vitest.config.ts"]
+	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "src/testing/**/*.ts", "vitest.config.ts"]
 }

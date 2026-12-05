@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import SignInPage from './SignInPage.svelte';
-import { loadWords, sourceLanguage } from './words/index.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
 
 const kit = await loadWords(sourceLanguage);
 
@@ -87,7 +87,7 @@ describe('SignInPage server-rendered in the source language', () => {
 		for (const key of keys) expect(body).toContain(kit[key]);
 	});
 
-	it.each(furtherLanguages)('renders the no-access words in the %s words', async (further) => {
+	it.each(furtherLanguages(languages, sourceLanguage))('renders the no-access words in the %s words', async (further) => {
 		const furtherWords = await loadWords(further);
 		const { body } = render(SignInPage, {
 			props: { appName: 'Hopin', state: { page: 'no-access' }, legalLinks: [], words: furtherWords }

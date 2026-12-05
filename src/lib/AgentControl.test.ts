@@ -2,7 +2,7 @@ import { mount, tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AgentControl, { outcomeMilliseconds } from './AgentControl.svelte';
-import { mountInDocument, unmountMounted } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { AgentControlOutcome, AgentControlProps, AgentControlRefusal } from './types.ts';
 import { loadWords } from './words/index.ts';
 
@@ -17,6 +17,7 @@ function render(overrides: Partial<AgentControlProps> = {}): Promise<HTMLElement
 	return mountInDocument((into) => mount(AgentControl, { target: into, props: baseProps(overrides) }));
 }
 
+afterEach(unmountMounted);
 afterEach(() => {
 	vi.useRealTimers();
 });

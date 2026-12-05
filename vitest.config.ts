@@ -9,7 +9,7 @@ export default defineConfig({
 			provider: 'istanbul',
 			reporter: [['json', { file: 'unit.json' }], ['json-summary', { file: '../unit-summary.json' }], 'text-summary'],
 			reportsDirectory: 'coverage/remapped',
-			include: ['src/lib/**'],
+			include: ['src/lib/**', 'src/testing/**', 'src/design/render-pass.js'],
 			// The generated words hold data and one loader line; the consumer build proves them.
 			exclude: ['**/*.test.*', 'src/lib/words/**']
 		},

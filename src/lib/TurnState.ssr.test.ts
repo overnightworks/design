@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import TurnState from './TurnState.svelte';
-import { loadWords, sourceLanguage } from './words/index.ts';
-import { furtherLanguages } from '../support/furtherLanguages.ts';
+import { languages, loadWords, sourceLanguage } from './words/index.ts';
+import { furtherLanguages } from '../testing/index.ts';
 
 describe('TurnState server-rendered in the source language', () => {
 	const language = sourceLanguage;
@@ -21,7 +21,7 @@ describe('TurnState server-rendered in the source language', () => {
 		expect(body).not.toMatch(/<script\b/);
 	});
 
-	it.each(furtherLanguages)('renders the word in the %s words', async (further) => {
+	it.each(furtherLanguages(languages, sourceLanguage))('renders the word in the %s words', async (further) => {
 		const words = await loadWords(further);
 		const { body } = render(TurnState, { props: { outcome: 'budget_spent', words } });
 		expect(body).toContain(words['turnState.budgetSpent']);

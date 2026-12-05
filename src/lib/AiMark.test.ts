@@ -1,8 +1,10 @@
 import { mount } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import AiMark from './AiMark.svelte';
 import { languages, loadWords } from './words/index.ts';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
+
+afterEach(unmountMounted);
 
 async function render(props: Record<string, string> = {}, place?: HTMLElement): Promise<HTMLElement> {
 	return mountInDocument((into) => mount(AiMark, { target: into, props }), place);

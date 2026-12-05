@@ -324,13 +324,23 @@ def test_wheel_holds_every_module_of_the_catalogs_package(installed_package):
     assert {f"design/catalogs/{name}" for name in modules} <= names
 
 
-@pytest.mark.parametrize("member", ["design/words.py", "design/py.typed"], ids=["kit words module", "typed marker"])
+@pytest.mark.parametrize(
+    "member",
+    ["design/words.py", "design/py.typed", "design/testing.py", "design/render-pass.js"],
+    ids=["kit words module", "typed marker", "testing module", "render-pass evaluator"],
+)
 def test_wheel_holds(installed_package, member):
     wheel, _ = installed_package
     assert member in zipfile.ZipFile(wheel).namelist()
 
 
-def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
+def test_wheel_render_pass_evaluator_is_byte_equal_to_the_source_evaluator(installed_package):
+    wheel, _ = installed_package
+    source = REPOSITORY / "src" / "design" / "render-pass.js"
+    assert (wheel.parent / "site" / "design" / "render-pass.js").read_bytes() == source.read_bytes()
+
+
+def test_a_consumer_importing_the_kit_words_and_testing_gets_no_missing_type_stubs_finding(
     installed_package, diagnostics, tmp_path
 ):
     wheel, _ = installed_package
@@ -343,10 +353,39 @@ def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
     )
 
     findings = diagnostics(
-        venv=consumer_environment, consumer="from design.words import text\n\nsentence = text('de', 'account.logOut')\n"
+        venv=consumer_environment,
+        consumer=(
+            "from design.testing import RENDER_PASS_VIEWPORTS, assert_render_pass, further_languages, "
+            "watch_page_errors\n"
+            "from design.words import text\n\n"
+            "sentence = text('de', 'account.logOut')\n"
+            "rest = further_languages(('de', 'en'), 'de')\n"
+            "mobile = RENDER_PASS_VIEWPORTS['mobile']\n"
+            "helpers = (assert_render_pass, watch_page_errors)\n"
+        ),
     )
 
     assert findings == []
+
+
+def test_design_testing_imports_and_loads_render_pass_without_third_party_packages(installed_package, tmp_path):
+    wheel, _ = installed_package
+    probe = (
+        "import json, sys; sys.path.insert(0, sys.argv[1]);"
+        "from design.testing import RENDER_PASS_VIEWPORTS, further_languages, render_pass_script;"
+        "print(json.dumps({'rest': list(further_languages(('de', 'en'), 'de')), "
+        "'mobile': dict(RENDER_PASS_VIEWPORTS['mobile']), "
+        "'has_fn': 'function evaluateRenderPass' in render_pass_script()}))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", probe, str(wheel.parent / "site")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {"rest": ["en"], "mobile": {"width": 390, "height": 844}, "has_fn": True}
 
 
 @pytest.fixture

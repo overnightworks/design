@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "files": [
+    "src/design/render-pass.js",
     "src/design/static/design.css",
     "src/design/static/fonts",
     "svelte-dist",
@@ -19,6 +20,10 @@
     "./words": {
       "types": "./svelte-dist/kitWords.d.ts",
       "default": "./svelte-dist/kitWords.js"
+    },
+    "./testing": {
+      "types": "./svelte-dist/testing/index.d.ts",
+      "default": "./svelte-dist/testing/index.js"
     }
   },
   "sideEffects": [
@@ -28,7 +33,7 @@
     "svelte": "^5.20.0"
   },
   "scripts": {
-    "package": "svelte-package --input src/lib --output svelte-dist",
+    "package": "svelte-package --input src/lib --output svelte-dist && svelte-package --input src/testing --output svelte-dist/testing",
     "prepack": "pnpm run package",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",

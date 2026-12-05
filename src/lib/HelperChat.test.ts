@@ -2,9 +2,11 @@ import { createRawSnippet, mount, tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HelperChat from './HelperChat.svelte';
-import { mountInDocument } from '../support/mountInDocument.ts';
+import { mountInDocument, unmountMounted } from '../testing/index.ts';
 import type { HelperChatProps, HelperMessage, HelperPick } from './types.ts';
 import { loadWords } from './words/index.ts';
+
+afterEach(unmountMounted);
 
 const en = await loadWords('en');
 const de = await loadWords('de');
