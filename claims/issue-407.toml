@@ -1,8 +1,0 @@
-claim_id = "510190e3c7914a8fb4e621f6adabca86"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "133899128de7f7c34d6f284a3383fa683c00bd9c"
-branch = "claude/issue-407-no-access-face-says-whom-to-ask"
-scope = ["src/catalogs/de.po", "src/catalogs/en.po", "src/design/words.py", "src/lib/words/de.ts", "src/lib/words/en.ts"]
-opened_commit = "e63c5f6b840577ffa4b57c0e2215d2846fbf0114"
-whole_reason = "Two catalog entries and the three modules generated from them; one change."
