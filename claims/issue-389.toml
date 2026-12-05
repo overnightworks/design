@@ -1,8 +1,0 @@
-claim_id = "04905d108c8245bbb067e3c58facd90c"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "133899128de7f7c34d6f284a3383fa683c00bd9c"
-branch = "claude/issue-389-design-s-generated-modules-own-the-serve"
-scope = ["docs/ARCHITECTURE.md", "docs/languages.md", "pyproject.toml", "src/design/catalogs/catalog.py", "src/design/catalogs/command.py", "src/design/catalogs/python_module.py", "src/design/catalogs/typescript.py", "src/design/words.py", "src/lib/words/index.ts", "tests/catalogs", "vitest.config.ts"]
-opened_commit = "f268c42fa78975b81813c1857804f2c207aaedd7"
-whole_reason = "One token shape spans the Python and TypeScript generators, their generated modules and the tests that prove both against each other, so it does not split."
