@@ -614,6 +614,9 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
         pytest.param({"key": "takes.count", "values": {"count": "3"}}, TypeError, "count", id="count as text"),
         pytest.param({"key": "takes.count", "values": {"count": True}}, TypeError, "count", id="count as true"),
         pytest.param(
+            {"key": "takes.count", "values": {"count": 3.0}}, TypeError, "count", id="count as a fraction-free float"
+        ),
+        pytest.param(
             {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
         ),
         pytest.param({"key": 3, "values": {}}, TypeError, "key and its values", id="key as a number"),

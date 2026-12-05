@@ -299,7 +299,7 @@ def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
     for name, value in values.items():
         if name == 'count':
             if isinstance(value, bool) or not isinstance(value, int):
-                raise TypeError(f'{key!r}: the gap {name!r} takes a number, not {value!r}')
+                raise TypeError(f'{key!r}: the gap {name!r} takes an integer, not {value!r}')
         elif not isinstance(value, str):
             raise TypeError(f'{key!r}: the gap {name!r} takes a string, not {value!r}')
 
@@ -422,13 +422,13 @@ def message(key: MessageKey, /, **values: str | int) -> Message:
     return message_of(key, values)
 
 
-def _check_shape(key: object, values: object, shown: str, /) -> None:
+def _check_shape(key: object, values: object, shown: object, /) -> None:
     if not isinstance(key, str) or not isinstance(values, Mapping):
-        raise TypeError(f'a message is a key and its values, not {shown}')
+        raise TypeError(f'a message is a key and its values, not {shown!r}')
 
 
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
-    _check_shape(key, values, f'{key!r} and {values!r}')
+    _check_shape(key, values, (key, values))
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
@@ -437,7 +437,7 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
 
 
 def _check_message(message: object, /) -> None:
-    shown = repr(message)
+    shown: object = message
     row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
     _check_shape(row.get('key'), row.get('values'), shown)
 

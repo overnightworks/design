@@ -435,7 +435,7 @@ A message is the server's token for a text a person reads: `{"key": key, "values
 The Python module builds it with `message("chat.greeting", name="Eva")`, which a type checker
 holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
 both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
-no string and a `count` that is no whole number. A stored count must be a JSON integer: `3.0` is
+no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
 refused, as the page writes `3`. `message_text("de", message)` gives its sentence, as `text`
 does, and raises on the same misfits except a marked key, whose sentence it gives without its
 markers; a message read back from storage is checked the same way. A

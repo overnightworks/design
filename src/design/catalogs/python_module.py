@@ -1,7 +1,7 @@
 """The Python module of every catalog: the keys and languages as types, the words, the plural rules and the lookup."""
 
 import keyword
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from design.catalogs.catalog import (
     COUNT,
@@ -69,20 +69,20 @@ def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
     for name, value in values.items():
         if name == 'count':
             if isinstance(value, bool) or not isinstance(value, int):
-                raise TypeError(f'{key!r}: the gap {name!r} takes a number, not {value!r}')
+                raise TypeError(f'{key!r}: the gap {name!r} takes an integer, not {value!r}')
         elif not isinstance(value, str):
             raise TypeError(f'{key!r}: the gap {name!r} takes a string, not {value!r}')
 """
 MESSAGE_FUNCTIONS = """\
 
 
-def _check_shape(key: object, values: object, shown: str, /) -> None:
+def _check_shape(key: object, values: object, shown: object, /) -> None:
     if not isinstance(key, str) or not isinstance(values, Mapping):
-        raise TypeError(f'a message is a key and its values, not {shown}')
+        raise TypeError(f'a message is a key and its values, not {shown!r}')
 
 
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
-    _check_shape(key, values, f'{key!r} and {values!r}')
+    _check_shape(key, values, (key, values))
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
@@ -91,7 +91,7 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
 
 
 def _check_message(message: object, /) -> None:
-    shown = repr(message)
+    shown: object = message
     row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
     _check_shape(row.get('key'), row.get('values'), shown)
 
@@ -190,11 +190,24 @@ def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Famil
     return message_words, marked_words
 
 
-def _message_section(message_words: list[Entry | Family], marked_words: list[Entry | Family]) -> tuple[str, set[str]]:
-    """The members of the module that build, check and render the server's message, and the `typing` names they
-    use; none for a catalog without a message key."""
+class _MessageSection(NamedTuple):
+    """What the message adds to the module: its members and key type, the `typing` names and the `Mapping` import
+    of the module's header."""
+
+    members: str
+    key_type: str
+    typing_names: set[str]
+    mapping_import: str
+    guarded_import: str
+
+
+def _message_section(message_words: list[Entry | Family], marked_words: list[Entry | Family]) -> _MessageSection:
+    """The members of the module that build, check and render the server's message, the `typing` names they use and
+    the import of `Mapping`: at run time where the message checks (`_check_shape`, `_check_message`) test against
+    it, else under `TYPE_CHECKING` for the annotations alone."""
     if not message_words:
-        return "", set()
+        guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
+        return _MessageSection("", "", {"TYPE_CHECKING"}, "", guarded)
     groups: dict[frozenset[str], list[str]] = {}
     for word in message_words:
         groups.setdefault(_signature(word), []).append(word.key.value)
@@ -215,7 +228,9 @@ def _message_section(message_words: list[Entry | Family], marked_words: list[Ent
         names |= {"Unpack", "overload"}
     if len(groups) == 1 and values:
         names.add("Never")
-    return section, names
+    message_keys = _lines(repr(word.key.value) for word in message_words)
+    key_type = f"type MessageKey = Literal[\n{message_keys}]\n"
+    return _MessageSection(section, key_type, names, "from collections.abc import Mapping\n", "")
 
 
 def render(
@@ -233,35 +248,29 @@ def render(
     key_type = f"Literal[\n{_lines(map(repr, keys))}]" if keys else "Never"
     categories = _lines(repr(category.value) for category in PluralCategory)
     message_words, marked_words = _split_marked(words)
-    messages, message_names = _message_section(message_words, marked_words)
-    message_keys = [word.key.value for word in message_words]
-    message_type = f"type MessageKey = Literal[\n{_lines(map(repr, message_keys))}]\n" if message_keys else ""
+    message = _message_section(message_words, marked_words)
     imported = {
-        *(() if message_keys else ("TYPE_CHECKING",)),
         "Final",
         "Literal",
-        *message_names,
+        *message.typing_names,
         *(() if keys else ("Never",)),
     }
     typing_names = ", ".join(sorted(imported, key=lambda name: (not name.isupper(), name[0].islower(), name)))
     # `Final` on WORDS would narrow its type to the literal below, and a catalog without a plural family or without a
     # gap then makes a branch of `text` unnecessary for a strict type checker.
-    # `message_of` tests its values against `Mapping` at run time; every other use is an annotation.
-    mapping_import = "from collections.abc import Mapping\n" if message_keys else ""
-    type_checking_import = "" if message_keys else "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
     return (
         f"{HEADER}\n{KEEP_LAYOUT}\n"
-        f"{mapping_import}"
+        f"{message.mapping_import}"
         "from string import Formatter\n"
         f"from typing import {typing_names}\n\n"
-        f"{type_checking_import}"
+        f"{message.guarded_import}"
         f"type Key = {key_type}\n"
-        f"{message_type}"
+        f"{message.key_type}"
         f"type Language = Literal[\n{languages}]\n"
         f"type Category = Literal[\n{categories}]\n\n"
         f"SOURCE_LANGUAGE: Final[Language] = {source.language.value!r}\n"
         f"LANGUAGES: Final[tuple[Language, ...]] = (\n{languages})\n"
         "WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {\n"
         f"{''.join(map(_words, catalogs))}}}\n\n\n"
-        f"{_plural_category(catalogs, rule_of)}{LOOKUP}{messages}"
+        f"{_plural_category(catalogs, rule_of)}{LOOKUP}{message.members}"
     )
