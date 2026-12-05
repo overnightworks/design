@@ -1,0 +1,8 @@
+claim_id = "0868dbd494db4599a0d5aa7d26b3c285"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "133899128de7f7c34d6f284a3383fa683c00bd9c"
+branch = "claude/issue-408-design-removes-its-suppression-comments"
+scope = ["src/design/catalogs/po_file.py", "src/lib/HelperChat.ssr.test.ts", "src/lib/HelperChat.svelte", "src/lib/HelperChat.test.ts", "tests/catalogs/test_init.py", "tests/e2e/helper-chat.spec.ts", "tests/e2e/test_wheel.py"]
+opened_commit = "976044b88746348d2bb67b686f5b79c1489a0aa2"
+whole_reason = "Five one-line marker removals across three Python files and one Svelte part with its tests; one review reads them in one sitting."
