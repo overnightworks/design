@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { words } from './words/de.js';
-	// No props: the text is the same in every language, so the source words module holds it for all of them.
+	// Language-invariant label kept out of ./words/de.js so importing AiMark never pulls the German catalog into the entry chunk; AiMark.test.ts pins it equal to words['aiMark.label'] across every language.
+	const label = 'AI';
 </script>
 
-<span class="ai-mark">{words['aiMark.label']}</span>
+<span class="ai-mark">{label}</span>
 
 <style>
 	.ai-mark {

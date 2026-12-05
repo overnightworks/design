@@ -17,8 +17,14 @@ const firstKey = /^msgctxt "(.+)"$/m.exec(readFileSync(join(catalogs, 'de.po'), 
 test.describe('the kit words in a production consumer', () => {
 	const outDir = consumerOutput('imported');
 
-	test('emit one chunk per kit language', () => {
+	test('emit one chunk per kit language, outside the entry chunk', () => {
 		const assets = join(outDir, 'assets');
+		const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+		const entryAssets = [...html.matchAll(/assets\/([^"' >]+\.js)/g)].map((match) => match[1]);
+		expect(entryAssets.length).toBeGreaterThan(0);
+		for (const entry of entryAssets) {
+			expect(readFileSync(join(assets, entry), 'utf8')).not.toContain(`"${firstKey}"`);
+		}
 		const chunks = readdirSync(assets).filter(
 			(name) => name.endsWith('.js') && readFileSync(join(assets, name), 'utf8').includes(`"${firstKey}"`)
 		);
