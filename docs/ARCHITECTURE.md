@@ -76,7 +76,8 @@ flowchart TB
   `.svelte` files does not. The kit reads no language itself. The Python module is
   for an app's tests, not its server, and needs no Babel.
 - **Wheel**: the stylesheet and fonts for consumers without a JavaScript bundler,
-  the generator and the kit's Python words. It holds no `.svelte`.
+  the generator and the kit's Python words, typed for type checkers (PEP 561,
+  `design/py.typed`). It holds no `.svelte`.
 - **Tarball**: the stylesheet, fonts, components and the kit's words, each
   language its own chunk; `svelte` is its only dependency, as a peer.
 - **Token list**: the sorted custom-property names, from `scripts/list_tokens`.
