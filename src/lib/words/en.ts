@@ -9,7 +9,7 @@ const translated = {
     "signIn.loginFailedBanner": "Sign-in did not work. Please try again.",
     "signIn.tryAgain": "Try again",
     "signIn.noAccess": "No access",
-    "signIn.noAccessSentence": (gaps: { readonly appName: string }) => "You are signed in, but this account has no access to " + gaps.appName + ".",
+    "signIn.noAccessSentence": (gaps: { readonly appName: string }) => "You are signed in, but this account has no access to " + gaps.appName + ". Ask the person who runs " + gaps.appName + " for access.",
     "signIn.logOut": "Log out",
     "signIn.signingIn": "Signing in",
     "signIn.inOtherWindow": "In the other window",

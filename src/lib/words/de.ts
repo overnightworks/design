@@ -64,7 +64,7 @@ export const words: Words = {
     "signIn.loginFailedBanner": "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.",
     "signIn.tryAgain": "Erneut versuchen",
     "signIn.noAccess": "Kein Zugang",
-    "signIn.noAccessSentence": (gaps: { readonly appName: string }) => "Du bist angemeldet, aber dieses Konto hat keinen Zugang zu " + gaps.appName + ".",
+    "signIn.noAccessSentence": (gaps: { readonly appName: string }) => "Du bist angemeldet, aber dieses Konto hat keinen Zugang zu " + gaps.appName + ". Bitte die Person, die " + gaps.appName + " betreibt, um Zugang.",
     "signIn.logOut": "Abmelden",
     "signIn.signingIn": "Anmeldung läuft",
     "signIn.inOtherWindow": "Im anderen Fenster",
