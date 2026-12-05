@@ -476,9 +476,7 @@ def construct(request, message_module):
         pytest.param("songs.left", {"count": 5}, {"key": "songs.left", "values": {"count": 5}}, id="family count only"),
     ],
 )
-def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a_number(
-    construct, key, values, token
-):
+def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a_number(construct, key, values, token):
     """LANG-26."""
     written = construct(key, **values)
 
@@ -518,7 +516,13 @@ def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(mess
 @pytest.mark.parametrize(
     ("texts", "key", "values", "named"),
     [
-        pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {"name": "Eva", "more": "x"}, "has no gaps", id="unknown gap"),
+        pytest.param(
+            {"chat_greeting": "Hallo {name}"},
+            "chat.greeting",
+            {"name": "Eva", "more": "x"},
+            "has no gaps",
+            id="unknown gap",
+        ),
         pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {}, "missing the gaps", id="missing gap"),
         pytest.param(
             {"table_seats_one": "{count}", "table_seats_other": "{count}"},
@@ -573,9 +577,7 @@ def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword_be
 
 
 @pytest.mark.parametrize("language", ["de", "en", "pl"])
-def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(
-    message_module, written_messages, language
-):
+def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(message_module, written_messages, language):
     """LANG-27."""
     tokens, sentences = written_messages
 
@@ -586,7 +588,9 @@ def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(
     ("language", "token", "sentence"),
     [
         pytest.param("de", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Hallo Eva", id="stored row"),
-        pytest.param("pl", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Cześć Eva", id="stored row in polish"),
+        pytest.param(
+            "pl", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Cześć Eva", id="stored row in polish"
+        ),
         pytest.param("de", '{"key": "home.note", "values": {}}', "Nur wichtig", id="stored marked key"),
     ],
 )
@@ -602,11 +606,15 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
     [
         pytest.param({"key": "app.gone", "values": {}}, KeyError, "unknown key 'app.gone'", id="key the catalog lacks"),
         pytest.param({"key": "chat.greeting", "values": {}}, TypeError, "missing the gaps", id="missing gap"),
-        pytest.param({"key": "chat.greeting", "values": {"name": "Eva", "x": "y"}}, TypeError, "has no gaps", id="unknown gap"),
+        pytest.param(
+            {"key": "chat.greeting", "values": {"name": "Eva", "x": "y"}}, TypeError, "has no gaps", id="unknown gap"
+        ),
         pytest.param({"key": "chat.greeting", "values": {"name": 3}}, TypeError, "name", id="gap as a number"),
         pytest.param({"key": "takes.count", "values": {"count": "3"}}, TypeError, "count", id="count as text"),
         pytest.param({"key": "takes.count", "values": {"count": True}}, TypeError, "count", id="count as true"),
-        pytest.param({"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"),
+        pytest.param(
+            {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
+        ),
     ],
 )
 def test_message_text_raises_for_a_row_that_misfits_its_key(message_module, token, error, named):
@@ -621,9 +629,7 @@ def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(m
     assert list(hints) == ["key", "values"]
 
 
-def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
-    message_module, run_loader, every_kind
-):
+def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(message_module, run_loader, every_kind):
     """LANG-26 and LANG-27."""
     counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
     tokens = [

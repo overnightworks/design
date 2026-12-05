@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, TranslationCatalog
+from design.catalogs.catalog import Entry, Key, LanguageTag, TranslationCatalog
 from design.catalogs.typescript import render, render_loader, render_translation
 
 

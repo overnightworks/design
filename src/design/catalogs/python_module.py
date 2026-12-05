@@ -8,9 +8,9 @@ from design.catalogs.catalog import (
     Entry,
     Family,
     PluralCategory,
+    without_markers,
     word_gaps,
     word_markers,
-    without_markers,
     words_of,
 )
 
@@ -148,7 +148,8 @@ def _values_type(ordinal: int, names: frozenset[str]) -> str:
 def _overload(keys: Iterable[str], values: str | None) -> str:
     """The signature of `message` for some keys; their gaps are the values type, none where there is no gap."""
     unpacked = f"    **values: Unpack[{values}],\n" if values else ""
-    return f"def message(\n    key: Literal[\n{_lines(map(repr, keys), indent=2)}    ],\n    /,\n{unpacked}) -> Message: ..."
+    literals = _lines(map(repr, keys), indent=2)
+    return f"def message(\n    key: Literal[\n{literals}    ],\n    /,\n{unpacked}) -> Message: ..."
 
 
 def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset[str], str]) -> str:
@@ -163,7 +164,9 @@ def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset
     overloads = [f"@overload\n{_overload(keys, values.get(names))}\n" for names, keys in groups.items()]
     if len(groups) == 1:
         overloads.append("@overload\ndef message(key: Never, /) -> Message: ...\n")
-    implementation = "def message(key: MessageKey, /, **values: str | int) -> Message:\n    return message_of(key, values)\n"
+    implementation = (
+        "def message(key: MessageKey, /, **values: str | int) -> Message:\n    return message_of(key, values)\n"
+    )
     return "".join((*overloads, implementation))
 
 

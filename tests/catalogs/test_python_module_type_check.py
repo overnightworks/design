@@ -74,7 +74,8 @@ RIGHT_CALLS = (
         ),
         pytest.param(
             FAMILIES,
-            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("table.seats", count=3, name="Eva"))',
+            MESSAGE_IMPORT
+            + 'sentence: str = words.message_text("de", words.message("table.seats", count=3, name="Eva"))',
             id="one signature of a count and a gap",
         ),
         pytest.param(
@@ -89,7 +90,8 @@ RIGHT_CALLS = (
         ),
         pytest.param(
             {"e_f": "{class} und {count}", "app_name": "x"},
-            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message_of("e.f", {"class": "x", "count": 1}))',
+            MESSAGE_IMPORT
+            + 'sentence: str = words.message_text("de", words.message_of("e.f", {"class": "x", "count": 1}))',
             id="a gap named after a keyword",
         ),
     ],
@@ -121,11 +123,17 @@ def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyri
         ),
         pytest.param(
             GAPS,
-            ['words.message("chat.greeting")', 'words.message("chat.greeting", name=3)', 'words.message("chat.greeting", more="x")'],
+            [
+                'words.message("chat.greeting")',
+                'words.message("chat.greeting", name=3)',
+                'words.message("chat.greeting", more="x")',
+            ],
             id="one signature with gaps",
         ),
         pytest.param(
-            PLAIN, ['words.message("app.name", name="Eva")', 'words.message("app.nope")'], id="one signature without gaps"
+            PLAIN,
+            ['words.message("app.name", name="Eva")', 'words.message("app.nope")'],
+            id="one signature without gaps",
         ),
     ],
 )

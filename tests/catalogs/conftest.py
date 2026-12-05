@@ -179,7 +179,9 @@ def run_loader(catalog, evaluate):
     def run(probe: str, *catalogs):
         source, *translations = [
             catalog(SourceCatalog if index == 0 else TranslationCatalog, *texts)
-            for index, texts in enumerate(catalogs or (("de", {"table_seatFree": "Frei"}), ("pl", {"table_seatFree": "Wolne"})))
+            for index, texts in enumerate(
+                catalogs or (("de", {"table_seatFree": "Frei"}), ("pl", {"table_seatFree": "Wolne"}))
+            )
         ]
         hook = (
             "export async function resolve(specifier, context, next) {"
