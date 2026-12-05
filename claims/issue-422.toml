@@ -3,6 +3,6 @@ agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
 role = "builder"
 base = "e592c006efdade8a81b60419a9ec3db032b5cf5e"
 branch = "claude/issue-422-ci-type-checks-design-s-own-python-with"
-scope = [".github/workflows/ci.yml", "pyproject.toml", "scripts", "src/design"]
+scope = [".github/workflows/ci.yml", "AGENTS.md", "pyproject.toml", "scripts", "src/design"]
 opened_commit = "af7420ae6e788cbbd349029fd6c4cddcfcec1981"
 whole_reason = "One type-check step and the annotations it needs across the Python package; one change."
