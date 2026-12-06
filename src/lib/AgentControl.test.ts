@@ -30,6 +30,8 @@ const refusalWords: [AgentControlRefusal, keyof typeof en][] = [
 ];
 const rowsOf = (control: HTMLElement) => [...control.querySelectorAll('li')];
 const buttonsOf = (control: HTMLElement) => [...control.querySelectorAll('button')];
+const markOf = (row: Element) => row.querySelector('.identity')?.firstElementChild;
+const whoOf = (row: Element) => row.querySelector('.who');
 
 describe('rows', () => {
 	it('leads every row with the AI mark and shows the name as given', async () => {
@@ -41,8 +43,8 @@ describe('rows', () => {
 		});
 		const rows = rowsOf(control);
 		expect(rows).toHaveLength(2);
-		expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([en['aiMark.label'], en['aiMark.label']]);
-		expect(rows.map((row) => row.children[1].textContent)).toEqual(['mozart', 'Leonardo da Vinci']);
+		expect(rows.map((row) => markOf(row)?.textContent)).toEqual([en['aiMark.label'], en['aiMark.label']]);
+		expect(rows.map((row) => whoOf(row)?.textContent)).toEqual(['mozart', 'Leonardo da Vinci']);
 	});
 
 	it('offers an available agent one Call button named after the agent', async () => {
@@ -66,8 +68,8 @@ describe('rows', () => {
 		const control = await render({ rows: [{ key: 'k1', name: 'Mozart', state: 'here' }], onSendAway: undefined });
 		expect(buttonsOf(control)).toHaveLength(0);
 		const row = rowsOf(control)[0];
-		expect(row.firstElementChild?.textContent).toBe(en['aiMark.label']);
-		expect(row.children[1].textContent).toBe('Mozart');
+		expect(markOf(row)?.textContent).toBe(en['aiMark.label']);
+		expect(whoOf(row)?.textContent).toBe('Mozart');
 	});
 
 	it('draws the stated turn outcome of a here row beside its name, and nothing extra without one', async () => {
@@ -78,8 +80,8 @@ describe('rows', () => {
 			]
 		});
 		const [stated, silent] = rowsOf(control);
-		expect(stated.children[1].textContent?.trim()).toBe(`Mozart${en['turnState.budgetSpent']}`);
-		expect(silent.children[1].textContent?.trim()).toBe('Bach');
+		expect(whoOf(stated)?.textContent?.trim()).toBe(`Mozart${en['turnState.budgetSpent']}`);
+		expect(whoOf(silent)?.textContent?.trim()).toBe('Bach');
 	});
 
 	it('shows the rows in the given order', async () => {
@@ -89,7 +91,7 @@ describe('rows', () => {
 				{ key: 'a', name: 'A', state: 'available' }
 			]
 		});
-		expect(rowsOf(control).map((row) => row.children[1].textContent)).toEqual(['B', 'A']);
+		expect(rowsOf(control).map((row) => whoOf(row)?.textContent)).toEqual(['B', 'A']);
 	});
 });
 
