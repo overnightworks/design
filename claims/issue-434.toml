@@ -1,0 +1,8 @@
+claim_id = "9c504b4a0eee4027b17d6a64e14ff59e"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "05719bdd169ac722b627f5ac5ee3f9715f84a10f"
+branch = "claude/issue-434-agent-name-wraps"
+scope = ["docs/stylesheet.md", "src/lib/AgentControl.svelte", "tests/e2e"]
+opened_commit = "9947874ff1b45bc22aa2de149ab64c8a1e60b216"
+whole_reason = "One row layout, its stylesheet sentence and its consumer proof; tests/e2e holds the parts-page spec and its pages."
