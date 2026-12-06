@@ -24,6 +24,23 @@ describe('EarMark server-rendered in the source language', () => {
 		expect(body).toContain(`aria-label="${words['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' })}"`);
 	});
 
+	it('renders the compact mark as the named disc alone', async () => {
+		const words = await loadWords(language);
+		const { body } = render(EarMark, { props: { agent: 'Mozart', compact: true, words } });
+		expect(body).toContain(`aria-label="${words['hearing.agentHearsYou']({ agent: 'Mozart' })}"`);
+		expect(body).not.toContain('>Mozart<');
+	});
+
+	it('renders the not hearing mark with its reason in the name, title and pill', async () => {
+		const words = await loadWords(language);
+		const reason = 'Der Sprachdienst ist ausgelastet.';
+		const { body } = render(EarMark, { props: { agent: 'Mozart', person: 'Anna', notHearingReason: reason, words } });
+		const name = words['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+		expect(body).toContain(`aria-label="${name}"`);
+		expect(body).toContain(`title="${name}"`);
+		expect(body).toContain(reason);
+	});
+
 	it.each(furtherLanguages)('renders the name of the agent in the %s words', async (further) => {
 		const words = await loadWords(further);
 		const { body } = render(EarMark, { props: { agent: 'Mozart', words } });

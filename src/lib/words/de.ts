@@ -41,6 +41,12 @@ export type Words = {
     readonly "hearing.seeShort": string;
     readonly "hearing.agentHearsYou": (gaps: { readonly agent: string }) => string;
     readonly "hearing.agentHearsPerson": (gaps: { readonly agent: string; readonly name: string }) => string;
+    readonly "hearing.hearSwitchName": (gaps: { readonly agent: string }) => string;
+    readonly "hearing.listenSwitchName": (gaps: { readonly agent: string }) => string;
+    readonly "hearing.seeSwitchName": (gaps: { readonly agent: string }) => string;
+    readonly "hearing.switchNotHearing": (gaps: { readonly reason: string }) => string;
+    readonly "hearing.agentNotHearingYou": (gaps: { readonly agent: string; readonly reason: string }) => string;
+    readonly "hearing.agentNotHearingPerson": (gaps: { readonly agent: string; readonly name: string; readonly reason: string }) => string;
     readonly "helperChat.send": string;
     readonly "helperChat.thinking": (gaps: { readonly name: string }) => string;
     readonly "helperChat.ranTool": (gaps: { readonly tool: string }) => string;
@@ -96,6 +102,12 @@ export const words: Words = {
     "hearing.seeShort": "Sehen",
     "hearing.agentHearsYou": (gaps: { readonly agent: string }) => gaps.agent + " hört dich",
     "hearing.agentHearsPerson": (gaps: { readonly agent: string; readonly name: string }) => gaps.agent + " hört " + gaps.name,
+    "hearing.hearSwitchName": (gaps: { readonly agent: string }) => "Agent darf mich hören: " + gaps.agent,
+    "hearing.listenSwitchName": (gaps: { readonly agent: string }) => "Ich will den Agenten hören: " + gaps.agent,
+    "hearing.seeSwitchName": (gaps: { readonly agent: string }) => "Agent darf mich sehen: " + gaps.agent,
+    "hearing.switchNotHearing": (gaps: { readonly reason: string }) => "Hört gerade nicht: " + gaps.reason,
+    "hearing.agentNotHearingYou": (gaps: { readonly agent: string; readonly reason: string }) => gaps.agent + " hört dich gerade nicht: " + gaps.reason,
+    "hearing.agentNotHearingPerson": (gaps: { readonly agent: string; readonly name: string; readonly reason: string }) => gaps.agent + " hört " + gaps.name + " gerade nicht: " + gaps.reason,
     "helperChat.send": "Senden",
     "helperChat.thinking": (gaps: { readonly name: string }) => gaps.name + " denkt nach…",
     "helperChat.ranTool": (gaps: { readonly tool: string }) => "Werkzeug benutzt: " + gaps.tool,

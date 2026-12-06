@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { earPaths } from './glyphs.js';
+	import { earPaths, strikePath } from './glyphs.js';
 	import type { HearingKind, HearingSwitchProps } from './types.ts';
 	import type { Words as KitWords } from './words/de.ts';
 
@@ -8,28 +8,42 @@
 		listen: 'hearing.iWantToHearAgent',
 		see: 'hearing.seeShort'
 	} satisfies Record<HearingKind, keyof KitWords>;
+	const nameKeys = {
+		hear: 'hearing.hearSwitchName',
+		listen: 'hearing.listenSwitchName',
+		see: 'hearing.seeSwitchName'
+	} satisfies Record<HearingKind, keyof KitWords>;
 
-	let { kind, on, onChange, words, compact = false }: HearingSwitchProps = $props();
+	let { kind, on, onChange, words, agent, notHearingReason, compact = false }: HearingSwitchProps = $props();
+
+	const descriptionId = $props.id();
+	const notHearing = $derived(notHearingReason !== undefined);
+	const description = $derived(
+		notHearingReason === undefined ? undefined : words['hearing.switchNotHearing']({ reason: notHearingReason })
+	);
 </script>
 
 <button
 	class="hearing-switch"
 	class:compact
+	class:not-hearing={notHearing}
 	type="button"
 	role="switch"
 	aria-checked={on}
-	aria-label={kind === 'see' ? words['hearing.agentMaySeeMe'] : undefined}
+	aria-label={words[nameKeys[kind]]({ agent })}
+	aria-describedby={notHearing ? descriptionId : undefined}
+	title={description}
 	onclick={() => onChange(!on)}
 >
 	<span class="icon">
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			{#if kind === 'hear'}
 				{#each earPaths as path (path)}<path d={path} />{/each}
-				{#if !on}<path d="M4 4l16 16" />{/if}
+				{#if !on || notHearing}<path d={strikePath} />{/if}
 			{:else if kind === 'see'}
 				<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
 				<circle cx="12" cy="12" r="2.8" />
-				{#if !on}<path d="M4 4l16 16" />{/if}
+				{#if !on}<path d={strikePath} />{/if}
 			{:else}
 				<path d="M4 9.5h3l4.5-3.7v12.4L7 14.5H4z" />
 				{#if on}
@@ -40,8 +54,9 @@
 			{/if}
 		</svg>
 	</span>
-	<span class="label">{words[labelKeys[kind]]}</span>
+	<span class="label">{words[labelKeys[kind]]}{#if notHearing && !compact}<span class="reason">{' '}{notHearingReason}</span>{/if}</span>
 	<span class="track" aria-hidden="true"></span>
+	{#if notHearing}<span id={descriptionId} hidden>{description}</span>{/if}
 </button>
 
 <style>
@@ -115,6 +130,13 @@
 	}
 	.hearing-switch[aria-checked='true'] .label {
 		color: inherit;
+	}
+	.not-hearing:not(.compact) .icon {
+		color: var(--on-stage-soft);
+	}
+	.reason {
+		color: var(--on-stage-soft);
+		font-weight: 400;
 	}
 	.hearing-switch[aria-checked='true'] .track {
 		background: var(--accent);

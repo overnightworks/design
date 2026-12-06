@@ -43,6 +43,12 @@ type Key = Literal[
     'hearing.seeShort',
     'hearing.agentHearsYou',
     'hearing.agentHearsPerson',
+    'hearing.hearSwitchName',
+    'hearing.listenSwitchName',
+    'hearing.seeSwitchName',
+    'hearing.switchNotHearing',
+    'hearing.agentNotHearingYou',
+    'hearing.agentNotHearingPerson',
     'helperChat.send',
     'helperChat.thinking',
     'helperChat.ranTool',
@@ -97,6 +103,12 @@ type MessageKey = Literal[
     'hearing.seeShort',
     'hearing.agentHearsYou',
     'hearing.agentHearsPerson',
+    'hearing.hearSwitchName',
+    'hearing.listenSwitchName',
+    'hearing.seeSwitchName',
+    'hearing.switchNotHearing',
+    'hearing.agentNotHearingYou',
+    'hearing.agentNotHearingPerson',
     'helperChat.send',
     'helperChat.thinking',
     'helperChat.ranTool',
@@ -170,6 +182,12 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'hearing.seeShort': 'Sehen',
         'hearing.agentHearsYou': '{agent} hört dich',
         'hearing.agentHearsPerson': '{agent} hört {name}',
+        'hearing.hearSwitchName': 'Agent darf mich hören: {agent}',
+        'hearing.listenSwitchName': 'Ich will den Agenten hören: {agent}',
+        'hearing.seeSwitchName': 'Agent darf mich sehen: {agent}',
+        'hearing.switchNotHearing': 'Hört gerade nicht: {reason}',
+        'hearing.agentNotHearingYou': '{agent} hört dich gerade nicht: {reason}',
+        'hearing.agentNotHearingPerson': '{agent} hört {name} gerade nicht: {reason}',
         'helperChat.send': 'Senden',
         'helperChat.thinking': '{name} denkt nach…',
         'helperChat.ranTool': 'Werkzeug benutzt: {tool}',
@@ -224,6 +242,12 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'hearing.seeShort': 'See',
         'hearing.agentHearsYou': '{agent} hears you',
         'hearing.agentHearsPerson': '{agent} hears {name}',
+        'hearing.hearSwitchName': 'Agent may hear me: {agent}',
+        'hearing.listenSwitchName': 'I want to hear the agent: {agent}',
+        'hearing.seeSwitchName': 'Agent may see me: {agent}',
+        'hearing.switchNotHearing': 'Not hearing right now: {reason}',
+        'hearing.agentNotHearingYou': "{agent} isn't hearing you right now: {reason}",
+        'hearing.agentNotHearingPerson': "{agent} isn't hearing {name} right now: {reason}",
         'helperChat.send': 'Send',
         'helperChat.thinking': '{name} is thinking…',
         'helperChat.ranTool': 'ran tool: {tool}',
@@ -324,6 +348,21 @@ class _Values4(TypedDict):
 
 
 class _Values5(TypedDict):
+    reason: str
+
+
+class _Values6(TypedDict):
+    agent: str
+    reason: str
+
+
+class _Values7(TypedDict):
+    agent: str
+    name: str
+    reason: str
+
+
+class _Values8(TypedDict):
     tool: str
 
 
@@ -400,6 +439,9 @@ def message(
 def message(
     key: Literal[
         'hearing.agentHearsYou',
+        'hearing.hearSwitchName',
+        'hearing.listenSwitchName',
+        'hearing.seeSwitchName',
     ],
     /,
     **values: Unpack[_Values3],
@@ -415,10 +457,34 @@ def message(
 @overload
 def message(
     key: Literal[
-        'helperChat.ranTool',
+        'hearing.switchNotHearing',
     ],
     /,
     **values: Unpack[_Values5],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'hearing.agentNotHearingYou',
+    ],
+    /,
+    **values: Unpack[_Values6],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'hearing.agentNotHearingPerson',
+    ],
+    /,
+    **values: Unpack[_Values7],
+) -> Message: ...
+@overload
+def message(
+    key: Literal[
+        'helperChat.ranTool',
+    ],
+    /,
+    **values: Unpack[_Values8],
 ) -> Message: ...
 def message(key: MessageKey, /, **values: str | int) -> Message:
     return message_of(key, values)
