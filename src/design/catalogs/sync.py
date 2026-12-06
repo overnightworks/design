@@ -2,7 +2,8 @@
 
 from typing import TYPE_CHECKING
 
-from design.catalogs.catalog import PLURAL_PROBLEM, Entry, Finding, PluralCategory, RawEntry, words_of
+from design.catalogs.catalog import Entry, Finding, Key, PluralCategory, RawEntry, source_text, words_of
+from design.catalogs.catalog import structural_findings as entry_structural_findings
 
 if TYPE_CHECKING:
     from design.catalogs.catalog import PluralCategories, SourceCatalog
@@ -10,34 +11,25 @@ if TYPE_CHECKING:
 
 def structural_findings(file: str, raw_entries: tuple[RawEntry, ...]) -> tuple[Finding, ...]:
     """A finding for an entry without a key, a repeated key or a gettext plural: the sync never drops one silently."""
-    findings: list[Finding] = []
     seen: set[str] = set()
-    for raw in raw_entries:
-        if raw.context is None:
-            findings.append(Finding(file, raw.text, "has no msgctxt"))
-            continue
-        if raw.context in seen:
-            findings.append(Finding(file, raw.context, "is a duplicate"))
-        seen.add(raw.context)
-        if raw.plural:
-            findings.append(Finding(file, raw.context, PLURAL_PROBLEM))
-    return tuple(findings)
+    return tuple(finding for raw in raw_entries for finding in entry_structural_findings(file, raw, seen))
 
 
 def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict[str, str]:
     """The source text each key of a translation takes, in the source's order.
 
-    A family holds the categories of the language; one the source lacks takes the source's `other` text.
+    A family holds the categories of the language.
     """
+    source_texts = {entry.key.value: entry.text for entry in source.entries}
     expected: dict[str, str] = {}
     for word in words_of(source.entries):
         if isinstance(word, Entry):
             expected[word.key.value] = word.text
             continue
-        texts = word.texts
         for category in PluralCategory:
             if category in categories:
-                expected[f"{word.key.value}.{category}"] = texts.get(category, texts[PluralCategory.OTHER])
+                key = Key(f"{word.key.value}.{category}")
+                expected[key.value] = source_text(source_texts, key) or ""
     return expected
 
 

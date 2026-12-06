@@ -392,6 +392,25 @@ def _key_problem(context: str) -> str:
     return problem
 
 
+def structural_findings(file: str, raw: RawEntry, seen: set[str]) -> list[Finding]:
+    """A finding for an entry without a msgctxt, with a repeated one or with a gettext plural.
+
+    `seen` holds the msgctxt of the entries before; the entry's own joins it.
+    """
+    if raw.context is None:
+        return [Finding(file, raw.text, "has no msgctxt")]
+    findings = [
+        Finding(file, raw.context, problem)
+        for found, problem in (
+            (raw.context in seen, "is a duplicate"),
+            (raw.plural, PLURAL_PROBLEM),
+        )
+        if found
+    ]
+    seen.add(raw.context)
+    return findings
+
+
 def _checked_entries(
     file: str, raw_entries: tuple[RawEntry, ...], entry_problems: Callable[[Key, RawEntry], list[str]]
 ) -> tuple[tuple[tuple[Key, RawEntry], ...], tuple[Finding, ...], frozenset[Key]]:
@@ -405,7 +424,7 @@ def _checked_entries(
     present: set[Key] = set()
     for raw in raw_entries:
         if raw.context is None:
-            findings.append(Finding(file, raw.text, "has no msgctxt"))
+            findings.extend(structural_findings(file, raw, seen))
             continue
         try:
             key = Key(raw.context)
@@ -413,20 +432,13 @@ def _checked_entries(
             findings.append(Finding(file, raw.context, _key_problem(raw.context)))
             continue
         present.add(key)
-        problems = [
-            problem
-            for found, problem in (
-                (raw.context in seen, "is a duplicate"),
-                (raw.fuzzy, "is fuzzy"),
-                (raw.plural, PLURAL_PROBLEM),
-            )
-            if found
-        ]
+        structural = structural_findings(file, raw, seen)
+        problems = ["is fuzzy"] if raw.fuzzy else []
         if not raw.plural:
             problems.extend(entry_problems(key, raw))
-        seen.add(raw.context)
+        findings.extend(structural)
         findings.extend(Finding(file, raw.context, problem) for problem in problems)
-        if not problems:
+        if not structural and not problems:
             valid.append((key, raw))
     return tuple(valid), tuple(findings), frozenset(present)
 
@@ -542,7 +554,7 @@ def _family_findings(file: str, entries: tuple[Entry, ...]) -> list[Finding]:
     return findings
 
 
-def _source_text(source_texts: Mapping[str, str], key: Key) -> str | None:
+def source_text(source_texts: Mapping[str, str], key: Key) -> str | None:
     """The source's text for a key; for a category the source lacks, its `other` text."""
     exact = source_texts.get(key.value)
     if exact is not None or key.category is None:
@@ -566,7 +578,7 @@ def read_translation(
     source_texts = {entry.key.value: entry.text for entry in source.entries}
 
     def translation_problems(key: Key, raw: RawEntry) -> list[str]:
-        expected = _source_text(source_texts, key)
+        expected = source_text(source_texts, key)
         if expected is None:
             return ["is not a key of the source"]
         problems = [
@@ -598,7 +610,7 @@ def read_translation(
             names = [f"{word.key.value}.{category}" for category in PluralCategory]
 
             def source_has(category: PluralCategory, family: Key = word.key) -> str:
-                return f"is missing; the source has {_source_text(source_texts, Key(f'{family.value}.{category}'))!r}"
+                return f"is missing; the source has {source_text(source_texts, Key(f'{family.value}.{category}'))!r}"
 
             missing.extend(
                 _category_findings(file, language, word.key, held.get(word.key, frozenset()), categories, source_has)
