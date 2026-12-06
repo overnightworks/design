@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './coverage.ts';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
 import { numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
@@ -15,6 +15,7 @@ const outcomeMilliseconds = Number(
 /** The names of the consumer page's rows. */
 const mozart = 'Mozart';
 const leonardo = 'Leonardo da Vinci, the long-named painter and inventor';
+const michelangelo = 'Michelangelo Buonarroti, the sculptor';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the agent control', consumer), () => {
@@ -108,6 +109,37 @@ for (const consumer of consumerNames) {
 				expect((await row.boundingBox())!.height).toBeLessThan(touchTargetFloor);
 			});
 		});
+
+		for (const colorScheme of colorSchemes) {
+			for (const language of languages) {
+				test(`wraps the right side under a name that fits its own line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
+					page
+				}) => {
+					await page.clock.install();
+					await page.emulateMedia({ colorScheme });
+					await page.setViewportSize({ width: 390, height: 800 });
+					await route(page.context());
+					await page.goto(`${origin}/?agents=fitting-name&lang=${language}`);
+					const rows = await page.getByRole('listitem').all();
+					expect(rows).toHaveLength(6);
+					const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
+					const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
+					for (const row of rows.slice(0, 4)) {
+						const name = nameOf(row, michelangelo);
+						expect(await fits(name)).toBe(true);
+						const side = row.locator('button, [role="status"]');
+						const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await side.boundingBox(), await row.boundingBox()];
+						expect(sideBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
+						expect(rowBox!.x + rowBox!.width - (sideBox!.x + sideBox!.width)).toBeLessThanOrEqual(16);
+					}
+					expect(await fits(nameOf(rows[4], michelangelo))).toBe(true);
+					const cut = nameOf(rows[5], leonardo);
+					expect(await fits(cut)).toBe(false);
+					await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
+					await expect(rows[5].getByRole('button', { name: wordsOf[language]['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+				});
+			}
+		}
 
 		test('sizes the AI mark by the control, not by the font size of its place', async ({ page }) => {
 			await open(page);

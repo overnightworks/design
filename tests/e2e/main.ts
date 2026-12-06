@@ -104,8 +104,20 @@ const endedVariants: Record<string, AgentControlOutcome> = {
 	'ended-owner-absent': 'owner-absent'
 };
 
+/** A name that fits a 390 px line alone but not beside an outcome or an action, in every state of a row. */
+const fittingName = 'Michelangelo Buonarroti, the sculptor';
+const fittingRows: AgentRow[] = [
+	{ key: 'key-available', name: fittingName, state: 'available' },
+	{ key: 'key-inviting', name: fittingName, state: 'inviting' },
+	{ key: 'key-no-answer', name: fittingName, state: 'ended', outcome: 'no-answer' },
+	{ key: 'key-busy', name: fittingName, state: 'ended', outcome: 'busy' },
+	{ key: 'key-here', name: fittingName, state: 'here' },
+	agentRows[2]
+];
+
 function rowsOfVariant(variant: string): AgentRow[] {
 	if (variant.startsWith('empty')) return [];
+	if (variant === 'fitting-name') return fittingRows;
 	const outcome = endedVariants[variant];
 	return outcome ? [{ key: 'key-mozart', name: 'Mozart', state: 'ended', outcome }, ...agentRows.slice(1)] : agentRows;
 }
@@ -116,7 +128,7 @@ function refusalOfVariant(variant: string): AgentControlRefusal | undefined {
 }
 
 const agentVariants = [
-	'default', 'full', 'full-place-full', 'refusal', 'empty', 'empty-full', 'empty-refusal', 'empty-place-full',
+	'default', 'fitting-name', 'full', 'full-place-full', 'refusal', 'empty', 'empty-full', 'empty-refusal', 'empty-place-full',
 	...Object.keys(endedVariants)
 ];
 

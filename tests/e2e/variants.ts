@@ -36,6 +36,7 @@ export const variants: readonly Variant[] = [
 	{ part: agentControl, label: 'A call ended: no answer', query: 'agents=ended-no-answer' },
 	{ part: agentControl, label: 'A call ended: busy', query: 'agents=ended-busy' },
 	{ part: agentControl, label: 'A call ended: its owner is absent', query: 'agents=ended-owner-absent' },
+	{ part: agentControl, label: 'A name that fits a line of its own, in every state', query: 'agents=fitting-name' },
 	{ part: agentControl, label: 'The place is full', query: 'agents=full' },
 	{ part: agentControl, label: 'The place is full and a call is refused: no place', query: 'agents=full-place-full' },
 	{ part: agentControl, label: 'A call is refused: its owner is absent', query: 'agents=refusal' },
