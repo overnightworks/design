@@ -2,12 +2,13 @@ import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import type { KitLanguage, KitWords } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
+import { notHearingReasonOf } from './not-hearing-reason.ts';
 import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 const nameKeys = {
-	hear: 'hearing.agentMayHearMe',
-	listen: 'hearing.iWantToHearAgent',
-	see: 'hearing.agentMaySeeMe'
+	hear: 'hearing.hearSwitchName',
+	listen: 'hearing.listenSwitchName',
+	see: 'hearing.seeSwitchName'
 } as const satisfies Record<'hear' | 'listen' | 'see', keyof KitWords>;
 
 /** The computed `transform` of the knob, the track's `::after`. */
@@ -18,7 +19,7 @@ for (const consumer of consumerNames) {
 		const { en, wordsOf, open: openAt } = useConsumer(consumer);
 
 		const chipOf = (page: Page, kind: 'hear' | 'listen' | 'see', language: KitLanguage = 'en') =>
-			page.getByRole('switch', { name: wordsOf[language][nameKeys[kind]], exact: true });
+			page.getByRole('switch', { name: wordsOf[language][nameKeys[kind]]({ agent: 'Mozart' }), exact: true });
 
 		async function open(page: Page, variant = '', language: KitLanguage = 'en'): Promise<void> {
 			await openAt(page, `hearing=${variant}`, language);
@@ -233,6 +234,88 @@ for (const consumer of consumerNames) {
 					await fineContext.close();
 				}
 			});
+		});
+
+		for (const language of languages) {
+			test(`keeps the name of an on chip while not hearing and carries the reason as its description and title in ${language}`, async ({
+				page
+			}) => {
+				await open(page, 'hear,notHearing', language);
+				const chip = chipOf(page, 'hear', language);
+				const description = wordsOf[language]['hearing.switchNotHearing']({ reason: notHearingReasonOf(language) });
+				await expect(chip).toHaveAttribute('aria-checked', 'true');
+				await expect(chip).toHaveAccessibleDescription(description);
+				await expect(chip).toHaveAttribute('title', description);
+				await expect(chip.locator('.label')).toHaveText(
+					`${wordsOf[language]['hearing.agentMayHearMe']} ${notHearingReasonOf(language)}`
+				);
+			});
+		}
+
+		for (const colorScheme of colorSchemes) {
+			test(`tells not hearing from hearing and from off by its struck ear and on knob, with no fail colour, in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+				await open(page, 'hear,notHearing');
+				const tokens = await resolveStyle(page, { color: 'var(--fail)', 'border-top-color': 'var(--accent)' }, [
+					'color',
+					'border-top-color'
+				]);
+				const chip = chipOf(page, 'hear');
+				const knobOn = await knobTransform(chip.locator('span[aria-hidden]'));
+				await expect(chip.locator('svg path')).toHaveCount(3);
+				await expect(chip.locator('span[aria-hidden]')).toHaveCSS('background-color', tokens['border-top-color']);
+				for (const part of [chip, chip.locator('svg'), chip.locator('.label'), chip.locator('.reason')]) {
+					await expect(part).not.toHaveCSS('color', tokens.color);
+				}
+				await expect(chip).not.toHaveCSS('background-color', tokens.color);
+
+				await open(page, 'hear');
+				await expect(chipOf(page, 'hear').locator('svg path')).toHaveCount(2);
+				expect(await knobTransform(chipOf(page, 'hear').locator('span[aria-hidden]'))).toBe(knobOn);
+				await open(page, 'hear,off');
+				await expect(chipOf(page, 'hear').locator('svg path')).toHaveCount(3);
+				expect(await knobTransform(chipOf(page, 'hear').locator('span[aria-hidden]'))).not.toBe(knobOn);
+			});
+		}
+
+		test('shows no reason on a compact chip and keeps it described', async ({ page }) => {
+			await open(page, 'hear,notHearing,compact');
+			const chip = chipOf(page, 'hear');
+			await expect(chip.locator('.reason')).toHaveCount(0);
+			await expect(chip).toHaveAccessibleDescription(
+				wordsOf.en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en') })
+			);
+		});
+
+		for (const width of widths) {
+			test(`ends a reason that does not fit in an ellipsis inside the chip, never cutting its name or title, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'hear,notHearing,longReason');
+				const chip = chipOf(page, 'hear');
+				const label = chip.locator('.label');
+				await expect(label).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await label.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+				const stage = (await page.locator('.hearing-stage').boundingBox())!;
+				const box = (await chip.boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+				expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+				await expect(chip).toHaveAttribute('title', wordsOf.en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en', true) }));
+				await expect(chip).toHaveAccessibleName(wordsOf.en['hearing.hearSwitchName']({ agent: 'Mozart' }));
+			});
+		}
+
+		test('stays pressable while not hearing, and a press turns it off and drops the reason', async ({ page }) => {
+			await open(page, 'hear,notHearing');
+			const chip = chipOf(page, 'hear');
+			await chip.click();
+			expect(await reportsOf(page)).toEqual(['hear:false']);
+			await expect(chip).toHaveAttribute('aria-checked', 'false');
+			await expect(chip).not.toHaveAttribute('title');
+			await expect(chip.locator('.reason')).toHaveCount(0);
 		});
 
 		test('reports the negated state of each chip and follows the app when it takes the change', async ({ page }) => {

@@ -139,10 +139,6 @@ msgctxt "hearing.iWantToHearAgent"
 msgid "Ich will den Agenten hören"
 msgstr "I want to hear the agent"
 
-msgctxt "hearing.agentMaySeeMe"
-msgid "Agent darf mich sehen"
-msgstr "Agent may see me"
-
 msgctxt "hearing.seeShort"
 msgid "Sehen"
 msgstr "See"
@@ -154,6 +150,30 @@ msgstr "{agent} hears you"
 msgctxt "hearing.agentHearsPerson"
 msgid "{agent} hört {name}"
 msgstr "{agent} hears {name}"
+
+msgctxt "hearing.hearSwitchName"
+msgid "Agent darf mich hören: {agent}"
+msgstr "Agent may hear me: {agent}"
+
+msgctxt "hearing.listenSwitchName"
+msgid "Ich will den Agenten hören: {agent}"
+msgstr "I want to hear the agent: {agent}"
+
+msgctxt "hearing.seeSwitchName"
+msgid "Agent darf mich sehen: {agent}"
+msgstr "Agent may see me: {agent}"
+
+msgctxt "hearing.switchNotHearing"
+msgid "Hört gerade nicht: {reason}"
+msgstr "Not hearing right now: {reason}"
+
+msgctxt "hearing.agentNotHearingYou"
+msgid "{agent} hört dich gerade nicht: {reason}"
+msgstr "{agent} isn't hearing you right now: {reason}"
+
+msgctxt "hearing.agentNotHearingPerson"
+msgid "{agent} hört {name} gerade nicht: {reason}"
+msgstr "{agent} isn't hearing {name} right now: {reason}"
 
 msgctxt "helperChat.send"
 msgid "Senden"

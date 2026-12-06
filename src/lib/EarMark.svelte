@@ -1,23 +1,31 @@
 <script lang="ts">
-	import { earPaths } from './glyphs.js';
+	import { earPaths, strikePath } from './glyphs.js';
 	import type { EarMarkProps } from './types.ts';
 
-	let { agent, person, words }: EarMarkProps = $props();
+	let { agent, person, notHearingReason, compact = false, words }: EarMarkProps = $props();
 
+	const notHearing = $derived(notHearingReason !== undefined);
 	const name = $derived(
-		person === undefined
-			? words['hearing.agentHearsYou']({ agent })
-			: words['hearing.agentHearsPerson']({ agent, name: person })
+		notHearingReason === undefined
+			? person === undefined
+				? words['hearing.agentHearsYou']({ agent })
+				: words['hearing.agentHearsPerson']({ agent, name: person })
+			: person === undefined
+				? words['hearing.agentNotHearingYou']({ agent, reason: notHearingReason })
+				: words['hearing.agentNotHearingPerson']({ agent, name: person, reason: notHearingReason })
 	);
 </script>
 
 <span class="ear-mark" role="img" aria-label={name} title={name}>
-	<span class="disc">
+	<span class="disc" class:not-hearing={notHearing}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			{#each earPaths as path (path)}<path d={path} />{/each}
+			{#if notHearing}<path d={strikePath} />{/if}
 		</svg>
 	</span>
-	<span class="pill">{agent}</span>
+	{#if !compact}
+		<span class="pill">{agent}{#if notHearing}<span class="reason">{' '}{notHearingReason}</span>{/if}</span>
+	{/if}
 </span>
 
 <style>
@@ -45,6 +53,10 @@
 		color: var(--accent);
 		box-shadow: inset 0 0 0 1.5px var(--accent);
 	}
+	.disc.not-hearing {
+		color: var(--on-stage-soft);
+		box-shadow: none;
+	}
 	.disc svg {
 		width: 18px;
 		height: 18px;
@@ -66,5 +78,9 @@
 		line-height: 22px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.reason {
+		color: var(--on-stage-soft);
+		font-weight: 400;
 	}
 </style>

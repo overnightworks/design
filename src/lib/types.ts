@@ -198,16 +198,29 @@ export type HearingKind = 'hear' | 'listen' | 'see';
 /**
  * One chip with a switch for an agent's hearing, drawn on a video: `hear` is the agent hearing the
  * person ("Agent may hear me"), `listen` the person hearing the agent ("I want to hear the agent"),
- * `see` the agent seeing the person: its visible label is the short word "See" and its accessible name
- * the full "Agent may see me".
+ * `see` the agent seeing the person: its visible label is the short word "See". Each chip is named
+ * after its agent: `hear` and `listen` begin with the label they show ("Agent may hear me: Mozart"),
+ * `see` with the full "Agent may see me", which contains the short word it shows, so a person using
+ * speech control can say the word they read.
  * The chip holds no state: it shows `on` and, when pressed, calls `onChange` with the negated value;
  * the app sets `on` again or leaves it. The on colour is the app's `--accent`; the glass and the ink
  * are the chip's own. Where the chips stand and what a switch does stay with the app.
+ * Only an on `hear` chip has a third state, not hearing: the app passes `notHearingReason`, a plain
+ * sentence in the page's language that the kit shows as it is. The knob stays on and the ear shows struck
+ * through; the full chip shows the reason after its label, and the chip carries it as its description and
+ * title. A press still turns the chip off. The chip announces no change; whether to is the app's call.
  */
-export interface HearingSwitchProps {
-	kind: HearingKind;
-	/** Also the chip's `aria-checked`. */
-	on: boolean;
+export type HearingSwitchProps = HearingSwitchBase &
+	(
+		| { kind: 'listen' | 'see'; on: boolean; notHearingReason?: undefined }
+		| { kind: 'hear'; on: false; notHearingReason?: undefined }
+		| { kind: 'hear'; on: true; notHearingReason?: string }
+	);
+
+/** What every chip takes; `on`, also the chip's `aria-checked`, and the not hearing reason depend on `kind`. */
+interface HearingSwitchBase {
+	/** The agent's name; the chip's accessible name ends with it. */
+	agent: string;
 	/** Called with the negated `on` by a press, Space or Enter. */
 	onChange: (on: boolean) => void;
 	/** The kit's words in the page's language, from `loadKitWords`. */
@@ -223,14 +236,25 @@ export interface HearingSwitchProps {
  * The round ear that shows an agent hears a person, drawn on a video: the ear in a glass disc ringed in
  * the app's `--accent`, and the agent's name in a small pill beside it. It is one image whose name and
  * title read "<agent> hears you" on the person's own tile and "<agent> hears <person>" on another's.
- * The kit holds no state: the app mounts a mark only while the agent hears that person, stacks the marks
- * of several agents and places them on the tile.
+ * With `compact` it is only the 30 px disc, under the same name and title and in the same place.
+ * Passing `notHearingReason`, a plain sentence in the page's language that the kit shows as it is, draws
+ * the not hearing look: the disc loses its ring and shows the ear struck through, the pill shows the reason
+ * after the name, and the name and title read "<agent> isn't hearing you right now: <reason>" or
+ * "<agent> isn't hearing <person> right now: <reason>". The pill ends in an ellipsis where it runs out of
+ * room, the reason first. The kit uses no fail colour for it and announces no change.
+ * The kit holds no state and the mark is never operable: the app mounts a mark while that person's
+ * hearing switch for the agent is on, stacks the marks of several agents, each with its own state, and
+ * places them on the tile.
  */
 export interface EarMarkProps {
 	/** The agent's name; shown in the pill and named in the accessible name. A long name ends in an ellipsis. */
 	agent: string;
 	/** The heard person's name on another person's tile; absent on one's own tile. */
 	person?: string;
+	/** Why the agent does not hear the person right now; its presence, even an empty string, decides. */
+	notHearingReason?: string;
+	/** Draws only the disc, for a tile too narrow for the pill. Off by default; the app decides when it applies. */
+	compact?: boolean;
 	/** The kit's words in the page's language, from `loadKitWords`. */
 	words: KitWords;
 }
