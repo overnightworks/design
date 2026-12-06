@@ -21,11 +21,13 @@ async function expectFrameRenders(frame: FrameLocator, variant: Variant, theme: 
 	await expect(frame.locator('body > *').first()).toBeAttached();
 }
 
-/**
- * The regions of the parts that overflow: the sign-in page clips its decorative glow by design, and the row of three hearing
- * chips is wider than a phone's frame, where a chip squeezes below its own content until the chips fit.
- */
-const allowOverflow = ['.signin', '.hearing-stage-row'];
+/** The sign-in page clips its decorative glow by design. */
+const allowOverflow = ['.signin'];
+
+/** The row of three hearing chips is wider than a phone's frame, where a chip squeezes below its own content until the chips fit. */
+const allowOverflowAtPhoneWidth = [...allowOverflow, '.hearing-stage-row'];
+
+const overflowAllowedAt = (width: number): string[] => (width === standardSizes[0].width ? allowOverflowAtPhoneWidth : allowOverflow);
 
 async function contentFrameAt(page: Page, address: string): Promise<Frame> {
 	const frame = await page.locator(`iframe[src="${address}"]`).elementHandle().then((handle) => handle.contentFrame());
@@ -91,7 +93,7 @@ test.describe('the built parts page', () => {
 							await test.step(`${variant.label}, ${theme}`, async () => {
 								const address = frameAddress(variant, theme, language);
 								await expectFrameRenders(page.frameLocator(`iframe[src="${address}"]`), variant, theme, language);
-								await assertRenderPass(await contentFrameAt(page, address), { language: languageOf(variant, language), allowOverflow });
+								await assertRenderPass(await contentFrameAt(page, address), { language: languageOf(variant, language), allowOverflow: overflowAllowedAt(size.width) });
 							});
 						}
 					}
