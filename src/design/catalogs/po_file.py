@@ -156,8 +156,7 @@ def _forms(value: str | Sequence[str] | None) -> tuple[str, ...]:
 
 def _entry(entry: _ReadEntry) -> CatalogEntry:
     message = entry.message
-    msgid, *plural = _forms(message.id)
-    return CatalogEntry(message.context, msgid, plural[0] if plural else None, entry.msgstr, fuzzy=bool(message.fuzzy))
+    return CatalogEntry(message.context, _forms(message.id)[0], entry.msgstr, fuzzy=bool(message.fuzzy))
 
 
 def _body(catalog: _EveryEntry) -> tuple[str | None, list[_ReadEntry]]:

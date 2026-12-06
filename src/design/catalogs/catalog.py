@@ -266,7 +266,6 @@ class CatalogEntry:
 
     msgctxt: str | None
     msgid: str
-    msgid_plural: str | None
     msgstr: tuple[str, ...]
     fuzzy: bool
 

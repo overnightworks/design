@@ -517,9 +517,9 @@ only reads PO files takes without adopting the generator; `catalog_directory` do
   parse to the bytes of one `.po` file: strict UTF-8, closed strings and Babel's
   invalid-file errors. `ParsedCatalog.language` is the header's `Language`, or `None`, and
   `ParsedCatalog.entries` holds every entry in file order as a `CatalogEntry`: `msgctxt`,
-  `msgid`, `msgid_plural` (or `None`), `msgstr` (one string per form, empty ones included)
-  and `fuzzy`. The header and obsolete (`#~`) entries are not entries. A malformed file
-  raises `CatalogFileError`, whose message names `name` and, where known, the line.
+  `msgid`, `msgstr` (one string per form, empty ones included) and `fuzzy`. The header and
+  obsolete (`#~`) entries are not entries. A malformed file raises `CatalogFileError`, whose
+  message names `name` and, where known, the line.
 
 ### The kit's words in an app
 
