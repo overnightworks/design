@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from design.catalogs.catalog import Entry, Finding, Key, PluralCategory, RawEntry, words_of
+from design.catalogs.catalog import Entry, Finding, PluralCategory, RawEntry, words_of
 from design.catalogs.catalog import structural_findings as entry_findings
 
 if TYPE_CHECKING:
@@ -27,8 +27,7 @@ def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict
             continue
         for category in PluralCategory:
             if category in categories:
-                key = Key(f"{word.key.value}.{category}")
-                expected[key.value] = source.family_text(key)
+                expected[f"{word.key.value}.{category}"] = word.text_for(category)
     return expected
 
 

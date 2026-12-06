@@ -384,13 +384,6 @@ class SourceCatalog:
         family = self.families.get(key.family)
         return family.text_for(key.category) if family else None
 
-    def family_text(self, key: Key) -> str:
-        """The text of a family's category; every family has an `other` entry, which stands in for a missing one."""
-        text = self.text_of(key)
-        if text is None:
-            raise KeyError(key.value)
-        return text
-
 
 @dataclass(frozen=True)
 class TranslationCatalog:
