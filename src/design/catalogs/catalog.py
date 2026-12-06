@@ -377,8 +377,10 @@ class SourceCatalog:
 
     def family_text(self, key: Key) -> str:
         """The text of a family's category; every family has an `other` entry, which stands in for a missing one."""
-        exact = self.texts.get(key.value)
-        return exact if exact is not None else self.texts[f"{key.family.value}.{PluralCategory.OTHER}"]
+        text = self.text_of(key)
+        if text is None:
+            raise KeyError(key.value)
+        return text
 
 
 @dataclass(frozen=True)
@@ -410,8 +412,8 @@ def _key_problem(context: str) -> str:
     return problem
 
 
-def structural_findings(file: str, raw: RawEntry, seen: set[str]) -> list[Finding]:
-    """A finding for an entry without a msgctxt, with a repeated one or with a gettext plural.
+def structural_findings(file: str, raw: RawEntry, seen: set[str], *, fuzzy: bool = False) -> list[Finding]:
+    """A finding for an entry without a msgctxt, with a repeated one, a fuzzy one when asked, or with a gettext plural.
 
     `seen` holds the msgctxt of the entries before; the entry's own joins it.
     """
@@ -421,6 +423,7 @@ def structural_findings(file: str, raw: RawEntry, seen: set[str]) -> list[Findin
         Finding(file, raw.context, problem)
         for found, problem in (
             (raw.context in seen, DUPLICATE_PROBLEM),
+            (fuzzy, "is fuzzy"),
             (raw.plural, PLURAL_PROBLEM),
         )
         if found
@@ -450,15 +453,11 @@ def _checked_entries(
             findings.append(Finding(file, raw.context, _key_problem(raw.context)))
             continue
         present.add(key)
-        structural = structural_findings(file, raw, seen)
-        fuzzy = [Finding(file, raw.context, "is fuzzy")] if raw.fuzzy else []
+        structural = structural_findings(file, raw, seen, fuzzy=raw.fuzzy)
         problems = [] if raw.plural else entry_problems(key, raw)
-        duplicates = [finding for finding in structural if finding.problem == DUPLICATE_PROBLEM]
-        findings.extend(duplicates)
-        findings.extend(fuzzy)
-        findings.extend(finding for finding in structural if finding not in duplicates)
+        findings.extend(structural)
         findings.extend(Finding(file, raw.context, problem) for problem in problems)
-        if not structural and not fuzzy and not problems:
+        if not structural and not problems:
             valid.append((key, raw))
     return tuple(valid), tuple(findings), frozenset(present)
 
