@@ -1,0 +1,101 @@
+[
+	{
+		"name": "a key in text, the kit's and the app's",
+		"show": ["key-in-text"],
+		"options": { "language": "en", "keys": ["board.title"] },
+		"error": "Render pass findings (en):\n- catalog key account.logOut: p#kit-key\n- catalog key board.title: p.app-key"
+	},
+	{
+		"name": "a key in each of the four attributes",
+		"show": ["key-in-attributes"],
+		"options": { "language": "en", "keys": ["board.title"] },
+		"error": "Render pass findings (en):\n- catalog key account.logOut in aria-label: button#labelled.icon\n- catalog key signIn.logIn in title: button#labelled.icon\n- catalog key board.title in placeholder: input.field\n- catalog key account.dark in alt: img#picture"
+	},
+	{
+		"name": "a key before a sentence period",
+		"show": ["key-before-a-period"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- catalog key account.logOut: p#sentence"
+	},
+	{
+		"name": "a key inside a longer token is no finding",
+		"show": ["key-in-a-longer-token"],
+		"options": { "language": "en" }
+	},
+	{
+		"name": "a page whose lang differs from the language",
+		"show": ["clean"],
+		"options": { "language": "de" },
+		"error": "Render pass findings (de):\n- lang is \"en\", expected \"de\": html"
+	},
+	{
+		"name": "a root whose lang differs from the language",
+		"show": ["language-of-the-root"],
+		"options": { "language": "en", "root": "#german" },
+		"error": "Render pass findings (en):\n- lang is \"de\", expected \"en\": div#german"
+	},
+	{
+		"name": "a root without a lang",
+		"show": ["language-of-the-root"],
+		"options": { "language": "en", "root": "#unmarked" },
+		"error": "Render pass findings (en):\n- lang is missing, expected \"en\": div#unmarked"
+	},
+	{
+		"name": "a descendant with its own lang is still searched",
+		"show": ["language-of-the-root"],
+		"options": { "language": "en", "root": "#foreign" },
+		"error": "Render pass findings (en):\n- catalog key account.logOut: p.french\n- [object Object]: p.french\n- function source: p.french"
+	},
+	{
+		"name": "an unrendered object and the source of a function",
+		"show": ["unrendered-values"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- [object Object]: p#object\n- function source: p#arrow\n- function source: p#function-source"
+	},
+	{
+		"name": "an overflowing element names the innermost one",
+		"show": ["overflow"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#narrow.box\n- scroll width 300 above client width 50: div#beside"
+	},
+	{
+		"name": "a region allowed to overflow is skipped with what it holds",
+		"show": ["overflow"],
+		"options": { "language": "en", "allowOverflow": ["#outer"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 50: div#beside"
+	},
+	{
+		"name": "a scroll region, ellipsis text, a box of one pixel and an allowed region overflow by design",
+		"show": ["overflow-by-design"],
+		"options": { "language": "en", "allowOverflow": [".region"] }
+	},
+	{
+		"name": "a document wider than its window",
+		"show": ["page-scroll"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- the page scrolls sideways, scroll width 5000 above client width 1280"
+	},
+	{
+		"name": "a root limits the check and the page-wide scroll finding stays",
+		"show": ["root", "page-scroll"],
+		"options": { "language": "en", "root": "#scoped" },
+		"error": "Render pass findings (en):\n- catalog key signIn.logOut: p#inside\n- catalog key account.light: p#inside\n- the page scrolls sideways, scroll width 5000 above client width 1280"
+	},
+	{
+		"name": "a root that matches no element is a usage error",
+		"show": ["root"],
+		"options": { "language": "en", "root": "#nothing" },
+		"usageError": "The render pass root #nothing matches 0 elements, and must match exactly one."
+	},
+	{
+		"name": "a root that matches several elements is a usage error",
+		"show": ["root"],
+		"options": { "language": "en", "root": ".twin" },
+		"usageError": "The render pass root .twin matches 2 elements, and must match exactly one."
+	},
+	{
+		"name": "a clean page with hidden keys is no finding",
+		"show": ["clean"],
+		"options": { "language": "en" }
+	}
+]

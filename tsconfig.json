@@ -8,8 +8,10 @@
 		"isolatedModules": true,
 		"skipLibCheck": true,
 		"noEmit": true,
+		"allowJs": true,
+		"checkJs": true,
 		"allowImportingTsExtensions": true,
 		"types": []
 	},
-	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "vitest.config.ts"]
+	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "src/design/render-pass.js", "vitest.config.ts"]
 }

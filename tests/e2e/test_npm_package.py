@@ -8,8 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from design.testing import STANDARD_SIZES
+
 REPOSITORY = Path(__file__).resolve().parent.parent.parent
 STATIC = "src/design/static"
+RENDER_PASS_SCRIPT = "src/design/render-pass.js"
 INSTALL_SCRIPTS = {"preinstall", "install", "postinstall", "prepare"}
 STORAGE_AND_NETWORK = (
     "localStorage",
@@ -127,6 +130,8 @@ def consumer(tarball, tmp_path):
     modules.mkdir()
     shutil.copytree(tarball, modules / name)
     (modules / "svelte").symlink_to(REPOSITORY / "node_modules/svelte")
+    (modules / "@playwright").mkdir()
+    (modules / "@playwright" / "test").symlink_to(REPOSITORY / "node_modules/@playwright/test")
     return Consumer(name, tmp_path)
 
 
@@ -168,7 +173,8 @@ def export_targets(exports):
 def test_tarball_holds_exactly_the_manifest_readme_licence_stylesheet_fonts_font_licences_and_component(
     tarball, font_files, licences
 ):
-    expected = {"package.json", "README.md", "LICENSE", f"{STATIC}/design.css"} | component_files() | kit_words_files()
+    expected = {"package.json", "README.md", "LICENSE", f"{STATIC}/design.css", RENDER_PASS_SCRIPT}
+    expected |= component_files() | kit_words_files()
     expected |= {f"{STATIC}/fonts/{name}" for name in font_files | licences}
     assert packed_files(tarball) == expected
 
@@ -197,9 +203,10 @@ def test_manifest_is_private_and_exports_the_component_with_types_and_the_styles
     manifest = json.loads((tarball / "package.json").read_text())
     assert manifest["private"] is True
     exports = manifest["exports"]
-    assert set(exports) == {".", "./design.css", "./words"}
+    assert set(exports) == {".", "./design.css", "./words", "./testing"}
     assert set(exports["."]) == {"types", "svelte"}
     assert list(exports["./words"]) == ["types", "default"]
+    assert list(exports["./testing"]) == ["types", "default"]
     assert exports["./design.css"] == f"./{STATIC}/design.css"
 
 
@@ -421,6 +428,51 @@ def test_a_plain_node_process_loads_every_kit_word_in_every_kit_language_from_th
         assert sorted(loaded) == sorted(keys[shipped["sourceLanguage"]]), language
         for key in ("signIn.logIn", "signIn.noAccess", "signIn.logOut", "account.logOut"):
             assert key in loaded, (language, key)
+
+
+def test_the_testing_export_runs_the_packed_script_through_the_private_import_the_build_leaves_alone(tarball, consumer):
+    manifest = json.loads((tarball / "package.json").read_text())
+    (name,) = manifest["imports"]
+    shipped = (tarball / "svelte-dist" / "testing.js").read_text()
+    assert f"from '{name}'" in shipped
+    assert (tarball / RENDER_PASS_SCRIPT).read_bytes() == (REPOSITORY / RENDER_PASS_SCRIPT).read_bytes()
+    assert "render-pass" not in (tarball / "svelte-dist" / "testing.d.ts").read_text()
+
+    output = consumer.run_node(
+        f"import {{ assertRenderPass }} from '{consumer.name}/testing';"
+        "const asked = [];"
+        "const page = { evaluate: async (script, options) => {"
+        "  asked.push([typeof script, script.name, options.language]); return []; } };"
+        "await assertRenderPass(page, { language: 'de' });"
+        "process.stdout.write(JSON.stringify(asked));"
+    )
+    assert json.loads(output) == [["function", "renderPass", "de"]]
+
+
+def test_the_standard_sizes_of_the_two_packages_are_equal(consumer):
+    output = consumer.run_node(
+        f"import {{ standardSizes }} from '{consumer.name}/testing';"
+        "process.stdout.write(JSON.stringify(standardSizes));"
+    )
+    assert json.loads(output) == [dict(size) for size in STANDARD_SIZES]
+
+
+PLAYWRIGHT_CONSUMER = """
+import type { Frame, Page } from '@playwright/test';
+import { assertRenderPass, standardSizes, type RenderPassOptions } from '{name}/testing';
+export const options: RenderPassOptions = {
+  language: 'de', keys: ['board.title'], root: '#view', allowOverflow: ['.table'] };
+export const onPage = (page: Page): Promise<void> => assertRenderPass(page, options);
+export const onFrame = (frame: Frame): Promise<void> => assertRenderPass(frame, options);
+export const sizes: readonly { width: number; height: number }[] = standardSizes;
+// @ts-expect-error the language is required
+export const noLanguage = (page: Page) => assertRenderPass(page, {});
+"""
+
+
+def test_a_consumer_runs_the_render_pass_on_a_playwright_page_and_frame_and_must_name_the_language(consumer):
+    source = PLAYWRIGHT_CONSUMER.replace("{name}", consumer.name)
+    consumer.check(source)
 
 
 def test_a_consumer_cannot_load_kit_words_for_a_language_the_kit_lacks(consumer):
