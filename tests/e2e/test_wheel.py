@@ -83,8 +83,8 @@ def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the
     """LANG-8."""
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
-    top_level_modules = {name.removeprefix("design/") for name in names if re.fullmatch(r"design/[^/]+\.py", name)}
-    assert top_level_modules == {"__init__.py", "testing.py", "words.py"}
+    python_entries = {name.split("/")[1] for name in names if name.startswith("design/") and name.endswith(".py")}
+    assert python_entries == {"__init__.py", "catalogs", "testing.py", "words.py"}
 
 
 def test_wheel_holds_no_svelte_component_and_no_component_build(installed_package):
