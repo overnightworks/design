@@ -121,41 +121,27 @@
 			linear-gradient(90deg, #000 1px, transparent 1px);
 		mask-size: 40px 40px;
 	}
-	/* Each glow fills the page and is a mask over a plain colour, a blurred disc past the corner: an element past the page's edge would widen its scroll width. */
+	/* A glow is fixed to the viewport: a disc past the page's edge would widen its scroll width, and a layer that painted the whole page would tint the contrast check's background. */
 	.glow {
-		position: absolute;
-		inset: 0;
+		position: fixed;
+		border-radius: 50%;
+		filter: blur(70px);
 		opacity: 0.15;
 		pointer-events: none;
 	}
 	.glow-primary {
+		width: 300px;
+		height: 300px;
 		background: var(--primary);
-		mask-image: radial-gradient(
-			circle 300px at calc(100% - 60px) 60px,
-			rgb(0 0 0 / 0.9),
-			rgb(0 0 0 / 0.81) 60px,
-			rgb(0 0 0 / 0.56) 120px,
-			rgb(0 0 0 / 0.4) 150px,
-			rgb(0 0 0 / 0.26) 180px,
-			rgb(0 0 0 / 0.14) 210px,
-			rgb(0 0 0 / 0.07) 240px,
-			rgb(0 0 0 / 0.03) 270px,
-			transparent
-		);
+		top: -90px;
+		right: -90px;
 	}
 	.glow-accent {
+		width: 240px;
+		height: 240px;
 		background: var(--accent);
-		mask-image: radial-gradient(
-			circle 270px at 60px calc(100% - 60px),
-			rgb(0 0 0 / 0.77),
-			rgb(0 0 0 / 0.65) 60px,
-			rgb(0 0 0 / 0.38) 120px,
-			rgb(0 0 0 / 0.24) 150px,
-			rgb(0 0 0 / 0.13) 180px,
-			rgb(0 0 0 / 0.065) 210px,
-			rgb(0 0 0 / 0.027) 240px,
-			transparent
-		);
+		bottom: -60px;
+		left: -60px;
 	}
 	.sign-in-card {
 		position: relative;
