@@ -349,7 +349,7 @@ COMPONENT_PROPS = {
     ),
     "SignInPage": "{ appName: 'A', state: { page: 'signed-out', signInHref: '/in' }, legalLinks: []",
     "AgentControl": "{ rows: [], onCall: (key: string) => void key",
-    "HearingSwitch": "{ kind: 'hear', on: true, onChange: (on: boolean) => void on",
+    "HearingSwitch": "{ kind: 'hear', on: true, agent: 'Mozart', onChange: (on: boolean) => void on",
     "EarMark": "{ agent: 'Mozart'",
     "HelperChat": (
         "{ messages: [], running: false, history: { state: 'ready' }, helperName: 'M', emptyHint: '', placeholder: '', "
@@ -505,13 +505,27 @@ def test_a_consumer_cannot_loosen_what_the_agent_components_require_of_it(consum
         "export const noRows: AgentControlProps = { onCall: control.onCall, words };\n"
         "// @ts-expect-error full is a boolean\n"
         "export const fullWord: AgentControlProps = { ...control, full: 'yes' };\n"
-        "const hearing = { kind: 'hear', on: true, onChange: (on: boolean) => void on, words } as const;\n"
+        "const hearing = { kind: 'hear', on: true, agent: 'Mozart', onChange: (on: boolean) => void on, "
+        "words } as const;\n"
         "export const hear: HearingSwitchProps = hearing;\n"
+        "export const notHearing: HearingSwitchProps = { ...hearing, notHearingReason: 'busy' };\n"
+        "// @ts-expect-error the switch is named after its agent\n"
+        "export const unnamed: HearingSwitchProps = { kind: 'hear', on: true, onChange: hearing.onChange, words };\n"
+        "// @ts-expect-error an off switch has no reason\n"
+        "export const offWithReason: HearingSwitchProps = { ...hearing, on: false, notHearingReason: 'busy' };\n"
+        "// @ts-expect-error only the hear switch can be not hearing\n"
+        "export const listenWithReason: HearingSwitchProps = { ...hearing, kind: 'listen', "
+        "notHearingReason: 'busy' };\n"
         "// @ts-expect-error the switch is controlled: on is required\n"
-        "export const uncontrolled: HearingSwitchProps = { kind: 'hear', onChange: hearing.onChange, words };\n"
+        "export const uncontrolled: HearingSwitchProps = { kind: 'hear', agent: 'Mozart', "
+        "onChange: hearing.onChange, words };\n"
         "// @ts-expect-error a press reports a boolean\n"
         "export const wrongReport: HearingSwitchProps = { ...hearing, onChange: (on: string) => void on };\n"
         "export const own: EarMarkProps = { agent: 'Mozart', words };\n"
+        "export const compactNotHearing: EarMarkProps = { agent: 'Mozart', compact: true, "
+        "notHearingReason: 'busy', words };\n"
+        "// @ts-expect-error the reason is a string\n"
+        "export const wrongReason: EarMarkProps = { agent: 'Mozart', notHearingReason: 1, words };\n"
         "// @ts-expect-error the agent's name is required\n"
         "export const nameless: EarMarkProps = { words };\n"
         "// @ts-expect-error person is a string or absent\n"

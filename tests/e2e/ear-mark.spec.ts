@@ -2,9 +2,10 @@ import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import type { KitLanguage } from 'overnightworks-design';
 import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
+import { notHearingReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
-const pillOf = (mark: Locator) => mark.locator('span').last();
+const pillOf = (mark: Locator) => mark.locator('.pill');
 const discOf = (mark: Locator) => mark.locator('span').first();
 
 for (const consumer of consumerNames) {
@@ -112,5 +113,103 @@ for (const consumer of consumerNames) {
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 			});
 		}
+		for (const language of languages) {
+			test(`names and titles a not hearing mark with its reason on one's own tile and on another person's in ${language}`, async ({
+				page
+			}) => {
+				const reason = notHearingReasonOf(language);
+				await open(page, 'one,notHearing', language);
+				const own = wordsOf[language]['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
+				await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
+
+				await open(page, 'two,notHearing', language);
+				const other = wordsOf[language]['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+				await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
+				await expect(page.getByRole('img', { name: wordsOf[language]['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
+			});
+		}
+
+		for (const colorScheme of colorSchemes) {
+			test(`takes the accent ring off the disc and strikes the ear through, with no fail colour, while not hearing in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme });
+				await open(page, 'one,notHearing');
+				const tokens = await resolveStyle(page, { color: 'var(--accent)', 'border-top-color': 'var(--fail)' }, [
+					'color',
+					'border-top-color'
+				]);
+				const mark = page.getByRole('img');
+				const disc = discOf(mark);
+				await expect(disc).toHaveCSS('box-shadow', 'none');
+				await expect(disc).not.toHaveCSS('color', tokens.color);
+				await expect(disc).not.toHaveCSS('color', tokens['border-top-color']);
+				await expect(pillOf(mark)).not.toHaveCSS('color', tokens['border-top-color']);
+				await expect(disc.locator('svg path')).toHaveCount(3);
+
+				await open(page, 'one');
+				await expect(discOf(page.getByRole('img')).locator('svg path')).toHaveCount(2);
+			});
+		}
+
+		test('shows the reason after the agent name in the pill', async ({ page }) => {
+			await open(page, 'one,notHearing');
+			await expect(pillOf(page.getByRole('img'))).toHaveText(`Mozart ${notHearingReasonOf('en')}`);
+		});
+
+		for (const width of widths) {
+			test(`ends a reason that does not fit in an ellipsis inside its column, never cutting the name or title, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'one,notHearing,longReason');
+				const mark = page.getByRole('img');
+				const pill = pillOf(mark);
+				await expect(pill).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await pill.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+				const stage = (await page.locator('.ear-stage').boundingBox())!;
+				const box = (await mark.boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+				const full = wordsOf.en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
+				await expect(mark).toHaveAttribute('title', full);
+				await expect(mark).toHaveAccessibleName(full);
+			});
+		}
+
+		for (const scenario of ['one', 'two', 'one,notHearing']) {
+			test(`draws only the 30 px disc in the place of the full mark when compact, with the same role, name and title (${scenario})`, async ({
+				page
+			}) => {
+				await open(page, scenario);
+				const full = page.getByRole('img').first();
+				const name = await full.getAttribute('aria-label');
+				const title = await full.getAttribute('title');
+				const fullDisc = (await discOf(full).boundingBox())!;
+
+				await open(page, `${scenario},compact`);
+				const compact = page.getByRole('img').first();
+				await expect(compact).toHaveAttribute('aria-label', name!);
+				await expect(compact).toHaveAttribute('title', title!);
+				await expect(compact).toHaveText('');
+				const box = (await compact.boundingBox())!;
+				expect(box.width).toBe(30);
+				expect(box.height).toBe(30);
+				expect(box.x).toBe(fullDisc.x);
+				expect(box.y).toBe(fullDisc.y);
+			});
+		}
+
+		test('aligns the compact discs of two agents at 30 px in one column', async ({ page }) => {
+			await open(page, 'two,compact');
+			const first = (await page.getByRole('img', { name: /Mozart/ }).boundingBox())!;
+			const second = (await page.getByRole('img', { name: /Bach/ }).boundingBox())!;
+			expect([first.width, second.width]).toEqual([30, 30]);
+			expect(second.x).toBe(first.x);
+		});
+
+		test('is never operable, hearing or not', async ({ page }) => {
+			await open(page, 'one,notHearing');
+			expect(await page.locator('button, a, [tabindex]').count()).toBe(0);
+		});
 	});
 }

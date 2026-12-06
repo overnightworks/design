@@ -14,6 +14,7 @@ import {
 	type AgentControlRefusal,
 	type AgentRow,
 	type HearingKind,
+	type HearingSwitchProps,
 	type KitLanguage,
 	type KitWords,
 	type SignInState,
@@ -22,6 +23,7 @@ import {
 } from 'overnightworks-design';
 import HelperChatStub from './HelperChatStub.svelte';
 import MarkedSentence from './MarkedSentence.svelte';
+import { notHearingReasonOf } from './not-hearing-reason.ts';
 
 declare global {
 	interface Window {
@@ -140,11 +142,11 @@ function mountAgentControl(variant: string, words: KitWords): void {
  * `see` adds the see chip after the two others, and `narrow` shows a compact see chip beside the hearing
  * chip in a stage too narrow for both in full. `hear`, `listen` and `see` pick the chips shown (in that order,
  * `reverse` flips the DOM order), `compact` shows every chip compact, and `row` sets them side by side with no
- * gap instead of stacked.
+ * gap instead of stacked. `notHearing` gives an on hear chip a reason, a long one with `longReason`.
  */
-const hearingFlags = ['hear', 'listen', 'see', 'off', 'compact', 'narrow', 'row', 'reverse', 'ignore'];
+const hearingFlags = ['hear', 'listen', 'see', 'off', 'compact', 'narrow', 'row', 'reverse', 'ignore', 'notHearing', 'longReason'];
 
-function mountHearingSwitches(variant: string, words: KitWords): void {
+function mountHearingSwitches(variant: string, words: KitWords, language: KitLanguage): void {
 	knownVariants('hearing switch', hearingFlags, variant);
 	window.reports = [];
 	const flags = new Set(variant.split(','));
@@ -167,43 +169,60 @@ function mountHearingSwitches(variant: string, words: KitWords): void {
 			: 'hearing-stage';
 	document.body.append(stage);
 	for (const kind of kinds) {
-		mount(HearingSwitch, {
-			target: stage,
-			props: {
-				kind,
-				compact: flags.has('compact') || (flags.has('narrow') && kind === 'see'),
-				get on() {
-					return held.get(kind)!;
-				},
-				onChange(on: boolean) {
-					window.reports.push(`${kind}:${on}`);
-					if (!flags.has('ignore')) held.set(kind, on);
-				},
-				words
-			}
-		});
+		const props = {
+			kind,
+			agent: 'Mozart',
+			compact: flags.has('compact') || (flags.has('narrow') && kind === 'see'),
+			get on() {
+				return held.get(kind)!;
+			},
+			get notHearingReason() {
+				return flags.has('notHearing') && kind === 'hear' && held.get(kind)
+					? notHearingReasonOf(language, flags.has('longReason'))
+					: undefined;
+			},
+			onChange(on: boolean) {
+				window.reports.push(`${kind}:${on}`);
+				if (!flags.has('ignore')) held.set(kind, on);
+			},
+			words
+		} as HearingSwitchProps;
+		mount(HearingSwitch, { target: stage, props });
 	}
 }
 
 /**
- * Ear marks stacked in a column on a stand-in for a tile, as an app places them: `one` shows a single mark
- * on one's own tile, `two` stacks two agents' marks on another person's tile, `long` shows an agent whose
- * name does not fit.
+ * Ear marks stacked in a column on a stand-in for a tile, as an app places them. The variant is a comma-separated
+ * list: `one` shows a single mark on one's own tile, `two` stacks two agents' marks on another person's tile,
+ * `long` shows an agent whose name does not fit, `compact` draws every mark compact, `notHearing` gives the first
+ * mark a reason (a long one with `longReason`) while the others keep hearing.
  */
-function mountEarMarks(variant: string, words: KitWords): void {
-	knownVariants('ear mark', ['one', 'two', 'long'], variant);
+const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason'];
+
+function mountEarMarks(variant: string, words: KitWords, language: KitLanguage): void {
+	knownVariants('ear mark', earFlags, variant);
+	const flags = new Set(variant.split(','));
 	const stage = document.createElement('div');
 	stage.className = 'ear-stage';
 	document.body.append(stage);
-	const agents =
-		variant === 'long'
-			? ['Leonardo da Vinci, the long-named painter and inventor']
-			: variant === 'two'
-				? ['Mozart', 'Bach']
-				: ['Mozart'];
-	for (const agent of agents) {
-		mount(EarMark, { target: stage, props: { agent, person: variant === 'two' ? 'Anna' : undefined, words } });
-	}
+	const agents = flags.has('long')
+		? ['Leonardo da Vinci, the long-named painter and inventor']
+		: flags.has('two')
+			? ['Mozart', 'Bach']
+			: ['Mozart'];
+	agents.forEach((agent, index) => {
+		mount(EarMark, {
+			target: stage,
+			props: {
+				agent,
+				person: flags.has('two') ? 'Anna' : undefined,
+				notHearingReason:
+					flags.has('notHearing') && index === 0 ? notHearingReasonOf(language, flags.has('longReason')) : undefined,
+				compact: flags.has('compact'),
+				words
+			}
+		});
+	});
 }
 
 /**
@@ -364,10 +383,10 @@ if (query.has('words')) {
 	await mountTurnState(query.get('turn') ?? '', await loadKitWords(pageLanguage));
 } else if (query.has('ear')) {
 	markPart('ear-mark');
-	mountEarMarks(query.get('ear') ?? '', await loadKitWords(pageLanguage));
+	mountEarMarks(query.get('ear') ?? '', await loadKitWords(pageLanguage), pageLanguage);
 } else if (query.has('hearing')) {
 	markPart('hearing-switch');
-	mountHearingSwitches(query.get('hearing') ?? '', await loadKitWords(pageLanguage));
+	mountHearingSwitches(query.get('hearing') ?? '', await loadKitWords(pageLanguage), pageLanguage);
 } else if (query.has('agents')) {
 	markPart('agent-control');
 	mountAgentControl(query.get('agents') ?? '', await loadKitWords(pageLanguage));
