@@ -9,6 +9,7 @@ import type { KitLanguage, KitWords } from 'overnightworks-design/words';
 import { createInstrumenter } from 'istanbul-lib-instrument';
 import { build } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
+import { standardSizes } from '../../src/lib/standardSizes.ts';
 import { languages } from '../../src/lib/words/index.ts';
 import { test } from './coverage.ts';
 
@@ -157,7 +158,7 @@ export async function loadKitWordsUnderNode(language: KitLanguage): Promise<KitW
 }
 
 export const colorSchemes = ['light', 'dark'] as const;
-export const widths = [390, 1280] as const;
+export const widths = standardSizes.map(({ width }) => width);
 /** Every language the kit ships words in, from the generated list. */
 export { languages };
 export const consumerNames = ['imported', 'linked'] as const satisfies readonly ConsumerName[];

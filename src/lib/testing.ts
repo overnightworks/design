@@ -1,11 +1,7 @@
 import renderPass from '#render-pass';
 import { loadWords, sourceLanguage } from './words/index.js';
 
-/** The two sizes of "The render pass" in docs/languages.md; an app may check more. */
-export const standardSizes = [
-	{ width: 390, height: 844 },
-	{ width: 1280, height: 800 }
-] as const;
+export { standardSizes } from './standardSizes.js';
 
 /** What the check asks of the page and its options: a Playwright `Page` or `Frame` fits. */
 export interface RenderPassPage {
