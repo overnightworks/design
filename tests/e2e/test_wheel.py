@@ -79,6 +79,14 @@ def test_wheel_holds_only_data_and_no_tests(installed_package):
     assert not [name for name in names if name.endswith((".po", ".pot"))]
 
 
+def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the_catalogs(installed_package):
+    """LANG-8."""
+    wheel, _ = installed_package
+    names = zipfile.ZipFile(wheel).namelist()
+    python_entries = {name.split("/")[1] for name in names if name.startswith("design/") and name.endswith(".py")}
+    assert python_entries == {"__init__.py", "catalogs", "testing.py", "words.py"}
+
+
 def test_wheel_holds_no_svelte_component_and_no_component_build(installed_package):
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
@@ -246,7 +254,32 @@ def test_wheel_installs_the_declared_commands_and_offers_the_declared_extras(ins
 
 
 @pytest.fixture
-def run_declared_command(installed_package, tmp_path):
+def wheel_environment(installed_package, tmp_path):
+    """The environment of a subprocess that imports the wheel; it adds its measurement to the run that spawned it."""
+    wheel, _ = installed_package
+    running = coverage.Coverage.current()
+    if running is None:
+        return dict(os.environ)
+    measurement = tmp_path / "measurement.rc"
+    site_package = wheel.parent / "site" / "design"
+    omitted = [
+        site_package / Path(pattern).name
+        for pattern in running.config.run_omit or []
+        if "design" in Path(pattern).parts
+    ]
+    # the probe adds its data to the run that spawned it, so it takes that run's mode, data file and omissions; it
+    # measures by path, since a source package would also record the installed files it never executed
+    measurement.write_text(
+        f"[run]\nparallel = true\nbranch = {running.config.branch}\n"
+        f"include = {site_package / '*'}\n"
+        f"omit = {','.join(map(str, omitted))}\n"
+        f"data_file = {Path(running.config.data_file).resolve()}\n"
+    )
+    return {**os.environ, "COVERAGE_PROCESS_START": str(measurement)}
+
+
+@pytest.fixture
+def run_declared_command(installed_package, wheel_environment, tmp_path):
     """Runs the declared console script from the unpacked wheel in an empty project; only the wheel is importable."""
     wheel, _ = installed_package
     module, function = tomllib.loads((REPOSITORY / "pyproject.toml").read_text())["project"]["scripts"][
@@ -262,16 +295,6 @@ def run_declared_command(installed_package, tmp_path):
     coverage_only = tmp_path / "coverage-only"
     coverage_only.mkdir()
     (coverage_only / "coverage").symlink_to(Path(coverage.__file__).parent)
-    measurement = tmp_path / "measurement.rc"
-    running = coverage.Coverage.current()
-    if running is not None:
-        # the probe adds its data to the run that spawned it, so it takes that run's mode and data file; it measures by
-        # path, since a source package would also record the installed files it never executed
-        measurement.write_text(
-            f"[run]\nparallel = true\nbranch = {running.config.branch}\n"
-            f"include = {wheel.parent / 'site' / 'design' / '*'}\n"
-            f"data_file = {Path(running.config.data_file).resolve()}\n"
-        )
     project = tmp_path / "project"
     project.mkdir()
 
@@ -291,7 +314,7 @@ def run_declared_command(installed_package, tmp_path):
             capture_output=True,
             text=True,
             check=False,
-            env={**os.environ, **({"COVERAGE_PROCESS_START": str(measurement)} if running is not None else {})},
+            env=wheel_environment,
         )
 
     return run
@@ -455,3 +478,63 @@ def test_install_by_url_with_another_hash_fails_naming_both_hashes(install_pinne
     assert result.returncode != 0
     assert wrong_hash in result.stderr
     assert wheel_hash in result.stderr
+
+
+RENDER_PASS_DRIVE = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import coverage; coverage.process_startup()
+from pathlib import Path
+from playwright.sync_api import Error, sync_playwright
+from design import testing
+
+assert testing.__file__.startswith(sys.argv[1]), testing.__file__
+fixture = Path(sys.argv[2])
+outcomes = []
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch()
+    page = browser.new_page(viewport=testing.STANDARD_SIZES[1])
+    for case in json.loads((fixture / "expected.json").read_text()):
+        page.goto(f"{(fixture / 'fixture.html').as_uri()}?show={','.join(case['show'])}")
+        options = case["options"]
+        try:
+            testing.assert_render_pass(
+                page,
+                language=options["language"],
+                keys=options.get("keys", ()),
+                root=options.get("root"),
+                allow_overflow=options.get("allowOverflow", ()),
+            )
+        except (AssertionError, Error) as error:
+            outcomes.append(str(error))
+        else:
+            outcomes.append(None)
+    browser.close()
+print(json.dumps(outcomes))
+"""
+
+
+def test_the_wheels_render_pass_raises_on_the_fixture_page_the_text_the_tarballs_raises(
+    installed_package, wheel_environment
+):
+    """LANG-8."""
+    wheel, _ = installed_package
+    fixture = REPOSITORY / "tests" / "e2e" / "render-pass"
+
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", RENDER_PASS_DRIVE, str(wheel.parent / "site"), str(fixture)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=wheel_environment,
+    )
+
+    assert result.returncode == 0, result.stderr
+    cases = json.loads((fixture / "expected.json").read_text())
+    for case, outcome in zip(cases, json.loads(result.stdout), strict=True):
+        if "error" in case:
+            assert outcome == case["error"], case["name"]
+        elif "usageError" in case:
+            assert case["usageError"] in outcome, case["name"]
+        else:
+            assert outcome is None, case["name"]

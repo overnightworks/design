@@ -55,26 +55,9 @@ Ruled by the operator.
   check blocks a build for a missing sign-off. A correction comes later as an ordinary
   change. A check fails when a translation is older than its source.
 - LANG-7 (retired). "Ruled rules held by review" holds it.
-- LANG-8: What is used as is: Babel reads the `.po` files and gives the CLDR plural
-  categories per language; the browser's `Intl` formats numbers, dates, lists and plurals.
-  What is built: one thin generator (several languages, typed named gaps, plural families, a
-  TypeScript and a Python module, `--check`) and webauth's small resolver (LANG-16). No
-  translation tool and no test helpers. The generator ships in design's Python wheel, used at
-  build time only, with Babel as its dependency. The check rule that requires it lives in
-  quality. Libraries weighed and rejected:
-  - Paraglide JS: no gettext `.po`, so it fails LANG-1; Python reads its messages only as raw
-    JSON.
-  - Lingui: reads `.po` and emits typed modules, but puts ICU syntax into `msgstr`, which
-    Python cannot format without a C++ binding, and adds a runtime and macro dependency to
-    every app.
-  - inlang's CLI: no stale check; its machine translation needs a provider key.
-
-  Also rejected: a copy per app, where the copies drift; the resolver in design's wheel, which
-  adds a runtime edge to every app server and a webauth-to-design direction, while every app
-  server already depends on webauth.
-
-  The generator with its catalog checks ships from design; the language resolver lives in
-  webauth; the markup scan and the rule that requires the checks live in quality.
+- LANG-8: No translation tool. The render pass (`overnightworks-design/testing`,
+  `design.testing`) is the one test helper design ships; every other test helper stays
+  excluded.
 - LANG-9: A catalog key is a neutral identifier that names what the text is for, never the
   sentence: one namespace level, the surface, then a camelCase name (`table.seatFree`). A
   text on two surfaces gets two keys: that means words that merely coincide in the source
@@ -296,13 +279,35 @@ language for its agents.
 Behaviour tests run in one language and find elements by catalog key. A further language
 costs a static catalog check and one render pass per surface.
 
+What is used as is: Babel reads the `.po` files and gives the CLDR plural
+categories per language; the browser's `Intl` formats numbers, dates, lists and plurals.
+What is built: one thin generator (several languages, typed named gaps, plural families, a
+TypeScript and a Python module, `--check`) and webauth's small resolver (LANG-16). The
+generator ships in design's Python wheel, used at build time only, with Babel as its
+dependency. The check rule that requires it lives in quality. Libraries weighed and rejected:
+
+- Paraglide JS: no gettext `.po`, so it fails LANG-1; Python reads its messages only as raw
+  JSON.
+- Lingui: reads `.po` and emits typed modules, but puts ICU syntax into `msgstr`, which
+  Python cannot format without a C++ binding, and adds a runtime and macro dependency to
+  every app.
+- inlang's CLI: no stale check; its machine translation needs a provider key.
+
+Also rejected: a copy per app, where the copies drift; the resolver in design's wheel, which
+adds a runtime edge to every app server and a webauth-to-design direction, while every app
+server already depends on webauth.
+
+The generator with its catalog checks ships from design; the language resolver lives in
+webauth; the markup scan and the rule that requires the checks live in quality.
+
 ## Tests and checks
 
 One question governs this section: what does a further language add that a test must see?
 
 - **Behaviour tests run in the source language.** A behaviour test never finds an element by
   a literal; the expected text comes from the generated module of the source language, by
-  key. No app parses a catalog in a test, and no test helper ships.
+  key. No app parses a catalog in a test, and the render pass below is the one test helper design
+  ships; every other stays excluded.
 - **One owner per check.** The generator's `--check` holds all catalog validity and runs in
   the app's own lint and in CI:
   - the key set equals the source's, except that a plural family holds exactly the categories
@@ -323,11 +328,31 @@ One question governs this section: what does a further language add that a test 
   (presentator's `scripts/check_catalog_purity.py` is the reference), with a baseline that
   only shrinks.
 - **The render pass.** An automated test of the app that runs in CI on every change, per
-  further language, at the mobile and the desktop width. It asserts that no catalog key
-  appears as text, `<html lang>` equals the language, and no text element's scroll width
-  exceeds its client width unless it scrolls by design, and no text shows `[object Object]`
-  or a function's source. quality requires its presence. A
-  delegated agent drives the surfaces once when a language is added.
+  further language, at the mobile and the desktop width (390×844 and 1280×800, which the
+  helper exports; an app may add more). quality requires its presence. design ships it as the
+  one test helper: `assertRenderPass` of `overnightworks-design/testing` and `assert_render_pass`
+  of `design.testing` run one script over a Playwright `Page` or `Frame` (the sync API in
+  Python; the async one is not supported until an app asks for it). The app first awaits its
+  own ready sign, the check awaits `document.fonts.ready` and reads the page once, and one
+  error lists every finding with its place: the tag, id and classes, and the attribute's name
+  for an attribute. It finds:
+  - a catalog key, the kit's and the app's own, as a whole token in text, in `aria-label`,
+    `title`, `placeholder` or `alt`, or in the `value` of a submit, button or reset input; a
+    key followed by a sentence period is a finding, a key inside a longer token is not;
+  - an `<html lang>` that is missing or differs from the language;
+  - an element whose scroll width exceeds its client width, unless it scrolls by design:
+    scroll regions, ellipsis text and elements no wider than 1 px skip by themselves, and the
+    app names the other regions that may overflow; and a document whose scroll width exceeds
+    its client width;
+  - `[object Object]` or a function's source in text.
+
+  Elements without a box and elements with `visibility: hidden` are skipped, except the
+  selected option of a visible select, which is its label; attributes are read on visible
+  elements only; a descendant with its own `lang` is still searched. An
+  optional root selector limits the check to one region, whose own `lang` must equal the
+  language; a selector that matches no element or several is a usage error, and the page-wide
+  scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.
+  A delegated agent drives the surfaces once when a language is added.
 - **Tested once, outside the app:** the resolver (LANG-16), the generator and the freshness
   check. An app tests only that it calls the resolver and writes `<html lang>`.
 - **Not tested per language:** flows, permissions, state, and the output of `Intl`.

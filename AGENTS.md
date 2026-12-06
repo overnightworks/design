@@ -5,7 +5,7 @@
 - `pnpm run` lists the package scripts. design has no other task runner.
 - `pnpm exec vitest run <file>`: one Vitest file of `src/lib`. Needs `pnpm install --frozen-lockfile`.
 - `pnpm run check`: the Svelte and TypeScript type check. Needs `pnpm install --frozen-lockfile`.
-- `uv run --frozen --extra catalogs pytest -q tests/<module>.py -k <behaviour>`: one Python module; `--extra catalogs` installs Babel for `tests/catalogs`. `tests/e2e/test_npm_package.py`, `tests/catalogs/test_typescript_type_check.py` and `tests/catalogs/test_python_module_type_check.py` need `pnpm install --frozen-lockfile` first. CI adds `--cov --cov-branch`; the floor is `fail_under` in `pyproject.toml`.
+- `uv run --frozen --extra catalogs pytest -q tests/<module>.py -k <behaviour>`: one Python module; `--extra catalogs` installs Babel for `tests/catalogs`. `tests/e2e/test_npm_package.py`, `tests/test_testing.py`, `tests/catalogs/test_typescript_type_check.py` and `tests/catalogs/test_python_module_type_check.py` need `pnpm install --frozen-lockfile` first. CI adds `--cov --cov-branch`; the floor is `fail_under` in `pyproject.toml`.
 - `uv run --frozen --extra catalogs design-catalogs --check`: the kit's own catalogs in `src/catalogs` against `src/lib/words` and `src/design/words.py`; plain `design-catalogs` regenerates them after a catalog change.
 - `uv run --frozen --extra catalogs pnpm exec pyright`: pyright strict over `src/design` and `scripts`, configured in `pyproject.toml`; it must report 0 errors. Needs `pnpm install --frozen-lockfile`.
 - `uv run --frozen ruff check .` and `uv run --frozen ruff format --check .`: Python lint; both must pass.
@@ -13,6 +13,7 @@
 - `pnpm run build:parts-page`: builds the parts page, one page per part and kit language, from the packed tarball into `tests/e2e/.parts-page`. `pnpm run test:consumer` reads it and fails without it, so run this first.
 - `pnpm run open:parts-page`: builds the parts page from a tarball packed from the checkout, serves it on `127.0.0.1` and prints the link; runs until interrupted.
 - `pnpm run test:consumer <spec>`: the named Playwright consumer specs of `tests/e2e`, a probe stack. Run it only through `probe-run`, as the global contract's section "Machine load and local runs" says; the consumers serve a routed origin and bind no host port, so lanes may drive in parallel.
+- `uv run --frozen --extra catalogs pytest -q tests/e2e/test_wheel.py -k render_pass`: the wheel's render pass driven through Python Playwright. It needs chromium (`pnpm exec playwright install chromium`) and runs locally only under `probe-run`.
 - `pnpm run test:coverage`, the whole consumer suite and `pnpm run coverage:merge` run in CI on the pushed branch, not locally; `docs/ARCHITECTURE.md` says what the merge fails on.
 - `gh workflow run release.yml -R overnightworks/design -f version=X.Y.Z`: the release dispatch, an agent's step once the version pull request has landed with its review and CI green. `main` must carry X.Y.Z in `pyproject.toml` and `package.json`.
 

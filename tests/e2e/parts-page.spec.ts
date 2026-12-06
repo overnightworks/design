@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import type { FrameLocator } from '@playwright/test';
+import type { Frame, FrameLocator, Page } from '@playwright/test';
+import { assertRenderPass, standardSizes } from 'overnightworks-design/testing';
 import { expect, test } from './coverage.ts';
 import { colorSchemes, languages, origin, routeTo } from './build-consumer.ts';
 import { builtOnDemandSentence, checkoutVersion, frameAddress, partsPageDirectory, servePartsPage } from './parts-page.ts';
@@ -8,13 +9,22 @@ import { parts, variantsOf, type Variant } from './variants.ts';
 type Language = (typeof languages)[number];
 type Theme = (typeof colorSchemes)[number];
 
-/** A frame shows the part its state belongs to, in its theme and language, with something rendered; a state that names its own words keeps them. */
+/** The language a state shows: a state that names its own words keeps them. */
+const languageOf = (variant: Variant, language: Language): string => new URLSearchParams(variant.query).get('words') ?? language;
+
+/** A frame shows the part its state belongs to, in its theme and language, with something rendered. */
 async function expectFrameRenders(frame: FrameLocator, variant: Variant, theme: Theme, language: Language): Promise<void> {
 	const html = frame.locator('html');
 	await expect(html).toHaveAttribute('data-part', variant.part.id);
 	await expect(html).toHaveAttribute('data-theme', theme);
-	await expect(html).toHaveAttribute('lang', new URLSearchParams(variant.query).get('words') ?? language);
+	await expect(html).toHaveAttribute('lang', languageOf(variant, language));
 	await expect(frame.locator('body > *').first()).toBeAttached();
+}
+
+async function contentFrameAt(page: Page, address: string): Promise<Frame> {
+	const frame = await page.locator(`iframe[src="${address}"]`).elementHandle().then((handle) => handle.contentFrame());
+	if (!frame) throw new Error(`The frame ${address} has no document.`);
+	return frame;
 }
 
 test.describe('the built parts page', () => {
@@ -65,6 +75,22 @@ test.describe('the built parts page', () => {
 				}
 				await expect(page.locator('section.variant')).toHaveCount(variantsOf(part).length);
 			});
+
+			for (const size of standardSizes) {
+				test(`the ${part.name} page in ${language} passes the render pass in each state and theme at ${size.width}px`, async ({ page }) => {
+					await page.setViewportSize(size);
+					await page.goto(`${origin}/${language}/${part.id}.html`);
+					for (const variant of variantsOf(part)) {
+						for (const theme of colorSchemes) {
+							await test.step(`${variant.label}, ${theme}`, async () => {
+								const address = frameAddress(variant, theme, language);
+								await expectFrameRenders(page.frameLocator(`iframe[src="${address}"]`), variant, theme, language);
+								await assertRenderPass(await contentFrameAt(page, address), { language: languageOf(variant, language) });
+							});
+						}
+					}
+				});
+			}
 		}
 	}
 });

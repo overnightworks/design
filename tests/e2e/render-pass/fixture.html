@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Render pass fixture</title>
+<style>
+body { margin: 0; font: 16px/1.2 sans-serif; }
+.wide { height: 10px; width: 300px; }
+</style>
+</head>
+<body>
+<!-- Each section is one case's page: the query's `show` names the ones to show. -->
+<section hidden data-case="key-in-text">
+	<p id="kit-key">account.logOut</p>
+	<p class="app-key">board.title</p>
+</section>
+
+<section hidden data-case="key-in-attributes">
+	<button id="labelled" class="icon" aria-label="account.logOut" title="signIn.logIn" type="button">x</button>
+	<input class="field" placeholder="board.title">
+	<img id="picture" alt="account.dark" width="4" height="4" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+</section>
+
+<section hidden data-case="key-in-a-selected-option-and-button-values">
+	<select id="language"><option>signIn.logIn</option><option selected title="account.dark">account.logOut</option></select>
+	<input id="submit" type="submit" value="account.light">
+	<input id="button" type="button" value="board.title">
+	<input id="typed" type="text" value="account.dark">
+</section>
+
+<section hidden data-case="key-before-a-period">
+	<p id="sentence">Tap account.logOut. Then wait.</p>
+</section>
+
+<section hidden data-case="key-in-a-longer-token">
+	<p id="longer">account.logOutNow and xaccount.logOut and account.logOut.more and account-logOut</p>
+</section>
+
+<section hidden data-case="language-of-the-root">
+	<div id="german" lang="de"><p>Hallo</p></div>
+	<div id="unmarked"><p>Hello</p></div>
+	<div id="foreign" lang="en"><p class="french" lang="fr">account.logOut [object Object] () => 1</p></div>
+</section>
+
+<section hidden data-case="unrendered-values">
+	<p id="object">Total: [object Object]</p>
+	<p id="arrow">(item) =&gt; item.name</p>
+	<p id="function-source">function (item) { return item.name; }</p>
+</section>
+
+<section hidden data-case="overflow">
+	<div id="outer" style="width: 200px;">
+		<div id="narrow" class="box" style="width: 100px;"><div class="wide"></div></div>
+	</div>
+	<div id="beside" style="width: 50px;"><div class="wide"></div></div>
+</section>
+
+<section hidden data-case="overflow-by-design">
+	<div id="scrolling" style="width: 100px; overflow-x: auto;"><div class="wide"></div></div>
+	<p id="ellipsis" style="width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p>
+	<div id="hairline" style="width: 1px;"><div class="wide"></div></div>
+	<div class="region" style="width: 100px;"><div class="wide"></div></div>
+</section>
+
+<section hidden data-case="page-scroll">
+	<div id="beyond" style="position: absolute; left: 0; top: 0; width: 5000px; height: 1px;"></div>
+</section>
+
+<section hidden data-case="root">
+	<p id="outside">signIn.logIn</p>
+	<div id="scoped" lang="en"><p id="inside">signIn.logOut account.light</p></div>
+	<div class="twin" lang="en"></div>
+	<div class="twin" lang="en"></div>
+</section>
+
+<section hidden data-case="clean">
+	<h1>Hello</h1>
+	<p>Text with no key, <em>emphasis</em> and a fitting width.</p>
+	<p style="display: none;">account.logOut</p>
+	<p style="visibility: hidden;" title="account.logOut">account.logOut</p>
+	<div style="display: none;"><button aria-label="account.logOut" type="button"></button></div>
+</section>
+
+<script>
+	for (const name of new URLSearchParams(location.search).get('show').split(',')) {
+		document.querySelector(`[data-case="${name}"]`).hidden = false;
+	}
+</script>
+</body>
+</html>
