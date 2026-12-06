@@ -1,0 +1,8 @@
+claim_id = "b9560575b580471f9b87c6e455582cfd"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "91988d199089d8c8a31026b13b21c7bf274138bb"
+branch = "claude/issue-440-the-generated-python-module-stops-emitti"
+scope = ["docs/languages.md", "src/design/catalogs/python_module.py", "src/design/words.py", "tests/catalogs"]
+opened_commit = "511bfbaabe1aec4ec1161aa7065411d1bb7010ff"
+whole_reason = "One generated function, its ruled sentence, the kit's own regenerated module and the catalog tests that prove it."
