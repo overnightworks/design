@@ -321,6 +321,11 @@ class Family:
     def texts(self) -> Mapping[PluralCategory, str]:
         return {entry.key.category: entry.text for entry in self.entries if entry.key.category}
 
+    def text_for(self, category: PluralCategory) -> str:
+        """The sentence of a category; a category the family lacks falls back to its `other` sentence."""
+        texts = self.texts
+        return texts.get(category, texts[PluralCategory.OTHER])
+
     @property
     def gaps(self) -> frozenset[str]:
         return frozenset[str]().union(*(gap_names(pieces_of(entry.text)) for entry in self.entries))
@@ -368,12 +373,16 @@ class SourceCatalog:
     def texts(self) -> dict[str, str]:
         return {entry.key.value: entry.text for entry in self.entries}
 
+    @cached_property
+    def families(self) -> dict[Key, Family]:
+        return {word.key: word for word in words_of(self.entries) if isinstance(word, Family)}
+
     def text_of(self, key: Key) -> str | None:
         """The source's text for a key; for a category the source lacks, its `other` text."""
-        exact = self.texts.get(key.value)
-        if exact is not None or key.category is None:
-            return exact
-        return self.texts.get(f"{key.family.value}.{PluralCategory.OTHER}")
+        if key.category is None:
+            return self.texts.get(key.value)
+        family = self.families.get(key.family)
+        return family.text_for(key.category) if family else None
 
     def family_text(self, key: Key) -> str:
         """The text of a family's category; every family has an `other` entry, which stands in for a missing one."""
