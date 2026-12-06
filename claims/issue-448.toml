@@ -1,8 +1,0 @@
-claim_id = "40236b0b6c354dc7a6549f2c41a507e4"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "738f5913b82c95df2d6b5678cd4c450380aad053"
-branch = "claude/issue-448-dead-code-names"
-scope = ["docs/languages.md", "src/design/catalogs/catalog.py", "src/design/catalogs/po_file.py", "tests/catalogs/test_init.py"]
-opened_commit = "35c422a0349283a5716251816658ceaa3c75de50"
-whole_reason = "One public record field, its parser, its documented contract and its tests change together."
