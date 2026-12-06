@@ -121,22 +121,21 @@ for (const consumer of consumerNames) {
 					await route(page.context());
 					await page.goto(`${origin}/?agents=fitting-name&lang=${language}`);
 					const rows = await page.getByRole('listitem').all();
-					expect(rows).toHaveLength(6);
+					expect(rows).toHaveLength(7);
 					const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
 					const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
-					for (const row of rows.slice(0, 4)) {
+					for (const row of rows.slice(0, 6)) {
 						const name = nameOf(row, michelangelo);
 						expect(await fits(name)).toBe(true);
-						const side = row.locator('button, [role="status"]');
+						const side = row.locator('button, [role="status"]').first();
 						const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await side.boundingBox(), await row.boundingBox()];
 						expect(sideBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
 						expect(rowBox!.x + rowBox!.width - (sideBox!.x + sideBox!.width)).toBeLessThanOrEqual(16);
 					}
-					expect(await fits(nameOf(rows[4], michelangelo))).toBe(true);
-					const cut = nameOf(rows[5], leonardo);
+								const cut = nameOf(rows[6], leonardo);
 					expect(await fits(cut)).toBe(false);
 					await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
-					await expect(rows[5].getByRole('button', { name: wordsOf[language]['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+					await expect(rows[6].getByRole('button', { name: wordsOf[language]['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
 				});
 			}
 		}

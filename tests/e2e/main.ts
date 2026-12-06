@@ -112,6 +112,7 @@ const fittingRows: AgentRow[] = [
 	{ key: 'key-no-answer', name: fittingName, state: 'ended', outcome: 'no-answer' },
 	{ key: 'key-busy', name: fittingName, state: 'ended', outcome: 'busy' },
 	{ key: 'key-here', name: fittingName, state: 'here' },
+	{ key: 'key-here-turn', name: fittingName, state: 'here', turnState: 'busy' },
 	agentRows[2]
 ];
 
