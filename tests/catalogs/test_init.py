@@ -78,19 +78,6 @@ def test_parse_catalog_returns_the_header_language_and_every_entry_in_file_order
 
 
 @pytest.mark.parametrize(
-    ("msgstr", "forms"),
-    [
-        pytest.param('msgstr[0] "Seat"\n', ("Seat",), id="one form"),
-        pytest.param('msgstr[0] "a"\nmsgstr[1] "b"\nmsgstr[2] "c"\nmsgstr[3] "d"\n', ("a", "b", "c", "d"), id="four"),
-    ],
-)
-def test_parse_catalog_returns_exactly_the_msgstr_forms_the_file_writes(msgstr, forms):
-    content = f'msgid "Platz"\nmsgid_plural "Plätze"\n{msgstr}'.encode()
-
-    assert parse_catalog(content, "x.po").entries[0].msgstr == forms
-
-
-@pytest.mark.parametrize(
     ("content", "kept"),
     [
         pytest.param(
@@ -124,6 +111,16 @@ def test_parse_catalog_refuses_a_malformed_file_naming_the_file_and_the_line(con
 @pytest.mark.parametrize(
     ("content", "msgstr"),
     [
+        pytest.param(
+            'msgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0] "Seat"\n',
+            ("Seat",),
+            id="plural entry with one msgstr form",
+        ),
+        pytest.param(
+            'msgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0] "a"\nmsgstr[1] "b"\nmsgstr[2] "c"\nmsgstr[3] "d"\n',
+            ("a", "b", "c", "d"),
+            id="plural entry with four msgstr forms",
+        ),
         pytest.param(
             'msgid "a"\nmsgstr[0] ""\nmsgstr[1] "Geheim"\n',
             ("", "Geheim"),
