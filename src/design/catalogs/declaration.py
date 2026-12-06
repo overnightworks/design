@@ -4,7 +4,7 @@ import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeIs
 
 from design.catalogs.catalog import LanguageTag
 
@@ -65,11 +65,16 @@ def _source(table: Mapping[str, object]) -> LanguageTag:
         raise DeclarationError(f"{TABLE} source: {error}") from error
 
 
+def _is_table(value: object) -> TypeIs[dict[str, object]]:
+    """A TOML table: its keys are strings."""
+    return isinstance(value, dict)
+
+
 def declaration_from(pyproject: Mapping[str, object]) -> Declaration:
     """The declaration of a parsed pyproject.toml: its table over the defaults."""
     tool = pyproject.get("tool")
-    table = tool.get("design-catalogs", {}) if isinstance(tool, dict) else {}
-    if not isinstance(table, dict):
+    table: object = tool.get("design-catalogs", {}) if _is_table(tool) else {}
+    if not _is_table(table):
         raise DeclarationError(f"{TABLE} must be a table")
     if unknown := sorted(set(table) - set(KEYS)):
         raise DeclarationError(f"{TABLE} has the unknown key {unknown[0]!r}; its keys are {', '.join(KEYS)}")

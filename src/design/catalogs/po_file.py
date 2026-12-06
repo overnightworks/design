@@ -2,12 +2,11 @@
 
 import re
 from io import BytesIO
-from typing import TYPE_CHECKING, NamedTuple, override
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, override
 
 from babel import Locale, UnknownLocaleError
 from babel.messages.catalog import Catalog, Message
 from babel.messages.pofile import PoFileError, PoFileParser, generate_po
-from babel.plural import _PythonCompiler
 
 from design.catalogs.catalog import (
     CatalogEntry,
@@ -23,6 +22,7 @@ from design.catalogs.catalog import (
 from design.catalogs.declaration import TABLE
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
 
@@ -68,8 +68,14 @@ class _EveryEntry(Catalog):
         return super().num_plurals if self.bounded else len(self.being_read)
 
     @override
-    def __setitem__(self, id, message: Message) -> None:
+    def __setitem__(self, id: str | list[str] | tuple[str, ...], message: Message) -> None:
         self.entries.append(_ReadEntry(message, self.being_read))
+
+
+class _Normalized(Protocol):
+    """Babel's normalized string, which gives the text back."""
+
+    def denormalize(self) -> str: ...
 
 
 class _WrittenFlagsParser(PoFileParser):
@@ -79,6 +85,10 @@ class _WrittenFlagsParser(PoFileParser):
     entries that were not touched. Its singular entry keeps one msgstr form and its plural entry as many as the
     catalog's plural count.
     """
+
+    catalog: _EveryEntry
+    flags: list[str]
+    translations: list[tuple[int, _Normalized]]
 
     def _add_message(self) -> None:
         written = set(self.flags)
@@ -140,8 +150,8 @@ def _holds_header(entries: list[_ReadEntry]) -> bool:
     return bool(entries) and entries[0].message.context is None and not entries[0].message.id
 
 
-def _forms(value: str | tuple[str, ...]) -> tuple[str, ...]:
-    return (value,) if isinstance(value, str) else tuple(value)
+def _forms(value: str | Sequence[str] | None) -> tuple[str, ...]:
+    return (value,) if isinstance(value, str) else tuple(value or ())
 
 
 def _entry(entry: _ReadEntry) -> CatalogEntry:
@@ -200,62 +210,65 @@ def plural_categories(language: LanguageTag, catalog: Path) -> PluralCategories:
     return frozenset({PluralCategory.OTHER, *map(PluralCategory, locale.plural_form.tags)})
 
 
-# Babel's rule compiler is private; the extra pins `babel<3` and a test compares its output with `to_python`.
-class _WholeCountCompiler(_PythonCompiler):
-    """Babel's compiler of a plural rule to Python, for whole counts: the module needs no Babel helper to run it.
+# A node of Babel's parsed plural rule: its operator and the operands, which are nodes, a method name or a range list.
+type _RuleNode = tuple[str, tuple[Any, ...]]
 
-    A whole count is its own integer part and has no fraction, so `IN` and `WITHIN` are one range test, the modulo of
+
+def _compile_rule(node: _RuleNode) -> str:
+    """A node of a plural rule as Python for whole counts: the module needs no Babel helper to run it.
+
+    A whole count is its own integer part and has no fraction, so `in` and `within` are one range test, the modulo of
     a non-negative count is Python's, and what only the zero operands decide is folded into `True` or `False`.
     """
+    match node:
+        case ("and", (left, right)):
+            return _join("and", _compile_rule(left), _compile_rule(right), neutral="True")
+        case ("or", (left, right)):
+            return _join("or", _compile_rule(left), _compile_rule(right), neutral="False")
+        case ("not", (relation,)):
+            return _compile_not(relation)
+        case ("mod", (left, right)):
+            left, right = _compile_rule(left), _compile_rule(right)
+            return str(int(left) % int(right)) if left.isdigit() and right.isdigit() else f"({left} % {right})"
+        case ("relation", (_method, expression, range_list)):
+            subject, bounds = _compile_rule(expression), _bounds(range_list)
+            if subject.isdigit():
+                return str(any(int(low) <= int(subject) <= int(high) for low, high in bounds))
+            tests = (f"{subject} == {low}" if low == high else f"{low} <= {subject} <= {high}" for low, high in bounds)
+            return f"({' or '.join(tests)})"
+        case ("value", (value,)):
+            return str(value)
+        case _:
+            return WHOLE_COUNT_OPERANDS[node[0]]
 
-    def compile(self, arg):
-        operand, _ = arg
-        return WHOLE_COUNT_OPERANDS[operand] if operand in WHOLE_COUNT_OPERANDS else super().compile(arg)
 
-    def compile_mod(self, left, right):
-        left, right = self.compile(left), self.compile(right)
-        return str(int(left) % int(right)) if left.isdigit() and right.isdigit() else f"({left} % {right})"
+def _compile_not(relation: _RuleNode) -> str:
+    """CLDR negates a relation only (`!=`, `not in`); a single value reads as `!=`."""
+    _operator, (_method, expression, range_list) = relation
+    subject, (bound, *further) = _compile_rule(expression), _bounds(range_list)
+    if not further and bound[0] == bound[1] and not subject.isdigit():
+        return f"({subject} != {bound[0]})"
+    compiled = _compile_rule(relation)
+    return {"True": "False", "False": "True"}.get(compiled, f"(not {compiled})")
 
-    def compile_and(self, left, right):
-        return self._join("and", self.compile(left), self.compile(right), neutral="True")
 
-    def compile_or(self, left, right):
-        return self._join("or", self.compile(left), self.compile(right), neutral="False")
+def _bounds(range_list: tuple[Any, list[tuple[_RuleNode, _RuleNode]]]) -> list[tuple[str, str]]:
+    return [(_compile_rule(low), _compile_rule(high)) for low, high in range_list[1]]
 
-    def compile_not(self, relation):
-        """CLDR negates a relation only (`!=`, `not in`); a single value reads as `!=`."""
-        _operator, (_method, expr, range_list) = relation
-        subject, (bound, *further) = self.compile(expr), self._bounds(range_list)
-        if not further and bound[0] == bound[1] and not subject.isdigit():
-            return f"({subject} != {bound[0]})"
-        compiled = self.compile(relation)
-        return {"True": "False", "False": "True"}.get(compiled, f"(not {compiled})")
 
-    def compile_relation(self, method, expr, range_list):
-        subject, bounds = self.compile(expr), self._bounds(range_list)
-        if subject.isdigit():
-            return str(any(int(low) <= int(subject) <= int(high) for low, high in bounds))
-        tests = (f"{subject} == {low}" if low == high else f"{low} <= {subject} <= {high}" for low, high in bounds)
-        return f"({' or '.join(tests)})"
-
-    def _bounds(self, range_list):
-        return [(self.compile(low), self.compile(high)) for low, high in range_list[1]]
-
-    @staticmethod
-    def _join(operator, left, right, *, neutral):
-        """`left` and `right` joined by `and` (neutral `True`) or `or` (neutral `False`); a constant is folded."""
-        if neutral in {left, right}:
-            return right if left == neutral else left
-        absorbing = str(neutral != "True")
-        return absorbing if absorbing in {left, right} else f"({left} {operator} {right})"
+def _join(operator: str, left: str, right: str, *, neutral: str) -> str:
+    """`left` and `right` joined by `and` (neutral `True`) or `or` (neutral `False`); a constant is folded."""
+    if neutral in {left, right}:
+        return right if left == neutral else left
+    absorbing = str(neutral != "True")
+    return absorbing if absorbing in {left, right} else f"({left} {operator} {right})"
 
 
 def plural_rule(language: LanguageTag) -> PluralRule:
     """The CLDR rule of a language for whole counts, as Babel's compiler writes it; none where Babel has no rules."""
     if (locale := _locale(language)) is None:
         return ()
-    compiler = _WholeCountCompiler()
-    return tuple(PluralBranch(PluralCategory(tag), compiler.compile(ast)) for tag, ast in locale.plural_form.abstract)
+    return tuple(PluralBranch(PluralCategory(tag), _compile_rule(ast)) for tag, ast in locale.plural_form.abstract)
 
 
 def list_files(directory: Path) -> tuple[Path, ...]:
@@ -303,7 +316,7 @@ def write_synced(path: Path, entries: tuple[RawEntry, ...]) -> None:
     catalog = Catalog()
     for raw in entries:
         message = held.get(raw.context) or Message(raw.text, context=raw.context)
-        written = held[raw.context].flags if raw.context in held else set()
+        written: set[str] = held[raw.context].flags if raw.context in held else set()
         message.id, message.string = raw.text, raw.translation
         message.flags = (written - {FUZZY}) | ({FUZZY} if raw.fuzzy else set())
         catalog[raw.text] = message

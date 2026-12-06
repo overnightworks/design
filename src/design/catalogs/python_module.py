@@ -140,7 +140,7 @@ def _plural_category(catalogs: Sequence[Catalog], rule_of: Callable[[LanguageTag
 
 def _signature(word: Entry | Family) -> frozenset[str]:
     """The gaps a message of the word takes: a family always takes its count."""
-    return word_gaps(word) | ({COUNT} if isinstance(word, Family) else frozenset())
+    return word_gaps(word) | ({COUNT} if isinstance(word, Family) else frozenset[str]())
 
 
 def _field_type(name: str) -> str:
