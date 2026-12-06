@@ -150,7 +150,8 @@ for the wheel, the tarball and the generator, with 100 % branch coverage of
 `src/design`, ruff, and pyright in strict mode over `src/design` and `scripts`.
 The generated TypeScript is run in Node and type-checked, the generated Python
 is imported and passed through ruff, and the pin by hash is proven by installing
-the built wheel through a URL with a wrong sha256, which fails. The release gate and a check of the built file list guard `release.yml`.
+the built wheel through a URL with a wrong sha256, which fails. The release gate and a check of the built file list guard
+`release.yml`.
 Two Playwright consumers are built for production from the packed tarball and
 paint the page in a browser, and the same consumers gate accessibility: axe
 checks every variant of every part, and a token page of the colour pairs
