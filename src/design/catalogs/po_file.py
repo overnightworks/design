@@ -238,8 +238,8 @@ def _compile_rule(node: _RuleNode) -> str:
             return f"({' or '.join(tests)})"
         case ("value", (value,)):
             return str(value)
-        case (operand, _):
-            return WHOLE_COUNT_OPERANDS[operand]
+        case _:
+            return WHOLE_COUNT_OPERANDS[node[0]]
 
 
 def _compile_not(relation: _RuleNode) -> str:
