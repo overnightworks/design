@@ -4,6 +4,7 @@ It runs the one script `render-pass.js` that `overnightworks-design/testing` run
 A page or frame of Playwright's sync API fits `RenderPassPage`; the async API does not, and a type checker says so.
 """
 
+import inspect
 import json
 from importlib.resources import files
 from typing import TYPE_CHECKING, Final, Protocol, TypedDict
@@ -83,6 +84,10 @@ def assert_render_pass(
         "allowOverflow": _listed(allow_overflow, "allow_overflow"),
     }
     findings = page.evaluate(f"({function})({json.dumps(options)})")
+    if inspect.iscoroutine(findings):
+        findings.close()
+        message = "assert_render_pass runs on a page of Playwright's sync API; an async page cannot be awaited here"
+        raise TypeError(message)
     if findings:
         detail = "\n- ".join(findings)
         message = f"Render pass findings ({language}):\n- {detail}"

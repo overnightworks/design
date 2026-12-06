@@ -37,6 +37,15 @@ def test_a_consumers_pyright_strict_rejects_an_async_page_which_the_check_does_n
     assert finding.startswith("reportArgumentType")
 
 
+def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_api():
+    class AsyncPage:
+        async def evaluate(self, expression, /):
+            return []
+
+    with pytest.raises(TypeError, match="async"):
+        design.testing.assert_render_pass(AsyncPage(), language="de")
+
+
 def test_a_script_that_is_not_one_exported_function_is_refused(monkeypatch, tmp_path):
     (tmp_path / "render-pass.js").write_text("export const renderPass = () => [];", encoding="utf-8")
     monkeypatch.setattr(design.testing, "files", lambda _package: tmp_path)
