@@ -1,7 +1,0 @@
-claim_id = "309fbb76007d426997508bcb33505504"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "0e98dfc8909b822568a3e68acddabeff4d0b87d5"
-branch = "claude/issue-443-text-names-a-non-integer-count"
-scope = ["src/design/catalogs/python_module.py", "src/design/words.py", "tests/catalogs/test_python_module.py"]
-opened_commit = "bab7ddbc177672b884b291a2b83b6a2137a55f00"
