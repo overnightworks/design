@@ -493,6 +493,7 @@ def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a
         pytest.param("chat.greeting", {"name": 3}, TypeError, "name", id="gap as a number"),
         pytest.param("takes.count", {"count": "3"}, TypeError, "count", id="count as text"),
         pytest.param("takes.count", {"count": True}, TypeError, "count", id="count as true"),
+        pytest.param("takes.count", {"count": 3.0}, TypeError, "count", id="count as a fraction-free float"),
         pytest.param("table.seats", {"name": "Eva"}, TypeError, "pass count", id="family without its count"),
     ],
 )
@@ -581,75 +582,14 @@ def test_message_takes_a_gap_named_like_its_key_parameter(module_text, load, tex
     }
 
 
-def test_message_of_builds_and_message_text_renders_the_message_of_a_key_whose_gap_is_a_python_keyword(
-    module_text, load
-):
+def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword(module_text, load):
     module = load(module_text(("de", {"e_f": "{class} und {count}"})))
 
     assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
-    assert module.message_text("de", module.message_of("e.f", {"class": "x", "count": 1})) == "x und 1"
 
 
-@pytest.mark.parametrize("language", ["de", "en", "pl"])
-def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(message_module, written_messages, language):
-    """LANG-27."""
-    tokens, sentences = written_messages
-
-    assert [message_module.message_text(language, token) for token in tokens] == sentences[language]
-
-
-@pytest.mark.parametrize(
-    ("language", "token", "sentence"),
-    [
-        pytest.param("de", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Hallo Eva", id="stored row"),
-        pytest.param(
-            "pl", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Cześć Eva", id="stored row in polish"
-        ),
-        pytest.param("de", '{"key": "home.note", "values": {}}', "Nur wichtig", id="stored marked key"),
-    ],
-)
-def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers_of_a_marked_key(
-    message_module, language, token, sentence
-):
-    """LANG-27."""
-    assert message_module.message_text(language, json.loads(token)) == sentence
-
-
-@pytest.mark.parametrize(
-    ("token", "error", "named"),
-    [
-        pytest.param({"key": "app.gone", "values": {}}, KeyError, "unknown key 'app.gone'", id="key the catalog lacks"),
-        pytest.param({"key": "chat.greeting", "values": {}}, TypeError, "missing the gaps", id="missing gap"),
-        pytest.param(
-            {"key": "chat.greeting", "values": {"name": "Eva", "x": "y"}}, TypeError, "has no gaps", id="unknown gap"
-        ),
-        pytest.param({"key": "chat.greeting", "values": {"name": 3}}, TypeError, "name", id="gap as a number"),
-        pytest.param({"key": "takes.count", "values": {"count": "3"}}, TypeError, "count", id="count as text"),
-        pytest.param({"key": "takes.count", "values": {"count": True}}, TypeError, "count", id="count as true"),
-        pytest.param(
-            {"key": "takes.count", "values": {"count": 3.0}}, TypeError, "count", id="count as a fraction-free float"
-        ),
-        pytest.param(
-            {"key": "table.seats", "values": {"name": "Eva"}}, TypeError, "pass count", id="family without count"
-        ),
-        pytest.param(
-            {"key": "chat.greeting", "values": {1: "a", "name": "Eva"}},
-            TypeError,
-            "the gap name 1 is no string",
-            id="mixed gap names",
-        ),
-        pytest.param({"key": 3, "values": {}}, TypeError, "key and its values", id="key as a number"),
-        pytest.param({"key": "chat.greeting", "values": None}, TypeError, "key and its values", id="values as none"),
-        pytest.param({"key": "chat.greeting"}, TypeError, "key and its values", id="row without values"),
-        pytest.param({"values": {}}, TypeError, "key and its values", id="row without key"),
-        pytest.param([1], TypeError, "key and its values", id="row as a list"),
-        pytest.param(None, TypeError, "key and its values", id="row as none"),
-    ],
-)
-def test_message_text_raises_for_a_row_that_misfits_its_key(message_module, token, error, named):
-    """LANG-27."""
-    with pytest.raises(error, match=named):
-        message_module.message_text("de", token)
+def test_the_module_has_no_function_that_renders_the_sentence_of_a_message(message_module):
+    assert not hasattr(message_module, "message_text")
 
 
 def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(message_module):
@@ -674,5 +614,6 @@ def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
     probe = messages_probe(tokens)
 
     assert run_loader(probe, *every_kind) == {
-        language: [message_module.message_text(language, token) for token in tokens] for language in ("de", "en", "pl")
+        language: [message_module.text(language, token["key"], **token["values"]) for token in tokens]
+        for language in ("de", "en", "pl")
     }

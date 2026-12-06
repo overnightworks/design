@@ -50,8 +50,8 @@ CASE_GAPS = {"g_h": "{app} {name}", "i_j": "{appName}", "e_f": "{class} und {cou
 MARKED = {"home_note": "Nur {#strong}wichtig{/strong}"}
 MESSAGE_IMPORT = "import words\n\n"
 RIGHT_CALLS = (
-    'sentence: str = words.message_text("de", words.message_of("chat.greeting", {"name": "Eva"}))\n'
-    'sentence = words.message_text("de", words.message("chat.greeting", name="Eva"))\n'
+    'message: words.Message = words.message_of("chat.greeting", {"name": "Eva"})\n'
+    'message = words.message("chat.greeting", name="Eva")\n'
 )
 
 
@@ -60,7 +60,7 @@ RIGHT_CALLS = (
     [
         pytest.param(
             PLAIN,
-            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("app.name"))',
+            MESSAGE_IMPORT + 'message: words.Message = words.message("app.name")',
             id="one signature without gaps",
         ),
         pytest.param(
@@ -70,36 +70,34 @@ RIGHT_CALLS = (
         ),
         pytest.param(
             {"table_seats_one": "{count} Platz", "table_seats_other": "{count} Plätze"},
-            MESSAGE_IMPORT + 'sentence: str = words.message_text("de", words.message("table.seats", count=3))',
+            MESSAGE_IMPORT + 'message: words.Message = words.message("table.seats", count=3)',
             id="one signature of plural families",
         ),
         pytest.param(
             FAMILIES,
-            MESSAGE_IMPORT
-            + 'sentence: str = words.message_text("de", words.message("table.seats", count=3, name="Eva"))',
+            MESSAGE_IMPORT + 'message: words.Message = words.message("table.seats", count=3, name="Eva")',
             id="one signature of a count and a gap",
         ),
         pytest.param(
             PLAIN | GAPS | FAMILIES | MARKED | {"takes_count": "{count} Takes", "key_label": "{key}"},
             MESSAGE_IMPORT
             + RIGHT_CALLS
-            + 'sentence = words.message_text("de", words.message("app.name"))\n'
-            + 'sentence = words.message_text("de", words.message("table.seats", count=3, name="Eva"))\n'
-            + 'sentence = words.message_text("de", words.message("takes.count", count=3))\n'
-            + 'sentence = words.message_text("de", words.message("key.label", key="tempo"))\n',
+            + 'message = words.message("app.name")\n'
+            + 'message = words.message("table.seats", count=3, name="Eva")\n'
+            + 'message = words.message("takes.count", count=3)\n'
+            + 'message = words.message("key.label", key="tempo")\n',
             id="many signatures",
         ),
         pytest.param(
             {"e_f": "{class} und {count}", "app_name": "x"},
-            MESSAGE_IMPORT
-            + 'sentence: str = words.message_text("de", words.message_of("e.f", {"class": "x", "count": 1}))',
+            MESSAGE_IMPORT + 'message: words.Message = words.message_of("e.f", {"class": "x", "count": 1})',
             id="a gap named after a keyword",
         ),
         pytest.param(
             CASE_GAPS,
             MESSAGE_IMPORT
-            + 'sentence: str = words.message_text("de", words.message("g.h", app="x", name="y"))\n'
-            + 'sentence = words.message_text("de", words.message("i.j", appName="x"))\n',
+            + 'message: words.Message = words.message("g.h", app="x", name="y")\n'
+            + 'message = words.message("i.j", appName="x")\n',
             id="gap sets that differ in case",
         ),
     ],

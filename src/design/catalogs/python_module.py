@@ -90,18 +90,6 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
     _check_values(key, values)
     _sentence(SOURCE_LANGUAGE, key, values)
     return {'key': key, 'values': dict(values)}
-
-
-def _check_message(message: object, /) -> None:
-    shown: object = message
-    row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
-    _check_shape(row.get('key'), row.get('values'), shown)
-
-
-def message_text(language: Language, message: Message, /) -> str:
-    _check_message(message)
-    _check_values(message['key'], message['values'])
-    return _sentence(language, message['key'], message['values'])
 """
 
 
@@ -204,9 +192,9 @@ class _MessageSection(NamedTuple):
 
 
 def _message_section(message_words: list[Entry | Family], marked_words: list[Entry | Family]) -> _MessageSection:
-    """The members of the module that build, check and render the server's message, the `typing` names they use and
-    the import of `Mapping`: at run time where the message checks (`_check_shape`, `_check_message`) test against
-    it, else under `TYPE_CHECKING` for the annotations alone."""
+    """The members of the module that build and check the server's message, the `typing` names they use and
+    the import of `Mapping`: at run time where the message check (`_check_shape`) tests against it, else under
+    `TYPE_CHECKING` for the annotations alone."""
     if not message_words:
         guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
         return _MessageSection("", "", frozenset({"TYPE_CHECKING"}), "", guarded)

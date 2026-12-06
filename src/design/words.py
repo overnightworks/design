@@ -507,15 +507,3 @@ def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
     _check_values(key, values)
     _sentence(SOURCE_LANGUAGE, key, values)
     return {'key': key, 'values': dict(values)}
-
-
-def _check_message(message: object, /) -> None:
-    shown: object = message
-    row: Mapping[object, object] = cast('Mapping[object, object]', message) if isinstance(message, Mapping) else {}
-    _check_shape(row.get('key'), row.get('values'), shown)
-
-
-def message_text(language: Language, message: Message, /) -> str:
-    _check_message(message)
-    _check_values(message['key'], message['values'])
-    return _sentence(language, message['key'], message['values'])
