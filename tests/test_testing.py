@@ -42,8 +42,10 @@ def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_
         async def evaluate(self, expression, /):
             return []
 
+    page = AsyncPage()
+
     with pytest.raises(TypeError, match="async"):
-        design.testing.assert_render_pass(AsyncPage(), language="de")
+        design.testing.assert_render_pass(page, language="de")
 
 
 def test_a_script_that_is_not_one_exported_function_is_refused(monkeypatch, tmp_path):
