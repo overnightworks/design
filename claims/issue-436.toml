@@ -1,8 +1,0 @@
-claim_id = "9a9bc93c11fa4b1e952fab2767ed32e8"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "d755e082023a50fe531605e5ddd0fb91780828fd"
-branch = "claude/issue-436-wrapped-row-spacing"
-scope = ["docs/stylesheet.md", "src/lib/AgentControl.svelte", "tests/e2e"]
-opened_commit = "675cb39f801f3923155fb62353e703b5d4af7346"
-whole_reason = "One row layout, its stylesheet sentence and its consumer proof; tests/e2e holds the spec and its variant pages."
