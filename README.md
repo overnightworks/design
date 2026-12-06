@@ -105,6 +105,16 @@ rules `--check` holds are in [Languages](docs/languages.md#using-the-generator).
 `parse_catalog`, for a tool that reads catalogs exactly as the command does;
 [Languages](docs/languages.md#reading-catalogs-from-python) gives their contracts.
 
+## Render pass
+
+`overnightworks-design/testing` (`assertRenderPass`, `standardSizes`) and `design.testing`
+(`assert_render_pass`, `STANDARD_SIZES`) are the one test helper the kit ships: the render
+pass of [Languages](docs/languages.md#tests-and-checks), run in the page by one script that
+both packages carry, over a Playwright `Page` or `Frame` (the sync API in Python). Both raise
+the same text, one error that lists every finding with its place. It is versioned with the
+kit, and every new kind of finding is a breaking release whose notes give the upgrade steps.
+The script's branches are counted in the browser, as `docs/ARCHITECTURE.md` says.
+
 ## Documentation
 
 - [Vision](docs/VISION.md): what design is for and what it is not.

@@ -1,0 +1,72 @@
+/**
+ * The render pass of docs/languages.md, run in the page by `overnightworks-design/testing` and `design.testing`.
+ * It returns one finished line per finding, each with its place; the wrappers join the lines into one error.
+ * The function carries everything it needs, because the wrappers send its source text to the page.
+ *
+ * @param {{
+ *   language: string,
+ *   keys: readonly string[],
+ *   root: string | null,
+ *   allowOverflow: readonly string[]
+ * }} options `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow.
+ * @returns {Promise<string[]>}
+ */
+export default async function renderPass(options) {
+	const { language, keys, root, allowOverflow } = options;
+	await document.fonts.ready;
+	const regions = [...document.querySelectorAll(root ?? ':root')];
+	if (regions.length !== 1) {
+		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
+	}
+	const [region] = regions;
+	const keySet = new Set(keys);
+	const findings = [];
+	const place = (/** @type {Element} */ element) =>
+		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => `.${name}`).join('')}`;
+	// A key ends its token at any character a sentence puts around a word, and at a sentence period.
+	const keysIn = (/** @type {string} */ text) => [
+		...new Set(
+			[...text.matchAll(/[\p{L}\p{N}_.-]+/gu)].map(([token]) => token.replace(/\.+$/, '')).filter((token) => keySet.has(token))
+		)
+	];
+	const textProblems = [
+		{ name: '[object Object]', pattern: /\[object Object\]/ },
+		{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
+	];
+	const textAttributes = ['aria-label', 'title', 'placeholder', 'alt'];
+
+	const actualLanguage = region.getAttribute('lang');
+	if (actualLanguage !== language) {
+		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
+	}
+	const elements = [region, ...region.querySelectorAll('*')].filter((element) =>
+		element.checkVisibility({ visibilityProperty: true })
+	);
+	for (const element of elements) {
+		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
+			findings.push(...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`));
+			findings.push(...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`));
+		}
+		for (const { name, value } of [...element.attributes].filter(({ name }) => textAttributes.includes(name))) {
+			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
+		}
+	}
+
+	const overflowing = elements
+		.filter((element) => element !== document.documentElement)
+		.filter((element) => element.clientWidth > 1)
+		.filter((element) => element.scrollWidth > element.clientWidth)
+		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
+		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
+		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
+	// An element holds the overflow of its descendants, so only the innermost one names the cause.
+	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
+		findings.push(`scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
+	}
+
+	const page = document.documentElement;
+	if (page.scrollWidth > page.clientWidth) {
+		findings.push(`the page scrolls sideways, scroll width ${page.scrollWidth} above client width ${page.clientWidth}`);
+	}
+	return findings;
+}

@@ -40,9 +40,10 @@ body {
 	}
 }
 
-/* Chips side by side with no gap, so a hit area that overlaps its neighbour shows. */
+/* Chips side by side with no gap, so a hit area that overlaps its neighbour shows; they wrap before a chip squeezes below its content. */
 .hearing-stage-row {
 	flex-direction: row;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0;
 	max-width: none;

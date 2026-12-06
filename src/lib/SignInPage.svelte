@@ -121,8 +121,9 @@
 			linear-gradient(90deg, #000 1px, transparent 1px);
 		mask-size: 40px 40px;
 	}
+	/* A glow is fixed to the viewport: a disc past the page's edge would widen its scroll width, and a layer that painted the whole page would tint the contrast check's background. */
 	.glow {
-		position: absolute;
+		position: fixed;
 		border-radius: 50%;
 		filter: blur(70px);
 		opacity: 0.15;

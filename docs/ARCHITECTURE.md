@@ -41,14 +41,20 @@ flowchart TB
     comp[lib: the Svelte components and types]
     gen[design/catalogs: the catalog generator]
     cat[catalogs: the kit's words, de source and en]
+    pass[design/render-pass.js: the render-pass script]
+    wrap[lib/testing.ts and design/testing.py: its two wrappers]
   end
   cat -- design-catalogs --> words[generated words: lib/words and design/words.py]
   css --> wheel[wheel: import design]
   gen --> wheel
   words --> wheel
+  pass --> wheel
+  wrap --> wheel
   css --> tgz[tarball: design.css and fonts]
   comp --> tgz
   words --> tgz
+  pass --> tgz
+  wrap --> tgz
   tokens[tokens.txt] -. listed from .-> css
 ```
 
@@ -77,11 +83,22 @@ flowchart TB
   the export carries no component, so plain Node loads it, which the root with its
   `.svelte` files does not. The kit reads no language itself. The Python module is
   for an app's tests, not its server, and needs no Babel.
+- **Render pass** ([`languages.md`](languages.md#tests-and-checks)): the one test
+  helper the kit ships, `overnightworks-design/testing` (`assertRenderPass`,
+  `standardSizes`) in the tarball and `design.testing` (`assert_render_pass`,
+  `STANDARD_SIZES`) in the wheel. Both wrappers send the one script
+  `src/design/render-pass.js` to a Playwright page or frame, which needs only
+  its `evaluate`, and raise the same text; neither package depends on
+  Playwright. The script holds no key: each wrapper adds the kit's catalog keys
+  from its package's own words. The helper is versioned with the kit, and every
+  new kind of finding is a breaking release whose notes give the upgrade steps.
+  The proof strategy in section 5 says how its coverage is measured.
 - **Wheel**: the stylesheet and fonts for consumers without a JavaScript bundler,
-  the generator and the kit's Python words, typed for type checkers (PEP 561,
-  `design/py.typed`). It holds no `.svelte`.
-- **Tarball**: the stylesheet, fonts, components and the kit's words, each
-  language its own chunk; `svelte` is its only dependency, as a peer.
+  the generator, the kit's Python words and the render pass, typed for type
+  checkers (PEP 561, `design/py.typed`). It holds no `.svelte`.
+- **Tarball**: the stylesheet, fonts, components, the kit's words, each
+  language its own chunk, and the render pass; `svelte` is its only dependency,
+  as a peer.
 - **Token list**: the sorted custom-property names, from `scripts/list_tokens`.
 
 ## 3. Runtime View
@@ -178,7 +195,15 @@ has no client entry in any report, because the compiler's source map has no
 segment for it. Only the consumer's copy of the kit carries counters; the
 tarball and the wheel are built without them. A `.ts` module of `src/lib` is
 measured by Vitest alone, because the tarball ships it transpiled without a
-source map; none has a branch today. The generated loader has branches, in the
+source map; `testing.ts` is the one that has branches. The render-pass script
+`src/design/render-pass.js`, which both `testing` wrappers send to the page, is
+a `.js` file counted in the browser layer: `tests/e2e/render-pass.spec.ts`
+loads the Istanbul-instrumented file into its fixture page and asserts the
+findings the wrapper runs assert, and `coverage:merge` counts `.js` beside
+`.svelte` and `.ts`. The wrapper runs and the parts-page run carry no counters.
+`tests/test_testing.py` holds only the Python branches no drive reaches. The
+script is named by `package.json` `imports` under a conditional entry, because
+`svelte-package` rewrites a plain one into a path of the source tree. The generated loader has branches, in the
 renderer of the server's message, and `tests/catalogs` proves them, not Vitest.
 The shared quality gate adds the secret scan, the workflow-security scan and
 SonarCloud for CSS, HTML, Python and TypeScript.
