@@ -60,6 +60,8 @@ const translated = {
     "turnState.budgetSpent": "Out of budget",
     "turnState.unavailable": "Not working right now",
     "aiMark.label": "AI",
+    "seatRefusal.notKnownYes": ["An agent is here. You can join once you have said yes to agents ", { marker: "switch", text: "in your account" }, "."] as readonly (string | { readonly marker: "switch"; readonly text: string })[],
+    "seatRefusal.agentsUnavailable": "Agents are unavailable right now, so you cannot join here. Try again in a moment.",
 } satisfies Words;
 // A translation that leaves out a gap of its source fails here.
 ({}) as Words satisfies typeof translated;

@@ -60,6 +60,8 @@ export type Words = {
     readonly "turnState.budgetSpent": string;
     readonly "turnState.unavailable": string;
     readonly "aiMark.label": string;
+    readonly "seatRefusal.notKnownYes": readonly (string | { readonly marker: "switch"; readonly text: string })[];
+    readonly "seatRefusal.agentsUnavailable": string;
 };
 // prettier-ignore
 export const words: Words = {
@@ -120,5 +122,7 @@ export const words: Words = {
     "turnState.budgetSpent": "Budget aufgebraucht",
     "turnState.unavailable": "Gerade gestört",
     "aiMark.label": "AI",
+    "seatRefusal.notKnownYes": ["Hier ist ein Agent dabei. Du kannst dazukommen, sobald du ", { marker: "switch", text: "in deinem Konto" }, " Ja zu Agenten gesagt hast."] as readonly (string | { readonly marker: "switch"; readonly text: string })[],
+    "seatRefusal.agentsUnavailable": "Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal.",
 };
 export type Key = keyof Words;

@@ -569,6 +569,13 @@ export const load = async ({ params }) => {
 The root layout awaits both loaders in its `load`, as the example does, and never at the
 top level of a module.
 
+Two kit words state why a host refuses a person a seat where an agent sits, under the key family
+`seatRefusal`, so every app with places shows one wording. `seatRefusal.agentsUnavailable` is a
+plain sentence for a seat under no valid list. `seatRefusal.notKnownYes` is the kit's first
+marked word: its part `switch` is the link to the person's sharing switch, and the host
+supplies the target and renders the parts with `Marked`. The Python `message()` refuses the
+marked key (LANG-26), so a Python host sends its own reason code and the page picks the word.
+
 ## Deviations
 
 A deviation is asked for at design, as marketplace's `docs/standards.md` ("How a standard
