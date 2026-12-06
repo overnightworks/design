@@ -73,7 +73,7 @@ def assert_render_pass(
 
     `keys` are the app's own catalog keys; the kit's are always checked. `root` selects the one region to check, and a
     selector that matches no element or several raises a usage error. A bare string for `keys` or `allow_overflow`
-    raises a `TypeError`. Raises one `AssertionError` that lists every
+    raises a `TypeError`, and so does a page of Playwright's async API. Raises one `AssertionError` that lists every
     finding with its place.
     """
     function = _render_pass_function(files("design").joinpath("render-pass.js").read_text(encoding="utf-8"))

@@ -51,7 +51,7 @@ export default async function renderPass(options) {
 			);
 		}
 		const isTextAttribute = (/** @type {Attr} */ { name }) => textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
-		for (const { name, value } of [...element.attributes].filter(isTextAttribute)) {
+		for (const { name, value } of isRendered(element) ? [...element.attributes].filter(isTextAttribute) : []) {
 			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
 		}
 	}
