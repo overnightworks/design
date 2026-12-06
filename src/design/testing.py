@@ -52,6 +52,14 @@ def _render_pass_function(script: str) -> str:
     return function
 
 
+def _listed(values: Iterable[str], argument: str) -> list[str]:
+    """The strings of a list, tuple or other iterable; a bare string would split into characters."""
+    if isinstance(values, str):
+        message = f"{argument} is a collection of strings, not the one string {values!r}"
+        raise TypeError(message)
+    return [*values]
+
+
 def assert_render_pass(
     page: RenderPassPage,
     *,
@@ -63,15 +71,16 @@ def assert_render_pass(
     """Runs the render pass on a page the test has awaited its own ready sign on.
 
     `keys` are the app's own catalog keys; the kit's are always checked. `root` selects the one region to check, and a
-    selector that matches no element or several raises a usage error. Raises one `AssertionError` that lists every
+    selector that matches no element or several raises a usage error. A bare string for `keys` or `allow_overflow`
+    raises a `TypeError`. Raises one `AssertionError` that lists every
     finding with its place.
     """
     function = _render_pass_function(files("design").joinpath("render-pass.js").read_text(encoding="utf-8"))
     options = {
         "language": language,
-        "keys": [*WORDS[SOURCE_LANGUAGE], *keys],
+        "keys": [*WORDS[SOURCE_LANGUAGE], *_listed(keys, "keys")],
         "root": root,
-        "allowOverflow": [*allow_overflow],
+        "allowOverflow": _listed(allow_overflow, "allow_overflow"),
     }
     findings = page.evaluate(f"({function})({json.dumps(options)})")
     if findings:

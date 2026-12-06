@@ -45,6 +45,12 @@ def test_a_script_that_is_not_one_exported_function_is_refused(monkeypatch, tmp_
         design.testing.assert_render_pass(None, language="de")
 
 
+@pytest.mark.parametrize("argument", ["keys", "allow_overflow"])
+def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_into_characters(argument):
+    with pytest.raises(TypeError, match=argument):
+        design.testing.assert_render_pass(None, language="de", **{argument: "board.title"})
+
+
 def test_the_public_surface_is_the_render_pass_helper_and_its_sizes():
     """LANG-8."""
     assert sorted(design.testing.__all__) == ["RenderPassPage", "STANDARD_SIZES", "Size", "assert_render_pass"]
