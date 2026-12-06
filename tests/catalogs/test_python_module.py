@@ -311,6 +311,18 @@ def test_text_of_a_family_raises_naming_the_key_and_what_is_wrong_with_the_argum
         module.text("de", "table.seats", **arguments)
 
 
+@pytest.mark.parametrize("count", ["3", True, 3.0], ids=["text", "true", "fraction-free float"])
+def test_text_of_a_family_refuses_a_count_that_is_no_integer_as_message_of_does(module_text, load, count):
+    module = load(module_text(("de", SEATS)))
+    with pytest.raises(TypeError) as refusal:
+        module.message_of("table.seats", {"count": count})
+
+    with pytest.raises(TypeError) as text_refusal:
+        module.text("de", "table.seats", count=count)
+
+    assert str(text_refusal.value) == str(refusal.value)
+
+
 @pytest.mark.parametrize(
     ("language", "counts", "expected"),
     [
