@@ -1,0 +1,8 @@
+claim_id = "d4c5f73c71f7474993a9503e0ecdbb1a"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "f35fc1a9edc3891c32d29b9294ab616d1e67d0cd"
+branch = "claude/issue-425-ear-mark-compact-and-not-hearing"
+scope = ["docs/stylesheet.md", "src/catalogs", "src/design/words.py", "src/lib/EarMark.ssr.test.ts", "src/lib/EarMark.svelte", "src/lib/EarMark.test.ts", "src/lib/HearingSwitch.ssr.test.ts", "src/lib/HearingSwitch.svelte", "src/lib/HearingSwitch.test.ts", "src/lib/types.ts", "src/lib/words", "tests/e2e"]
+opened_commit = "feb49a3ae0f02155a24fb89caebd46acaf8ee8ec"
+whole_reason = "Two new looks of the two hearing parts share their words, types and proof; one release."
