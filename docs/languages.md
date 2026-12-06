@@ -336,9 +336,9 @@ One question governs this section: what does a further language add that a test 
   own ready sign, the check awaits `document.fonts.ready` and reads the page once, and one
   error lists every finding with its place: the tag, id and classes, and the attribute's name
   for an attribute. It finds:
-  - a catalog key, the kit's and the app's own, as a whole token in text or in `aria-label`,
-    `title`, `placeholder` or `alt`; a key followed by a sentence period is a finding, a key
-    inside a longer token is not;
+  - a catalog key, the kit's and the app's own, as a whole token in text, in `aria-label`,
+    `title`, `placeholder` or `alt`, or in the `value` of a submit, button or reset input; a
+    key followed by a sentence period is a finding, a key inside a longer token is not;
   - an `<html lang>` that is missing or differs from the language;
   - an element whose scroll width exceeds its client width, unless it scrolls by design:
     scroll regions, ellipsis text and elements no wider than 1 px skip by themselves, and the
@@ -346,8 +346,9 @@ One question governs this section: what does a further language add that a test 
     its client width;
   - `[object Object]` or a function's source in text.
 
-  Elements without a box and elements with `visibility: hidden` are skipped, and attributes
-  are read on visible elements only; a descendant with its own `lang` is still searched. An
+  Elements without a box and elements with `visibility: hidden` are skipped, except the
+  selected option of a visible select, which is its label; attributes are read on visible
+  elements only; a descendant with its own `lang` is still searched. An
   optional root selector limits the check to one region, whose own `lang` must equal the
   language; a selector that matches no element or several is a usage error, and the page-wide
   scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.

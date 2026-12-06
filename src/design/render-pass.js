@@ -32,30 +32,31 @@ export default async function renderPass(options) {
 		{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
 	];
 	const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
-
+	const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
+	// Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
+	const isRendered = (/** @type {Element | null | undefined} */ element) => element?.checkVisibility({ visibilityProperty: true });
+	const showsText = (/** @type {Element} */ element) =>
+		isRendered(element) || (element instanceof HTMLOptionElement && element.selected && isRendered(element.closest('select')));
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {
 		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
-	const elements = [region, ...region.querySelectorAll('*')].filter((element) =>
-		element.checkVisibility({ visibilityProperty: true })
-	);
-	for (const element of elements) {
+	const allElements = [region, ...region.querySelectorAll('*')];
+	const elements = allElements.filter(isRendered);
+	for (const element of allElements.filter(showsText)) {
 		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
 			findings.push(
 				...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`),
 				...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`)
 			);
 		}
-		for (const { name, value } of [...element.attributes].filter(({ name }) => textAttributes.has(name))) {
+		const isTextAttribute = (/** @type {Attr} */ { name }) => textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
+		for (const { name, value } of [...element.attributes].filter(isTextAttribute)) {
 			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
 		}
 	}
-
 	const overflowing = elements
-		.filter((element) => element !== document.documentElement)
-		.filter((element) => element.clientWidth > 1)
-		.filter((element) => element.scrollWidth > element.clientWidth)
+		.filter((element) => element !== document.documentElement && element.clientWidth > 1 && element.scrollWidth > element.clientWidth)
 		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
 		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
 		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
@@ -63,7 +64,6 @@ export default async function renderPass(options) {
 	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
 		findings.push(`scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
 	}
-
 	const page = document.documentElement;
 	if (page.scrollWidth > page.clientWidth) {
 		findings.push(`the page scrolls sideways, scroll width ${page.scrollWidth} above client width ${page.clientWidth}`);

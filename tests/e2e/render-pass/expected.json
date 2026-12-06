@@ -12,6 +12,12 @@
 		"error": "Render pass findings (en):\n- catalog key account.logOut in aria-label: button#labelled.icon\n- catalog key signIn.logIn in title: button#labelled.icon\n- catalog key board.title in placeholder: input.field\n- catalog key account.dark in alt: img#picture"
 	},
 	{
+		"name": "a key as the selected option of a closed select and as a button's value, but not an unselected option or a text field's value",
+		"show": ["key-in-a-selected-option-and-button-values"],
+		"options": { "language": "en", "keys": ["board.title"] },
+		"error": "Render pass findings (en):\n- catalog key account.logOut: option\n- catalog key account.light in value: input#submit\n- catalog key board.title in value: input#button"
+	},
+	{
 		"name": "a key before a sentence period",
 		"show": ["key-before-a-period"],
 		"options": { "language": "en" },
