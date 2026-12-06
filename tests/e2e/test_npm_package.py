@@ -457,6 +457,15 @@ def test_the_standard_sizes_of_the_two_packages_are_equal(consumer):
     assert json.loads(output) == [dict(size) for size in STANDARD_SIZES]
 
 
+def test_the_testing_export_ships_the_render_pass_and_its_sizes_as_the_one_test_helper(consumer):
+    """LANG-8."""
+    output = consumer.run_node(
+        f"import * as testing from '{consumer.name}/testing';"
+        "process.stdout.write(JSON.stringify(Object.keys(testing).sort()));"
+    )
+    assert json.loads(output) == ["assertRenderPass", "standardSizes"]
+
+
 PLAYWRIGHT_CONSUMER = """
 import type { Frame, Page } from '@playwright/test';
 import { assertRenderPass, standardSizes, type RenderPassOptions } from '{name}/testing';

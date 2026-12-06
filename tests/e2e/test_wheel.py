@@ -79,6 +79,14 @@ def test_wheel_holds_only_data_and_no_tests(installed_package):
     assert not [name for name in names if name.endswith((".po", ".pot"))]
 
 
+def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the_catalogs(installed_package):
+    """LANG-8."""
+    wheel, _ = installed_package
+    names = zipfile.ZipFile(wheel).namelist()
+    top_level_modules = {name.removeprefix("design/") for name in names if re.fullmatch(r"design/[^/]+\.py", name)}
+    assert top_level_modules == {"__init__.py", "testing.py", "words.py"}
+
+
 def test_wheel_holds_no_svelte_component_and_no_component_build(installed_package):
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
