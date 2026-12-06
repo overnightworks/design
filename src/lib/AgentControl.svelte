@@ -148,9 +148,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		box-sizing: border-box;
+		gap: 0 10px;
 		min-height: 40px;
-		padding: 0 8px 0 14px;
+		padding: 4px 8px 4px 14px;
 	}
 	.identity {
 		display: flex;
