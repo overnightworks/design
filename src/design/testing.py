@@ -5,7 +5,6 @@ A page or frame of Playwright's sync API fits `RenderPassPage`; the async API do
 """
 
 import json
-import re
 from importlib.resources import files
 from typing import TYPE_CHECKING, Final, Protocol, TypedDict
 
@@ -37,16 +36,20 @@ class RenderPassPage(Protocol):
 
 
 # The script is one exported function, so the page can run it as an expression without a module loader.
-_SCRIPT = re.compile(r"(?:\s*/\*.*?\*/)?\s*export default (async function renderPass\(options\) \{.*\})\s*", re.DOTALL)
+_EXPORT: Final = "export default "
+_SIGNATURE: Final = "async function renderPass(options) {"
 
 
 def _render_pass_function(script: str) -> str:
     """The function the script exports, as an expression."""
-    exported = _SCRIPT.fullmatch(script)
-    if exported is None:
+    body = script.strip()
+    if body.startswith("/*"):
+        body = body.partition("*/")[2].strip()
+    function = body.removeprefix(_EXPORT)
+    if function == body or not function.startswith(_SIGNATURE) or not function.endswith("}"):
         message = "render-pass.js must be one `export default async function renderPass(options)` after its comment"
         raise ValueError(message)
-    return exported[1]
+    return function
 
 
 def assert_render_pass(

@@ -22,18 +22,16 @@ export default async function renderPass(options) {
 	const keySet = new Set(keys);
 	const findings = [];
 	const place = (/** @type {Element} */ element) =>
-		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => `.${name}`).join('')}`;
+		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
 	// A key ends its token at any character a sentence puts around a word, and at a sentence period.
 	const keysIn = (/** @type {string} */ text) => [
-		...new Set(
-			[...text.matchAll(/[\p{L}\p{N}_.-]+/gu)].map(([token]) => token.replace(/\.+$/, '')).filter((token) => keySet.has(token))
-		)
+		...new Set([...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token).filter((token) => keySet.has(token)))
 	];
 	const textProblems = [
 		{ name: '[object Object]', pattern: /\[object Object\]/ },
 		{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
 	];
-	const textAttributes = ['aria-label', 'title', 'placeholder', 'alt'];
+	const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {
@@ -44,10 +42,12 @@ export default async function renderPass(options) {
 	);
 	for (const element of elements) {
 		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
-			findings.push(...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`));
-			findings.push(...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`));
+			findings.push(
+				...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`),
+				...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`)
+			);
 		}
-		for (const { name, value } of [...element.attributes].filter(({ name }) => textAttributes.includes(name))) {
+		for (const { name, value } of [...element.attributes].filter(({ name }) => textAttributes.has(name))) {
 			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
 		}
 	}
