@@ -14,6 +14,8 @@ from design.words import SOURCE_LANGUAGE, WORDS
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+__all__ = ["STANDARD_SIZES", "RenderPassPage", "Size", "assert_render_pass"]
+
 
 class Size(TypedDict):
     """A browser window size in CSS pixels, as Playwright's `set_viewport_size` takes it."""

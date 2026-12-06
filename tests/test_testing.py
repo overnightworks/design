@@ -1,5 +1,6 @@
 import pytest
 
+import design.testing
 from design.testing import _render_pass_function
 
 SYNC_PAGE_AND_FRAME = """
@@ -40,3 +41,8 @@ def test_a_consumers_pyright_strict_rejects_an_async_page_which_the_check_does_n
 def test_a_script_that_is_not_one_exported_function_is_refused():
     with pytest.raises(ValueError, match="renderPass"):
         _render_pass_function("export const renderPass = () => [];")
+
+
+def test_the_public_surface_is_the_render_pass_helper_and_its_sizes():
+    """LANG-8."""
+    assert sorted(design.testing.__all__) == ["RenderPassPage", "STANDARD_SIZES", "Size", "assert_render_pass"]
