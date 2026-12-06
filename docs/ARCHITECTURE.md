@@ -178,7 +178,15 @@ has no client entry in any report, because the compiler's source map has no
 segment for it. Only the consumer's copy of the kit carries counters; the
 tarball and the wheel are built without them. A `.ts` module of `src/lib` is
 measured by Vitest alone, because the tarball ships it transpiled without a
-source map; none has a branch today. The generated loader has branches, in the
+source map; `testing.ts` is the one that has branches. The render-pass script
+`src/design/render-pass.js`, which both `testing` wrappers send to the page, is
+a `.js` file counted in the browser layer: `tests/e2e/render-pass.spec.ts`
+loads the Istanbul-instrumented file into its fixture page and asserts the
+findings the wrapper runs assert, and `coverage:merge` counts `.js` beside
+`.svelte` and `.ts`. The wrapper runs and the parts-page run carry no counters.
+`tests/test_testing.py` holds only the Python branches no drive reaches. The
+script is named by `package.json` `imports` under a conditional entry, because
+`svelte-package` rewrites a plain one into a path of the source tree. The generated loader has branches, in the
 renderer of the server's message, and `tests/catalogs` proves them, not Vitest.
 The shared quality gate adds the secret scan, the workflow-security scan and
 SonarCloud for CSS, HTML, Python and TypeScript.
