@@ -76,10 +76,12 @@
 				{@const outcome = row.state === 'ended' ? row.outcome : undefined}
 				{@const outcomeLapsed = lapsed.has(row.key)}
 				<li class="agent" use:outcomeTimer={{ key: row.key, outcome }}>
-					<AiMark />
-					<span class="who">
-						<span class="name">{row.name}</span
-						>{#if row.state === 'here'}<TurnState outcome={row.turnState} {words} />{/if}
+					<span class="identity">
+						<AiMark />
+						<span class="who">
+							<span class="name">{row.name}</span
+							>{#if row.state === 'here'}<TurnState outcome={row.turnState} {words} />{/if}
+						</span>
 					</span>
 					{#if row.state === 'available' || (row.state === 'ended' && outcomeLapsed)}
 						<button
@@ -150,21 +152,27 @@
 		min-height: 40px;
 		padding: 0 8px 0 14px;
 	}
-	.agent > :global(.ai-mark) {
+	.identity {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		max-width: 100%;
+	}
+	.identity > :global(.ai-mark) {
 		color: var(--text-muted);
 	}
 	.who {
 		display: flex;
-		flex: 1 1 0;
+		flex: 0 1 auto;
 		flex-wrap: wrap;
 		align-items: center;
 		column-gap: 8px;
-		min-width: min-content;
+		min-width: 0;
 	}
 	.name {
-		flex: 1 1 auto;
-		contain: inline-size;
-		min-width: 5em;
+		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
