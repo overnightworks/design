@@ -1,0 +1,8 @@
+claim_id = "b85c863cd3eb46b5bd822f614f077de1"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "d6f343fcb9f0ffff22774b7ad86c20aea8b5db61"
+branch = "claude/issue-426-seat-refusal-words"
+scope = ["docs/languages.md", "src/catalogs", "src/design/words.py", "src/lib/words", "tests/catalogs"]
+opened_commit = "de5e97fe6977dc603b203e5fbda1362d6a20f585"
+whole_reason = "Two catalog words, the kit's first marked one, with their generated modules, proof and documentation; one change."
