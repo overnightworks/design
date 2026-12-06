@@ -16,6 +16,7 @@ const outcomeMilliseconds = Number(
 const mozart = 'Mozart';
 const leonardo = 'Leonardo da Vinci, the long-named painter and inventor';
 const michelangelo = 'Michelangelo Buonarroti, the sculptor';
+const davinci = 'Leonardo da Vinci';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the agent control', consumer), () => {
@@ -112,30 +113,47 @@ for (const consumer of consumerNames) {
 
 		for (const colorScheme of colorSchemes) {
 			for (const language of languages) {
-				test(`wraps the right side under a name that fits its own line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
+				test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
 					page
 				}) => {
-					await page.clock.install();
+					await page.clock.install({ time: 0 });
+					await page.clock.pauseAt(1000);
 					await page.emulateMedia({ colorScheme });
 					await page.setViewportSize({ width: 390, height: 800 });
 					await route(page.context());
 					await page.goto(`${origin}/?agents=fitting-name&lang=${language}`);
 					const rows = await page.getByRole('listitem').all();
-					expect(rows).toHaveLength(7);
+					expect(rows).toHaveLength(8);
 					const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
 					const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
-					for (const row of rows.slice(0, 6)) {
-						const name = nameOf(row, michelangelo);
+					const kit = wordsOf[language];
+					const wrapped = rows.slice(0, 7);
+					const names = [...wrapped.map((_, index) => (index === 6 ? davinci : michelangelo)), leonardo];
+					const sideOf = (row: Locator) => row.locator('button, [role="status"]').first();
+					for (const [index, row] of wrapped.entries()) {
+						const name = nameOf(row, names[index]);
 						expect(await fits(name)).toBe(true);
-						const side = row.locator('button, [role="status"]').first();
-						const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await side.boundingBox(), await row.boundingBox()];
+						const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await sideOf(row).boundingBox(), await row.boundingBox()];
 						expect(sideBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
 						expect(rowBox!.x + rowBox!.width - (sideBox!.x + sideBox!.width)).toBeLessThanOrEqual(16);
+						const nextName = (await nameOf(rows[index + 1], names[index + 1]).boundingBox())!;
+						const gapToOwnName = sideBox!.y - (nameBox!.y + nameBox!.height);
+						const gapToNextName = nextName.y - (sideBox!.y + sideBox!.height);
+						expect(gapToNextName).toBeGreaterThanOrEqual(gapToOwnName + (nameBox!.y - rowBox!.y));
 					}
-								const cut = nameOf(rows[6], leonardo);
+					const ownerAway = wrapped[4].getByRole('status');
+					await expect(ownerAway).toHaveText(kit['agent.ownerAbsent']);
+					const here = wrapped[5].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: michelangelo }) });
+					await expect(here).toBeVisible();
+					const hereTurn = wrapped[6];
+					const turnState = hereTurn.getByText(kit['turnState.busy'], { exact: true });
+					const [turnBox, hereNameBox] = [await turnState.boundingBox(), await nameOf(hereTurn, davinci).boundingBox()];
+					expect(turnBox!.y).toBeLessThan(hereNameBox!.y + hereNameBox!.height);
+					expect(turnBox!.y + turnBox!.height).toBeGreaterThan(hereNameBox!.y);
+					const cut = nameOf(rows[7], leonardo);
 					expect(await fits(cut)).toBe(false);
 					await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
-					await expect(rows[6].getByRole('button', { name: wordsOf[language]['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+					await expect(rows[7].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
 				});
 			}
 		}

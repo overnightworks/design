@@ -111,8 +111,10 @@ const fittingRows: AgentRow[] = [
 	{ key: 'key-inviting', name: fittingName, state: 'inviting' },
 	{ key: 'key-no-answer', name: fittingName, state: 'ended', outcome: 'no-answer' },
 	{ key: 'key-busy', name: fittingName, state: 'ended', outcome: 'busy' },
+	{ key: 'key-owner-absent', name: fittingName, state: 'ended', outcome: 'owner-absent' },
 	{ key: 'key-here', name: fittingName, state: 'here' },
-	{ key: 'key-here-turn', name: fittingName, state: 'here', turnState: 'busy' },
+	// A shorter name, whose line holds the turn state beside it but not the action.
+	{ key: 'key-here-turn', name: 'Leonardo da Vinci', state: 'here', turnState: 'busy' },
 	agentRows[2]
 ];
 
