@@ -113,7 +113,7 @@ for (const consumer of consumerNames) {
 
 		for (const colorScheme of colorSchemes) {
 			for (const language of languages) {
-				test(`wraps the right side under a name that fits its own line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
+				test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
 					page
 				}) => {
 					await page.clock.install({ time: 0 });
