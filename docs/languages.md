@@ -55,31 +55,9 @@ Ruled by the operator.
   check blocks a build for a missing sign-off. A correction comes later as an ordinary
   change. A check fails when a translation is older than its source.
 - LANG-7 (retired). "Ruled rules held by review" holds it.
-- LANG-8: Used as is: Babel for the CLDR plural categories, the browser's `Intl` for formats.
-  Built: one thin generator and webauth's resolver (LANG-16). No translation tool; the render
-  pass (`overnightworks-design/testing`, `design.testing`) is the one test helper, all others excluded.
-
-What LANG-8 uses and builds, in full. Babel reads the `.po` files and gives the CLDR plural
-categories per language; the browser's `Intl` formats numbers, dates, lists and plurals. The
-thin generator has several languages, typed named gaps, plural families, a TypeScript and a
-Python module and `--check`; webauth's resolver is small. The generator ships in design's
-Python wheel, used at build time only, with Babel as its dependency. The check rule that
-requires it lives in quality. Libraries weighed and rejected:
-
-- Paraglide JS: no gettext `.po`, so it fails LANG-1; Python reads its messages only as raw
-  JSON.
-- Lingui: reads `.po` and emits typed modules, but puts ICU syntax into `msgstr`, which
-  Python cannot format without a C++ binding, and adds a runtime and macro dependency to
-  every app.
-- inlang's CLI: no stale check; its machine translation needs a provider key.
-
-Also rejected: a copy per app, where the copies drift; the resolver in design's wheel, which
-adds a runtime edge to every app server and a webauth-to-design direction, while every app
-server already depends on webauth.
-
-The generator with its catalog checks ships from design; the language resolver lives in
-webauth; the markup scan and the rule that requires the checks live in quality.
-
+- LANG-8: No translation tool. The render pass (`overnightworks-design/testing`,
+  `design.testing`) is the one test helper design ships; every other test helper stays
+  excluded.
 - LANG-9: A catalog key is a neutral identifier that names what the text is for, never the
   sentence: one namespace level, the surface, then a camelCase name (`table.seatFree`). A
   text on two surfaces gets two keys: that means words that merely coincide in the source
@@ -300,6 +278,27 @@ language for its agents.
 
 Behaviour tests run in one language and find elements by catalog key. A further language
 costs a static catalog check and one render pass per surface.
+
+What is used as is: Babel reads the `.po` files and gives the CLDR plural
+categories per language; the browser's `Intl` formats numbers, dates, lists and plurals.
+What is built: one thin generator (several languages, typed named gaps, plural families, a
+TypeScript and a Python module, `--check`) and webauth's small resolver (LANG-16). The
+generator ships in design's Python wheel, used at build time only, with Babel as its
+dependency. The check rule that requires it lives in quality. Libraries weighed and rejected:
+
+- Paraglide JS: no gettext `.po`, so it fails LANG-1; Python reads its messages only as raw
+  JSON.
+- Lingui: reads `.po` and emits typed modules, but puts ICU syntax into `msgstr`, which
+  Python cannot format without a C++ binding, and adds a runtime and macro dependency to
+  every app.
+- inlang's CLI: no stale check; its machine translation needs a provider key.
+
+Also rejected: a copy per app, where the copies drift; the resolver in design's wheel, which
+adds a runtime edge to every app server and a webauth-to-design direction, while every app
+server already depends on webauth.
+
+The generator with its catalog checks ships from design; the language resolver lives in
+webauth; the markup scan and the rule that requires the checks live in quality.
 
 ## Tests and checks
 

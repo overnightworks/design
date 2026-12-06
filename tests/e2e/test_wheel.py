@@ -502,6 +502,7 @@ print(json.dumps(outcomes))
 def test_the_wheels_render_pass_raises_on_the_fixture_page_the_text_the_tarballs_raises(
     installed_package, wheel_environment
 ):
+    """LANG-8."""
     wheel, _ = installed_package
     fixture = REPOSITORY / "tests" / "e2e" / "render-pass"
 
