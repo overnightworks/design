@@ -199,8 +199,9 @@ export type HearingKind = 'hear' | 'listen' | 'see';
  * One chip with a switch for an agent's hearing, drawn on a video: `hear` is the agent hearing the
  * person ("Agent may hear me"), `listen` the person hearing the agent ("I want to hear the agent"),
  * `see` the agent seeing the person: its visible label is the short word "See". Each chip is named
- * after its agent, the visible word first ("Agent may hear me: Mozart"), so a person using speech
- * control can say the word they read.
+ * after its agent: `hear` and `listen` begin with the label they show ("Agent may hear me: Mozart"),
+ * `see` with the full "Agent may see me", which contains the short word it shows, so a person using
+ * speech control can say the word they read.
  * The chip holds no state: it shows `on` and, when pressed, calls `onChange` with the negated value;
  * the app sets `on` again or leaves it. The on colour is the app's `--accent`; the glass and the ink
  * are the chip's own. Where the chips stand and what a switch does stay with the app.

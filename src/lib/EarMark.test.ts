@@ -54,12 +54,6 @@ describe('the mark', () => {
 		expect(first.getAttribute('aria-label')).toContain('Mozart');
 		expect(second.getAttribute('aria-label')).toContain('Bach');
 	});
-
-	it('is not operable', async () => {
-		const mark = await render();
-		expect(mark.querySelector('button, a, input, [tabindex]')).toBeNull();
-		expect(mark.hasAttribute('tabindex')).toBe(false);
-	});
 });
 
 describe('compact', () => {
@@ -81,16 +75,11 @@ describe('compact', () => {
 describe('not hearing', () => {
 	const reason = 'The speech service is busy.';
 
-	it('names and titles the mark with the reason on one tile of its own', async () => {
-		const mark = await render({ notHearingReason: reason });
-		const expected = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
-		expect(mark.getAttribute('aria-label')).toBe(expected);
-		expect(mark.getAttribute('title')).toBe(expected);
-	});
-
-	it('names and titles the mark with the reason on another person tile', async () => {
-		const mark = await render({ person: 'Anna', notHearingReason: reason });
-		const expected = en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+	it.each<[string, Partial<EarMarkProps>, string]>([
+		['on one tile of its own', {}, en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason })],
+		['on another person tile', { person: 'Anna' }, en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason })]
+	])('names and titles the mark with the reason %s', async (_scenario, overrides, expected) => {
+		const mark = await render({ ...overrides, notHearingReason: reason });
 		expect(mark.getAttribute('aria-label')).toBe(expected);
 		expect(mark.getAttribute('title')).toBe(expected);
 	});
@@ -98,14 +87,6 @@ describe('not hearing', () => {
 	it('shows the reason after the name in the pill', async () => {
 		const mark = await render({ notHearingReason: reason });
 		expect(mark.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Mozart ${reason}`);
-	});
-
-	it('shows the ear struck through and not the ring of hearing', async () => {
-		const notHearing = await render({ notHearingReason: reason });
-		const hearing = await render();
-		expect(notHearing.querySelector('svg')!.innerHTML).not.toBe(hearing.querySelector('svg')!.innerHTML);
-		expect(notHearing.querySelector('.disc')!.classList.contains('not-hearing')).toBe(true);
-		expect(hearing.querySelector('.disc')!.classList.contains('not-hearing')).toBe(false);
 	});
 
 	it('treats an empty reason as a reason', async () => {

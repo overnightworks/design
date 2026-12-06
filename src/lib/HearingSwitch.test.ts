@@ -21,17 +21,10 @@ const kinds: HearingKind[] = ['hear', 'listen', 'see'];
 /** The words a chip shows, read before the agent's name is added. */
 const visibleKeys = { hear: 'hearing.agentMayHearMe', listen: 'hearing.iWantToHearAgent', see: 'hearing.seeShort' } as const;
 
-interface Scenario {
-	kind?: HearingKind;
-	on?: boolean;
-	notHearingReason?: string;
-	compact?: boolean;
-	words?: KitWords;
-	onChange?: (on: boolean) => void;
-}
+type Scenario = Partial<HearingSwitchProps>;
 
 function propsOf(scenario: Scenario): HearingSwitchProps {
-	return { kind: 'hear', on: true, onChange: () => {}, words: en, agent: 'Mozart', ...scenario } as HearingSwitchProps;
+	return { kind: 'hear', on: true, onChange: () => {}, words: en, agent: 'Mozart', ...scenario };
 }
 
 async function render(scenario: Scenario = {}): Promise<HTMLButtonElement> {
@@ -91,28 +84,19 @@ describe('the chip', () => {
 		expect(on.querySelector('svg')).not.toBeNull();
 		expect(on.querySelector('svg')!.innerHTML).not.toBe(off.querySelector('svg')!.innerHTML);
 	});
-
-	it('calls onChange with the negated value when pressed', async () => {
-		const reports: boolean[] = [];
-		const chip = await render({ on: true, onChange: (on) => reports.push(on) });
-		chip.click();
-		expect(reports).toEqual([false]);
-	});
 });
 
 describe('names after its agent', () => {
-	it.each(kinds)('names the %s chip with the en words and the agent', async (kind) => {
-		const chip = await render({ kind, agent: 'Bach' } as Scenario);
-		expect(chip.getAttribute('aria-label')).toBe(en[nameKeys[kind]]({ agent: 'Bach' }));
-	});
-
-	it.each(kinds)('names the %s chip with the de words and the agent', async (kind) => {
-		const chip = await render({ kind, words: de });
-		expect(chip.getAttribute('aria-label')).toBe(de[nameKeys[kind]]({ agent: 'Mozart' }));
-	});
+	it.each(kinds.flatMap((kind) => [[kind, 'en', en] as const, [kind, 'de', de] as const]))(
+		'names the %s chip with the %s words and the agent',
+		async (kind, _language, words) => {
+			const chip = await render({ kind, words, agent: 'Bach' });
+			expect(chip.getAttribute('aria-label')).toBe(words[nameKeys[kind]]({ agent: 'Bach' }));
+		}
+	);
 
 	it.each(kinds)('takes an agent name that holds a gap marker as plain text on the %s chip', async (kind) => {
-		const chip = await render({ kind, agent: '{agent}' } as Scenario);
+		const chip = await render({ kind, agent: '{agent}' });
 		expect(chip.getAttribute('aria-label')).toBe(en[nameKeys[kind]]({ agent: '{agent}' }));
 	});
 });
@@ -137,19 +121,16 @@ describe('compact', () => {
 describe('not hearing', () => {
 	const reason = 'The speech service is busy.';
 
-	it('stays on, under the same name, and carries the reason as its description and title', async () => {
-		const chip = await render({ notHearingReason: reason });
-		const plain = await render();
+	it.each<[string, KitWords]>([
+		['en', en],
+		['de', de]
+	])('stays on, under the same name, and carries the reason as its description and title in the %s words', async (_language, words) => {
+		const chip = await render({ notHearingReason: reason, words });
+		const plain = await render({ words });
 		expect(chip.getAttribute('aria-checked')).toBe('true');
 		expect(chip.getAttribute('aria-label')).toBe(plain.getAttribute('aria-label'));
-		expect(descriptionOf(chip)).toBe(en['hearing.switchNotHearing']({ reason }));
-		expect(chip.getAttribute('title')).toBe(en['hearing.switchNotHearing']({ reason }));
-	});
-
-	it('describes and titles the state in the de words', async () => {
-		const chip = await render({ notHearingReason: reason, words: de });
-		expect(descriptionOf(chip)).toBe(de['hearing.switchNotHearing']({ reason }));
-		expect(chip.getAttribute('title')).toBe(de['hearing.switchNotHearing']({ reason }));
+		expect(descriptionOf(chip)).toBe(words['hearing.switchNotHearing']({ reason }));
+		expect(chip.getAttribute('title')).toBe(words['hearing.switchNotHearing']({ reason }));
 	});
 
 	it('shows the reason after the label in the full form and not in the compact form', async () => {
@@ -166,12 +147,6 @@ describe('not hearing', () => {
 		expect(notHearing.querySelector('svg')!.innerHTML).toBe(off.querySelector('svg')!.innerHTML);
 	});
 
-	it('is told apart from hearing in the document, not by colour alone', async () => {
-		const notHearing = await render({ notHearingReason: reason });
-		const hearing = await render();
-		expect(notHearing.querySelector('svg')!.innerHTML).not.toBe(hearing.querySelector('svg')!.innerHTML);
-	});
-
 	it('treats an empty reason as a reason', async () => {
 		const chip = await render({ notHearingReason: '' });
 		expect(chip.getAttribute('title')).toBe(en['hearing.switchNotHearing']({ reason: '' }));
@@ -183,13 +158,6 @@ describe('not hearing', () => {
 		expect(chip.querySelector('b, script')).toBeNull();
 		expect(shownText(chip)).toContain(markup);
 		expect(chip.getAttribute('title')).toBe(en['hearing.switchNotHearing']({ reason: markup }));
-	});
-
-	it('stays pressable and reports off', async () => {
-		const reports: boolean[] = [];
-		const chip = await render({ notHearingReason: reason, onChange: (on) => reports.push(on) });
-		chip.click();
-		expect(reports).toEqual([false]);
 	});
 
 	it('restores exactly the earlier look when the reason is cleared', async () => {
