@@ -1,7 +1,6 @@
 import pytest
 
 import design.testing
-from design.testing import _render_pass_function
 
 SYNC_PAGE_AND_FRAME = """
 from playwright.sync_api import Frame, Page
@@ -38,9 +37,12 @@ def test_a_consumers_pyright_strict_rejects_an_async_page_which_the_check_does_n
     assert finding.startswith("reportArgumentType")
 
 
-def test_a_script_that_is_not_one_exported_function_is_refused():
+def test_a_script_that_is_not_one_exported_function_is_refused(monkeypatch, tmp_path):
+    (tmp_path / "render-pass.js").write_text("export const renderPass = () => [];", encoding="utf-8")
+    monkeypatch.setattr(design.testing, "files", lambda _package: tmp_path)
+
     with pytest.raises(ValueError, match="renderPass"):
-        _render_pass_function("export const renderPass = () => [];")
+        design.testing.assert_render_pass(None, language="de")
 
 
 def test_the_public_surface_is_the_render_pass_helper_and_its_sizes():
