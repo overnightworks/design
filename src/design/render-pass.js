@@ -14,63 +14,53 @@
 export default async function renderPass(options) {
 	const { language, keys, root, allowOverflow } = options;
 	await document.fonts.ready;
-
-	const regions = root === null ? [document.documentElement] : [...document.querySelectorAll(root)];
+	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
 	}
 	const [region] = regions;
 	const keySet = new Set(keys);
 	const findings = [];
-
 	const place = (/** @type {Element} */ element) =>
-		`${element.localName}${element.id ? `#${element.id}` : ''}${[...element.classList].map((name) => `.${name}`).join('')}`;
-	const isSeen = (/** @type {Element} */ element) =>
-		element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => `.${name}`).join('')}`;
 	// A key ends its token at any character a sentence puts around a word, and at a sentence period.
 	const keysIn = (/** @type {string} */ text) => [
 		...new Set(
 			[...text.matchAll(/[\p{L}\p{N}_.-]+/gu)].map(([token]) => token.replace(/\.+$/, '')).filter((token) => keySet.has(token))
 		)
 	];
+	const textProblems = [
+		{ name: '[object Object]', pattern: /\[object Object\]/ },
+		{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
+	];
+	const textAttributes = ['aria-label', 'title', 'placeholder', 'alt'];
 
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {
-		const shown = actualLanguage === null ? 'missing' : `"${actualLanguage}"`;
-		findings.push(`lang is ${shown}, expected "${language}": ${place(region)}`);
+		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
-
-	const elements = [region, ...region.querySelectorAll('*')].filter(isSeen);
-	for (const element of elements) {
-		for (const node of element.childNodes) {
-			if (node instanceof Text) {
-				for (const key of keysIn(node.data)) findings.push(`catalog key ${key}: ${place(element)}`);
-				if (node.data.includes('[object Object]')) findings.push(`[object Object]: ${place(element)}`);
-				if (/=>|\bfunction\s*\(/.test(node.data)) findings.push(`function source: ${place(element)}`);
-			}
-		}
-		for (const attribute of ['aria-label', 'title', 'placeholder', 'alt']) {
-			for (const key of keysIn(element.getAttribute(attribute) ?? '')) {
-				findings.push(`catalog key ${key} in ${attribute}: ${place(element)}`);
-			}
-		}
-	}
-
-	const scrollsByDesign = (/** @type {Element} */ element) => {
-		const { overflowX, textOverflow } = getComputedStyle(element);
-		return ['auto', 'scroll'].includes(overflowX) || textOverflow === 'ellipsis';
-	};
-	const allowed = (/** @type {Element} */ element) => allowOverflow.some((selector) => element.closest(selector) !== null);
-	const overflowing = elements.filter(
-		(element) =>
-			element !== document.documentElement &&
-			element.clientWidth > 1 &&
-			element.scrollWidth > element.clientWidth &&
-			!scrollsByDesign(element) &&
-			!allowed(element)
+	const elements = [region, ...region.querySelectorAll('*')].filter((element) =>
+		element.checkVisibility({ visibilityProperty: true })
 	);
+	for (const element of elements) {
+		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
+			findings.push(...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`));
+			findings.push(...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`));
+		}
+		for (const { name, value } of [...element.attributes].filter(({ name }) => textAttributes.includes(name))) {
+			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
+		}
+	}
+
+	const overflowing = elements
+		.filter((element) => element !== document.documentElement)
+		.filter((element) => element.clientWidth > 1)
+		.filter((element) => element.scrollWidth > element.clientWidth)
+		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
+		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
+		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
 	// An element holds the overflow of its descendants, so only the innermost one names the cause.
-	for (const element of overflowing.filter((outer) => overflowing.every((inner) => inner === outer || !outer.contains(inner)))) {
+	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
 		findings.push(`scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
 	}
 

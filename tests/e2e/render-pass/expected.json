@@ -38,7 +38,7 @@
 		"name": "a root without a lang",
 		"show": ["language-of-the-root"],
 		"options": { "language": "en", "root": "#unmarked" },
-		"error": "Render pass findings (en):\n- lang is missing, expected \"en\": div#unmarked"
+		"error": "Render pass findings (en):\n- lang is null, expected \"en\": div#unmarked"
 	},
 	{
 		"name": "a descendant with its own lang is still searched",
