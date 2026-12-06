@@ -305,6 +305,22 @@ def test_read_translation_names_file_and_key_of_every_broken_entry(source, raw, 
     assert problem in findings[0].problem
 
 
+def test_read_translation_reports_the_duplicate_of_a_fuzzy_plural_entry_before_its_fuzzy_and_plural_findings(source):
+    _, findings = read_translation(
+        TRANSLATION_FILE,
+        LanguageTag("pl"),
+        POLISH,
+        (*translated(), entry("table.seatFree", "Frei", "Wolne", fuzzy=True, plural=True)),
+        source,
+    )
+
+    assert [finding.problem.split(";")[0] for finding in findings] == [
+        "is a duplicate",
+        "is fuzzy",
+        "uses msgid_plural",
+    ]
+
+
 def test_read_translation_names_the_key_the_text_it_was_made_from_and_the_sources_current_text(source):
     """LANG-6, LANG-22."""
     _, findings = read_translation(

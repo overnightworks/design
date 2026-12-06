@@ -2,8 +2,8 @@
 
 from typing import TYPE_CHECKING
 
-from design.catalogs.catalog import Entry, Finding, Key, PluralCategory, RawEntry, source_text, words_of
-from design.catalogs.catalog import structural_findings as entry_structural_findings
+from design.catalogs.catalog import Entry, Finding, Key, PluralCategory, RawEntry, words_of
+from design.catalogs.catalog import structural_findings as entry_findings
 
 if TYPE_CHECKING:
     from design.catalogs.catalog import PluralCategories, SourceCatalog
@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 def structural_findings(file: str, raw_entries: tuple[RawEntry, ...]) -> tuple[Finding, ...]:
     """A finding for an entry without a key, a repeated key or a gettext plural: the sync never drops one silently."""
     seen: set[str] = set()
-    return tuple(finding for raw in raw_entries for finding in entry_structural_findings(file, raw, seen))
+    return tuple(finding for raw in raw_entries for finding in entry_findings(file, raw, seen))
 
 
 def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict[str, str]:
@@ -20,7 +20,6 @@ def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict
 
     A family holds the categories of the language.
     """
-    source_texts = {entry.key.value: entry.text for entry in source.entries}
     expected: dict[str, str] = {}
     for word in words_of(source.entries):
         if isinstance(word, Entry):
@@ -29,7 +28,7 @@ def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict
         for category in PluralCategory:
             if category in categories:
                 key = Key(f"{word.key.value}.{category}")
-                expected[key.value] = source_text(source_texts, key) or ""
+                expected[key.value] = source.family_text(key)
     return expected
 
 

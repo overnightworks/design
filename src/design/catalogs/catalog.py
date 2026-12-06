@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cached_property
 from string import Formatter
 from typing import TYPE_CHECKING
 
@@ -32,6 +33,7 @@ SCRIPT_SUBTAG = re.compile(r"[A-Z][a-z]{3}", re.ASCII)
 REGION_SUBTAG = re.compile(r"[A-Z]{2}|\d{3}", re.ASCII)
 VARIANT_SUBTAG = re.compile(r"[a-z0-9]{5,8}|\d[a-z0-9]{3}", re.ASCII)
 PLURAL_PROBLEM = "uses msgid_plural; gettext plural forms are not used"
+DUPLICATE_PROBLEM = "is a duplicate"
 # In an object literal a property of this name sets the prototype, so a consumer's value would not stay data.
 PROTOTYPE_GAP = "__proto__"
 # A gap with this name is a number. A plural family's sentence may leave it out ("Ein Platz" beside "{count} Plätze").
@@ -236,16 +238,16 @@ def _same_gaps(left: frozenset[str], right: frozenset[str], *, family: bool) -> 
     return _family_gaps(left) == _family_gaps(right) if family else left == right
 
 
-def _piece_problems(text: str, source_text: str | None = None, *, family: bool = False) -> list[str]:
+def _piece_problems(text: str, expected_text: str | None = None, *, family: bool = False) -> list[str]:
     """What is wrong with the gaps and markers of `text`: a malformed one and, given the source's text, a gap set
     or a marker multiset that differs, both in one problem of two statements so that the text gets one finding."""
     try:
         pieces = pieces_of(text)
     except ValueError as error:
         return [f"is malformed: {error}"]
-    if source_text is None:
+    if expected_text is None:
         return []
-    source_pieces = pieces_of(source_text)
+    source_pieces = pieces_of(expected_text)
     differences: list[str] = []
     if not _same_gaps(gap_names(source_pieces), gap_names(pieces), family=family):
         differences.append(
@@ -362,6 +364,22 @@ class SourceCatalog:
     def holds_family(self) -> bool:
         return any(entry.key.category for entry in self.entries)
 
+    @cached_property
+    def texts(self) -> dict[str, str]:
+        return {entry.key.value: entry.text for entry in self.entries}
+
+    def text_of(self, key: Key) -> str | None:
+        """The source's text for a key; for a category the source lacks, its `other` text."""
+        exact = self.texts.get(key.value)
+        if exact is not None or key.category is None:
+            return exact
+        return self.texts.get(f"{key.family.value}.{PluralCategory.OTHER}")
+
+    def family_text(self, key: Key) -> str:
+        """The text of a family's category; every family has an `other` entry, which stands in for a missing one."""
+        exact = self.texts.get(key.value)
+        return exact if exact is not None else self.texts[f"{key.family.value}.{PluralCategory.OTHER}"]
+
 
 @dataclass(frozen=True)
 class TranslationCatalog:
@@ -402,7 +420,7 @@ def structural_findings(file: str, raw: RawEntry, seen: set[str]) -> list[Findin
     findings = [
         Finding(file, raw.context, problem)
         for found, problem in (
-            (raw.context in seen, "is a duplicate"),
+            (raw.context in seen, DUPLICATE_PROBLEM),
             (raw.plural, PLURAL_PROBLEM),
         )
         if found
@@ -433,12 +451,14 @@ def _checked_entries(
             continue
         present.add(key)
         structural = structural_findings(file, raw, seen)
-        problems = ["is fuzzy"] if raw.fuzzy else []
-        if not raw.plural:
-            problems.extend(entry_problems(key, raw))
-        findings.extend(structural)
+        fuzzy = [Finding(file, raw.context, "is fuzzy")] if raw.fuzzy else []
+        problems = [] if raw.plural else entry_problems(key, raw)
+        duplicates = [finding for finding in structural if finding.problem == DUPLICATE_PROBLEM]
+        findings.extend(duplicates)
+        findings.extend(fuzzy)
+        findings.extend(finding for finding in structural if finding not in duplicates)
         findings.extend(Finding(file, raw.context, problem) for problem in problems)
-        if not structural and not problems:
+        if not structural and not fuzzy and not problems:
             valid.append((key, raw))
     return tuple(valid), tuple(findings), frozenset(present)
 
@@ -554,14 +574,6 @@ def _family_findings(file: str, entries: tuple[Entry, ...]) -> list[Finding]:
     return findings
 
 
-def source_text(source_texts: Mapping[str, str], key: Key) -> str | None:
-    """The source's text for a key; for a category the source lacks, its `other` text."""
-    exact = source_texts.get(key.value)
-    if exact is not None or key.category is None:
-        return exact
-    return source_texts.get(f"{key.family.value}.{PluralCategory.OTHER}")
-
-
 def read_translation(
     file: str,
     language: LanguageTag,
@@ -575,10 +587,9 @@ def read_translation(
     A plural family holds the categories of its own language; a category the source lacks is judged against the
     source's `other` text.
     """
-    source_texts = {entry.key.value: entry.text for entry in source.entries}
 
     def translation_problems(key: Key, raw: RawEntry) -> list[str]:
-        expected = source_text(source_texts, key)
+        expected = source.text_of(key)
         if expected is None:
             return ["is not a key of the source"]
         problems = [
@@ -610,7 +621,7 @@ def read_translation(
             names = [f"{word.key.value}.{category}" for category in PluralCategory]
 
             def source_has(category: PluralCategory, family: Key = word.key) -> str:
-                return f"is missing; the source has {source_text(source_texts, Key(f'{family.value}.{category}'))!r}"
+                return f"is missing; the source has {source.text_of(Key(f'{family.value}.{category}'))!r}"
 
             missing.extend(
                 _category_findings(file, language, word.key, held.get(word.key, frozenset()), categories, source_has)
