@@ -261,11 +261,18 @@ def wheel_environment(installed_package, tmp_path):
     if running is None:
         return dict(os.environ)
     measurement = tmp_path / "measurement.rc"
-    # the probe adds its data to the run that spawned it, so it takes that run's mode and data file; it measures by
-    # path, since a source package would also record the installed files it never executed
+    site_package = wheel.parent / "site" / "design"
+    omitted = [
+        site_package / Path(pattern).name
+        for pattern in running.config.run_omit or []
+        if "design" in Path(pattern).parts
+    ]
+    # the probe adds its data to the run that spawned it, so it takes that run's mode, data file and omissions; it
+    # measures by path, since a source package would also record the installed files it never executed
     measurement.write_text(
         f"[run]\nparallel = true\nbranch = {running.config.branch}\n"
-        f"include = {wheel.parent / 'site' / 'design' / '*'}\n"
+        f"include = {site_package / '*'}\n"
+        f"omit = {','.join(map(str, omitted))}\n"
         f"data_file = {Path(running.config.data_file).resolve()}\n"
     )
     return {**os.environ, "COVERAGE_PROCESS_START": str(measurement)}
