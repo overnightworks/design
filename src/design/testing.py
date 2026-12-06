@@ -38,7 +38,7 @@ class RenderPassPage(Protocol):
 _SCRIPT = re.compile(r"(?:\s*/\*.*?\*/)?\s*export default (async function renderPass\(options\) \{.*\})\s*", re.DOTALL)
 
 
-def render_pass_function(script: str) -> str:
+def _render_pass_function(script: str) -> str:
     """The function the script exports, as an expression."""
     exported = _SCRIPT.fullmatch(script)
     if exported is None:
@@ -61,7 +61,7 @@ def assert_render_pass(
     selector that matches no element or several raises a usage error. Raises one `AssertionError` that lists every
     finding with its place.
     """
-    function = render_pass_function(files("design").joinpath("render-pass.js").read_text(encoding="utf-8"))
+    function = _render_pass_function(files("design").joinpath("render-pass.js").read_text(encoding="utf-8"))
     options = {
         "language": language,
         "keys": [*WORDS[SOURCE_LANGUAGE], *keys],

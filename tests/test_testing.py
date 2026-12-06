@@ -1,6 +1,6 @@
 import pytest
 
-from design.testing import render_pass_function
+from design.testing import _render_pass_function
 
 SYNC_PAGE_AND_FRAME = """
 from playwright.sync_api import Frame, Page
@@ -39,4 +39,4 @@ def test_a_consumers_pyright_strict_rejects_an_async_page_which_the_check_does_n
 
 def test_a_script_that_is_not_one_exported_function_is_refused():
     with pytest.raises(ValueError, match="renderPass"):
-        render_pass_function("export const renderPass = () => [];")
+        _render_pass_function("export const renderPass = () => [];")
