@@ -312,13 +312,18 @@ def test_text_of_a_family_raises_naming_the_key_and_what_is_wrong_with_the_argum
 
 
 @pytest.mark.parametrize("count", ["3", True, 3.0], ids=["text", "true", "fraction-free float"])
-def test_text_of_a_family_refuses_a_count_that_is_no_integer_as_message_of_does(module_text, load, count):
-    module = load(module_text(("de", SEATS)))
+@pytest.mark.parametrize(
+    ("key", "words"),
+    [("table.seats", SEATS), ("chat.unread", {"chat_unread": "{count} ungelesen"})],
+    ids=["family", "plain key"],
+)
+def test_text_refuses_a_count_that_is_no_integer_as_message_of_does(module_text, load, key, words, count):
+    module = load(module_text(("de", words)))
     with pytest.raises(TypeError) as refusal:
-        module.message_of("table.seats", {"count": count})
+        module.message_of(key, {"count": count})
 
     with pytest.raises(TypeError) as text_refusal:
-        module.text("de", "table.seats", count=count)
+        module.text("de", key, count=count)
 
     assert str(text_refusal.value) == str(refusal.value)
 

@@ -47,12 +47,14 @@ def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) 
         raise KeyError(f'unknown key {key!r}{hint}')
     words = WORDS[language][key]
     count = values.get('count')
+    if count is not None:
+        _check_count(key, 'count', count)
     if isinstance(words, str):
         sentence, counted = words, False
     elif count is None:
         raise TypeError(f'{key!r} is a plural family: pass count')
     else:
-        category = plural_category(language, _check_count(key, 'count', count))
+        category = plural_category(language, count)
         sentence, counted = words.get(category, words['other']), True
     named = {name for _, name, _, _ in Formatter().parse(sentence) if name is not None}
     # A family's sentence may leave out the count.
