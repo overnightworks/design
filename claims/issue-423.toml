@@ -1,8 +1,0 @@
-claim_id = "5edb10ef811c48c8bf4c95adc121a952"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "da10440cfea4108ad1ff7b7e1418d3a2c618a042"
-branch = "claude/issue-423-catalog-owns-entry-checks-and-fallback"
-scope = ["docs/ARCHITECTURE.md", "src/design/catalogs/catalog.py", "src/design/catalogs/sync.py", "src/design/catalogs/typescript.py", "tests/catalogs"]
-opened_commit = "fec3ea668a0c7095311a6de4095b50abd45f4771"
-whole_reason = "One refactor across the catalog owner, its sync caller and their tests."
