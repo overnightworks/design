@@ -297,9 +297,8 @@ def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) 
         hint = f'; a plural family is named by its family key {family!r}' if is_family else ''
         raise KeyError(f'unknown key {key!r}{hint}')
     words = WORDS[language][key]
-    count = values.get('count')
-    if count is not None:
-        _check_count(key, 'count', count)
+    raw_count = values.get('count')
+    count = None if raw_count is None else _check_count(key, 'count', raw_count)
     if isinstance(words, str):
         sentence, counted = words, False
     elif count is None:
