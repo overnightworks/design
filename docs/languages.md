@@ -436,11 +436,10 @@ The Python module builds it with `message("chat.greeting", name="Eva")`, which a
 holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
 both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
 no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
-refused, as the page writes `3`. A host that needs a message's sentence passes its key and
-values to `text`. A catalog without an unmarked key, empty or with every key marked, gets no
-message members in the Python module. The loader gives the page the `Message` type, derived from `Words`, and
-`messageText(words, message)`, which fills the key's entry, a family by its `count`, and
-gives `undefined` for a key the words lack:
+refused, as the page writes `3`. A catalog without an unmarked key, empty or with every key
+marked, gets no message members in the Python module. The loader gives the page the
+`Message` type, derived from `Words`, and `messageText(words, message)`, which fills the
+key's entry, a family by its `count`, and gives `undefined` for a key the words lack:
 
 ```ts
 import { loadWords, messageText } from "./words";
@@ -472,9 +471,8 @@ What the generated files mean for an app's tooling:
   or not the app's catalog uses them. It also excludes the loader `index.ts` from frontend
   coverage until a second language calls it, and while the app renders no message: the loader's
   renderer carries branches that only a message reaches. An app whose dead-code check runs
-  at vulture's default confidence lists the members its code leaves unused in its allowlist or
-  excludes the module: `text` in an app that only sends messages, `message` and `message_of`
-  in an app that sends none.
+  at vulture's default confidence lists the module's members its code leaves unused in its
+  allowlist or excludes the module.
 - The TypeScript modules use four spaces and double quotes; an app whose prettier settings
   differ adds the words directory (`frontend/src/lib/words/`) to `.prettierignore`.
 

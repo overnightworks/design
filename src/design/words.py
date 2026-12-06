@@ -495,13 +495,13 @@ def message(key: MessageKey, /, **values: str | int) -> Message:
     return message_of(key, values)
 
 
-def _check_shape(key: object, values: object, shown: object, /) -> None:
+def _check_shape(key: object, values: object, /) -> None:
     if not isinstance(key, str) or not isinstance(values, Mapping):
-        raise TypeError(f'a message is a key and its values, not {shown!r}')
+        raise TypeError(f'a message is a key and its values, not {(key, values)!r}')
 
 
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
-    _check_shape(key, values, (key, values))
+    _check_shape(key, values)
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
