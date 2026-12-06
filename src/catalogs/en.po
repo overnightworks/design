@@ -230,3 +230,11 @@ msgstr "Not working right now"
 msgctxt "aiMark.label"
 msgid "AI"
 msgstr "AI"
+
+msgctxt "seatRefusal.notKnownYes"
+msgid "Hier ist ein Agent dabei. Du kannst dazukommen, sobald du {#switch}in deinem Konto{/switch} Ja zu Agenten gesagt hast."
+msgstr "An agent is here. You can join once you have said yes to agents {#switch}in your account{/switch}."
+
+msgctxt "seatRefusal.agentsUnavailable"
+msgid "Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal."
+msgstr "Agents are unavailable right now, so you cannot join here. Try again in a moment."

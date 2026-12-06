@@ -62,6 +62,8 @@ type Key = Literal[
     'turnState.budgetSpent',
     'turnState.unavailable',
     'aiMark.label',
+    'seatRefusal.notKnownYes',
+    'seatRefusal.agentsUnavailable',
 ]
 type MessageKey = Literal[
     'signIn.loggedOut',
@@ -121,6 +123,7 @@ type MessageKey = Literal[
     'turnState.budgetSpent',
     'turnState.unavailable',
     'aiMark.label',
+    'seatRefusal.agentsUnavailable',
 ]
 type Language = Literal[
     'de',
@@ -199,6 +202,8 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'turnState.budgetSpent': 'Budget aufgebraucht',
         'turnState.unavailable': 'Gerade gestört',
         'aiMark.label': 'AI',
+        'seatRefusal.notKnownYes': 'Hier ist ein Agent dabei. Du kannst dazukommen, sobald du in deinem Konto Ja zu Agenten gesagt hast.',
+        'seatRefusal.agentsUnavailable': 'Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal.',
     },
     'en': {
         'signIn.loggedOut': 'You are logged out.',
@@ -258,6 +263,8 @@ WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {
         'turnState.budgetSpent': 'Out of budget',
         'turnState.unavailable': 'Not working right now',
         'aiMark.label': 'AI',
+        'seatRefusal.notKnownYes': 'An agent is here. You can join once you have said yes to agents in your account.',
+        'seatRefusal.agentsUnavailable': 'Agents are unavailable right now, so you cannot join here. Try again in a moment.',
     },
 }
 
@@ -305,7 +312,9 @@ def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: s
     return _sentence(language, key, gaps if count is None else {**gaps, 'count': count})
 
 
-_MARKED_KEYS: Final[frozenset[str]] = frozenset()
+_MARKED_KEYS: Final[frozenset[str]] = frozenset({
+    'seatRefusal.notKnownYes',
+})
 
 
 class Message(TypedDict):
@@ -406,6 +415,7 @@ def message(
         'turnState.budgetSpent',
         'turnState.unavailable',
         'aiMark.label',
+        'seatRefusal.agentsUnavailable',
     ],
     /,
 ) -> Message: ...

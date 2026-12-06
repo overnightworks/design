@@ -230,3 +230,11 @@ msgstr ""
 msgctxt "aiMark.label"
 msgid "AI"
 msgstr ""
+
+msgctxt "seatRefusal.notKnownYes"
+msgid "Hier ist ein Agent dabei. Du kannst dazukommen, sobald du {#switch}in deinem Konto{/switch} Ja zu Agenten gesagt hast."
+msgstr ""
+
+msgctxt "seatRefusal.agentsUnavailable"
+msgid "Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal."
+msgstr ""
