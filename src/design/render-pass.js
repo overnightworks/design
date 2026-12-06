@@ -23,7 +23,7 @@ export default async function renderPass(options) {
 	const findings = [];
 	const place = (/** @type {Element} */ element) =>
 		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
-	// A key ends its token at any character a sentence puts around a word, and at a sentence period.
+	// A key's token is bounded by any character a sentence puts around a word, and by periods at either end.
 	const keysIn = (/** @type {string} */ text) => [
 		...new Set([...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token).filter((token) => keySet.has(token)))
 	];
