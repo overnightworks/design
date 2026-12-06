@@ -1,0 +1,7 @@
+claim_id = "423b8b726fd64e87bd1bdd97c32ed71d"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "91988d199089d8c8a31026b13b21c7bf274138bb"
+branch = "fix/earmark-reached-by-hopin"
+scope = [".aco/ahead-of-caller.toml"]
+opened_commit = "6fbbea4754e60639c74d6064ae8c6b611c47ed6e"
