@@ -1,0 +1,7 @@
+claim_id = "0e9d1b087ec44e02a667358ddbc09342"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "738f5913b82c95df2d6b5678cd4c450380aad053"
+branch = "claude/issue-445-text-plain-key-count"
+scope = ["src/design/catalogs/python_module.py", "src/design/words.py", "tests/catalogs/test_python_module.py"]
+opened_commit = "988dc50bea345591149cf207a09683c5d6a9df32"
