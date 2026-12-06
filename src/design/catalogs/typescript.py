@@ -153,11 +153,10 @@ def family_value(family: Family) -> str:
     Every category has a row, so a category the family lacks falls back to its `other` sentence without a branch.
     A marked family returns the parts of the row, which `as const` keeps from widening the marker names.
     """
-    texts = family.texts
     marked = bool(family.markers)
     render_row = parts_expression if marked else expression
     rows = "".join(
-        f"        {category}: {render_row(pieces_of(texts.get(category, texts[PluralCategory.OTHER])), family=True)},\n"
+        f"        {category}: {render_row(pieces_of(family.text_for(category)), family=True)},\n"
         for category in PluralCategory
     )
     result = f": {parts_type(family.markers)}" if marked else ""
