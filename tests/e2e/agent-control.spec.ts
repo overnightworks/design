@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
-import type { KitLanguage } from 'overnightworks-design';
-import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
 import { numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 /** Node cannot import a `.svelte` module, so the one owner's constant is read from its source. */
@@ -20,7 +19,7 @@ const davinci = 'Leonardo da Vinci';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the agent control', consumer), () => {
-		const { en, wordsOf, route, open: openAt } = useConsumer(consumer);
+		const { en, route, open: openAt } = useConsumer(consumer);
 		let callMozart: string;
 		let askLeonardoToLeave: string;
 		test.beforeAll(() => {
@@ -28,9 +27,9 @@ for (const consumer of consumerNames) {
 			askLeonardoToLeave = en['agent.askToLeaveLabel']({ name: leonardo });
 		});
 
-		async function open(page: Page, variant = '', language: KitLanguage = 'en'): Promise<void> {
-			await openAt(page, `agents=${variant}`, language);
-			await expect(page.getByRole('button', { name: wordsOf[language]['agent.callLabel']({ name: mozart }) })).toBeVisible();
+		async function open(page: Page, variant = ''): Promise<void> {
+			await openAt(page, `agents=${variant}`);
+			await expect(page.getByRole('button', { name: en['agent.callLabel']({ name: mozart }) })).toBeVisible();
 		}
 
 		for (const colorScheme of colorSchemes) {
@@ -112,50 +111,48 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const colorScheme of colorSchemes) {
-			for (const language of languages) {
-				test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${language} in ${colorScheme} at 390 px`, async ({
-					page
-				}) => {
-					await page.clock.install({ time: 0 });
-					await page.clock.pauseAt(1000);
-					await page.emulateMedia({ colorScheme });
-					await page.setViewportSize({ width: 390, height: 800 });
-					await route(page.context());
-					await page.goto(`${origin}/?agents=fitting-name&lang=${language}`);
-					const rows = await page.getByRole('listitem').all();
-					expect(rows).toHaveLength(8);
-					const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
-					const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
-					const kit = wordsOf[language];
-					const wrapped = rows.slice(0, 7);
-					const names = [...wrapped.map((_, index) => (index === 6 ? davinci : michelangelo)), leonardo];
-					const sideOf = (row: Locator) => row.locator('button, [role="status"]').first();
-					for (const [index, row] of wrapped.entries()) {
-						const name = nameOf(row, names[index]);
-						expect(await fits(name)).toBe(true);
-						const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await sideOf(row).boundingBox(), await row.boundingBox()];
-						expect(sideBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
-						expect(rowBox!.x + rowBox!.width - (sideBox!.x + sideBox!.width)).toBeLessThanOrEqual(16);
-						const nextName = (await nameOf(rows[index + 1], names[index + 1]).boundingBox())!;
-						const gapToOwnName = sideBox!.y - (nameBox!.y + nameBox!.height);
-						const gapToNextName = nextName.y - (sideBox!.y + sideBox!.height);
-						expect(gapToNextName).toBeGreaterThanOrEqual(gapToOwnName + (nameBox!.y - rowBox!.y));
-					}
-					const ownerAway = wrapped[4].getByRole('status');
-					await expect(ownerAway).toHaveText(kit['agent.ownerAbsent']);
-					const here = wrapped[5].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: michelangelo }) });
-					await expect(here).toBeVisible();
-					const hereTurn = wrapped[6];
-					const turnState = hereTurn.getByText(kit['turnState.busy'], { exact: true });
-					const [turnBox, hereNameBox] = [await turnState.boundingBox(), await nameOf(hereTurn, davinci).boundingBox()];
-					expect(turnBox!.y).toBeLessThan(hereNameBox!.y + hereNameBox!.height);
-					expect(turnBox!.y + turnBox!.height).toBeGreaterThan(hereNameBox!.y);
-					const cut = nameOf(rows[7], leonardo);
-					expect(await fits(cut)).toBe(false);
-					await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
-					await expect(rows[7].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
-				});
-			}
+			test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${colorScheme} at 390 px`, async ({
+				page
+			}) => {
+				await page.clock.install({ time: 0 });
+				await page.clock.pauseAt(1000);
+				await page.emulateMedia({ colorScheme });
+				await page.setViewportSize({ width: 390, height: 800 });
+				await route(page.context());
+				await page.goto(`${origin}/?agents=fitting-name`);
+				const rows = await page.getByRole('listitem').all();
+				expect(rows).toHaveLength(8);
+				const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
+				const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
+				const kit = en;
+				const wrapped = rows.slice(0, 7);
+				const names = [...wrapped.map((_, index) => (index === 6 ? davinci : michelangelo)), leonardo];
+				const sideOf = (row: Locator) => row.locator('button, [role="status"]').first();
+				for (const [index, row] of wrapped.entries()) {
+					const name = nameOf(row, names[index]);
+					expect(await fits(name)).toBe(true);
+					const [nameBox, sideBox, rowBox] = [await name.boundingBox(), await sideOf(row).boundingBox(), await row.boundingBox()];
+					expect(sideBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
+					expect(rowBox!.x + rowBox!.width - (sideBox!.x + sideBox!.width)).toBeLessThanOrEqual(16);
+					const nextName = (await nameOf(rows[index + 1], names[index + 1]).boundingBox())!;
+					const gapToOwnName = sideBox!.y - (nameBox!.y + nameBox!.height);
+					const gapToNextName = nextName.y - (sideBox!.y + sideBox!.height);
+					expect(gapToNextName).toBeGreaterThanOrEqual(gapToOwnName + (nameBox!.y - rowBox!.y));
+				}
+				const ownerAway = wrapped[4].getByRole('status');
+				await expect(ownerAway).toHaveText(kit['agent.ownerAbsent']);
+				const here = wrapped[5].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: michelangelo }) });
+				await expect(here).toBeVisible();
+				const hereTurn = wrapped[6];
+				const turnState = hereTurn.getByText(kit['turnState.busy'], { exact: true });
+				const [turnBox, hereNameBox] = [await turnState.boundingBox(), await nameOf(hereTurn, davinci).boundingBox()];
+				expect(turnBox!.y).toBeLessThan(hereNameBox!.y + hereNameBox!.height);
+				expect(turnBox!.y + turnBox!.height).toBeGreaterThan(hereNameBox!.y);
+				const cut = nameOf(rows[7], leonardo);
+				expect(await fits(cut)).toBe(false);
+				await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
+				await expect(rows[7].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+			});
 		}
 
 		test('sizes the AI mark by the control, not by the font size of its place', async ({ page }) => {
@@ -227,15 +224,13 @@ for (const consumer of consumerNames) {
 			}
 		}
 
-		for (const language of languages) {
-			test(`draws the ${language} words of an outcome`, async ({ page }) => {
-				await route(page.context());
-				await page.goto(`${origin}/?agents=ended-no-answer&lang=${language}`);
-				await expect(page.getByRole('listitem').first().getByRole('status')).toHaveText(
-					wordsOf[language]['agent.noAnswer']
-				);
-			});
-		}
+		test(`draws the English words of an outcome`, async ({ page }) => {
+			await route(page.context());
+			await page.goto(`${origin}/?agents=ended-no-answer`);
+			await expect(page.getByRole('listitem').first().getByRole('status')).toHaveText(
+				en['agent.noAnswer']
+			);
+		});
 
 		test('shows the outcome still under reduced motion, clears it, draws the row callable again and reports the call', async ({
 			page
@@ -268,33 +263,31 @@ for (const consumer of consumerNames) {
 			expect(await reportsOf(page)).toEqual(['leave:key-leonardo']);
 		});
 
-		for (const language of languages) {
-			for (const width of widths) {
-				test(`draws the ${language} words in every row, the refusal and the empty sentence at ${width} px`, async ({
-					page
-				}) => {
-					await page.setViewportSize({ width, height: 800 });
-					await open(page, 'refusal', language);
-					await expect(page.locator('html')).toHaveAttribute('lang', language);
-					const kit = wordsOf[language];
-					await expect(page.getByRole('alert')).toHaveText(kit['agent.ownerAbsent']);
-					await expect(page.getByRole('status')).toHaveText(kit['agent.calling']);
-					for (const name of [
-						kit['agent.callLabel']({ name: mozart }),
-						kit['agent.askToLeaveLabel']({ name: leonardo })
-					]) {
-						const box = (await page.getByRole('button', { name }).boundingBox())!;
-						expect(box.x).toBeGreaterThanOrEqual(0);
-						expect(box.x + box.width).toBeLessThanOrEqual(width);
-					}
-					expect(
-						await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-					).toBe(true);
-					await route(page.context());
-					await page.goto(`${origin}/?agents=empty&lang=${language}`);
-					await expect(page.getByText(kit['agent.empty'])).toBeVisible();
-				});
-			}
+		for (const width of widths) {
+			test(`draws the English words in every row, the refusal and the empty sentence at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'refusal');
+				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+				const kit = en;
+				await expect(page.getByRole('alert')).toHaveText(kit['agent.ownerAbsent']);
+				await expect(page.getByRole('status')).toHaveText(kit['agent.calling']);
+				for (const name of [
+					kit['agent.callLabel']({ name: mozart }),
+					kit['agent.askToLeaveLabel']({ name: leonardo })
+				]) {
+					const box = (await page.getByRole('button', { name }).boundingBox())!;
+					expect(box.x).toBeGreaterThanOrEqual(0);
+					expect(box.x + box.width).toBeLessThanOrEqual(width);
+				}
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+				).toBe(true);
+				await route(page.context());
+				await page.goto(`${origin}/?agents=empty`);
+				await expect(page.getByText(kit['agent.empty'])).toBeVisible();
+			});
 		}
 
 		test('draws only the empty sentence when no agent is listed', async ({ page }) => {

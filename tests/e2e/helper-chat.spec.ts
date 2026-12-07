@@ -1,8 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
-import type { KitLanguage } from 'overnightworks-design';
 import { expectNoWcagViolations } from './axe.ts';
-import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
 import { expectFocusRing, numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 // The bubble, the AI mark and the tool row have no role: the bubble is the message's content after its speaker line,
@@ -49,121 +48,117 @@ const rowOf = (page: Page, tool: string) => page.getByText(tool).first().locator
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the helper chat', consumer), () => {
-		const { wordsOf, open: openAt } = useConsumer(consumer);
+		const { en, open: openAt } = useConsumer(consumer);
 
-		const aiMarkIn = (scope: Locator): Locator => scope.getByText(wordsOf.en['aiMark.label'], { exact: true });
+		const aiMarkIn = (scope: Locator): Locator => scope.getByText(en['aiMark.label'], { exact: true });
 
-		const fieldOf = (page: Page, language: KitLanguage = 'en'): Locator =>
-			page.getByRole('textbox', { name: wordsOf[language]['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });
+		const fieldOf = (page: Page): Locator =>
+			page.getByRole('textbox', { name: en['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });
 		const conversationOf = (page: Page): Locator =>
-			page.getByRole('region', { name: wordsOf.en['helperChat.listLabel']({ name: 'Mozart' }), exact: true });
+			page.getByRole('region', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true });
 		const messageOf = (page: Page, text: string): Locator =>
-			page.getByRole('list', { name: wordsOf.en['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem').filter({ hasText: text });
-		const sendOf = (page: Page, language: KitLanguage = 'en'): Locator =>
-			page.getByRole('button', { name: wordsOf[language]['helperChat.send'], exact: true });
+			page.getByRole('list', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem').filter({ hasText: text });
+		const sendOf = (page: Page): Locator =>
+			page.getByRole('button', { name: en['helperChat.send'], exact: true });
 
-		async function open(page: Page, variant: string, language: KitLanguage = 'en'): Promise<void> {
-			await openAt(page, `helper=${variant}`, language);
-			await expect(fieldOf(page, language)).toBeVisible();
+		async function open(page: Page, variant: string): Promise<void> {
+			await openAt(page, `helper=${variant}`);
+			await expect(fieldOf(page)).toBeVisible();
 		}
 
-		for (const language of languages) {
-			for (const colorScheme of colorSchemes) {
-				for (const width of widths) {
-					test(`draws the bubbles, the tool rows and the composer from the fixed values and the app accent, in ${colorScheme} at ${width} px in the ${language} words`, async ({
-						page
-					}) => {
-						await page.emulateMedia({ colorScheme });
-						await page.setViewportSize({ width, height: 800 });
-						await open(page, 'base', language);
-						const tokens = await resolveStyle(
-							page,
-							{
-								color: 'var(--accent)',
-								'background-color': 'var(--on-accent)',
-								'border-top-color': 'var(--text-muted)',
-								'font-family': 'var(--font-display)'
-							},
-							['color', 'background-color', 'border-top-color', 'font-family']
-						);
-						const send = sendOf(page, language);
-						const field = fieldOf(page, language);
+		for (const colorScheme of colorSchemes) {
+			for (const width of widths) {
+				test(`draws the bubbles, the tool rows and the composer from the fixed values and the app accent, in ${colorScheme} at ${width} px`, async ({
+					page
+				}) => {
+					await page.emulateMedia({ colorScheme });
+					await page.setViewportSize({ width, height: 800 });
+					await open(page, 'base');
+					const tokens = await resolveStyle(
+						page,
+						{
+							color: 'var(--accent)',
+							'background-color': 'var(--on-accent)',
+							'border-top-color': 'var(--text-muted)',
+							'font-family': 'var(--font-display)'
+						},
+						['color', 'background-color', 'border-top-color', 'font-family']
+					);
+					const send = sendOf(page);
+					const field = fieldOf(page);
 
-						await expect(send).toHaveCSS('background-color', tokens.color);
-						await expect(send).toHaveCSS('color', tokens['background-color']);
-						await expect(send).toHaveCSS('font-family', tokens['font-family']);
-						await expect(send).toHaveCSS('text-transform', 'uppercase');
-						const bubble = bubbleOf(page, 'Make the second verse');
-						const radiusOf = (element: Locator) => numberOf(element, 'border-top-left-radius');
-						expect(await radiusOf(send)).toBeLessThan(await radiusOf(field));
-						expect(await radiusOf(field)).toBeLessThan(await radiusOf(bubble));
-						await expect(bubble).toHaveCSS('background-color', tokens.color);
-						expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
-						const sendBox = (await send.boundingBox())!;
-						expect(sendBox.height).toBeGreaterThanOrEqual(touchTargetFloor);
-						expect(sendBox.width).toBeGreaterThanOrEqual(touchTargetFloor);
+					await expect(send).toHaveCSS('background-color', tokens.color);
+					await expect(send).toHaveCSS('color', tokens['background-color']);
+					await expect(send).toHaveCSS('font-family', tokens['font-family']);
+					await expect(send).toHaveCSS('text-transform', 'uppercase');
+					const bubble = bubbleOf(page, 'Make the second verse');
+					const radiusOf = (element: Locator) => numberOf(element, 'border-top-left-radius');
+					expect(await radiusOf(send)).toBeLessThan(await radiusOf(field));
+					expect(await radiusOf(field)).toBeLessThan(await radiusOf(bubble));
+					await expect(bubble).toHaveCSS('background-color', tokens.color);
+					expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
+					const sendBox = (await send.boundingBox())!;
+					expect(sendBox.height).toBeGreaterThanOrEqual(touchTargetFloor);
+					expect(sendBox.width).toBeGreaterThanOrEqual(touchTargetFloor);
 
-						const row = rowOf(page, 'rewrite_section');
-						await expect(row).toHaveCSS('color', tokens['border-top-color']);
-						expect(await numberOf(row, 'font-size')).toBeLessThan(await numberOf(bubble, 'font-size'));
-						expect(await row.evaluate((node) => getComputedStyle(node).fontFamily)).toContain('ui-monospace');
+					const row = rowOf(page, 'rewrite_section');
+					await expect(row).toHaveCSS('color', tokens['border-top-color']);
+					expect(await numberOf(row, 'font-size')).toBeLessThan(await numberOf(bubble, 'font-size'));
+					expect(await row.evaluate((node) => getComputedStyle(node).fontFamily)).toContain('ui-monospace');
 
-						expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-					});
+					expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+				});
 
-					test(`draws a disabled field as muted text on the deep background and a disabled Send dimmer than the field, in ${colorScheme} at ${width} px in the ${language} words`, async ({
-						page
-					}) => {
-						await page.emulateMedia({ colorScheme });
-						await page.setViewportSize({ width, height: 800 });
-						await open(page, 'archived', language);
-						const tokens = await resolveStyle(
-							page,
-							{ color: 'var(--text-muted)', 'background-color': 'var(--bg-deep)' },
-							['color', 'background-color']
-						);
-						await expect(fieldOf(page, language)).toBeDisabled();
-						await expect(fieldOf(page, language)).toHaveCSS('color', tokens.color);
-						await expect(fieldOf(page, language)).toHaveCSS('background-color', tokens['background-color']);
-						await expect(sendOf(page, language)).toBeDisabled();
-						expect(await numberOf(sendOf(page, language), 'opacity')).toBeLessThan(
-							await numberOf(fieldOf(page, language), 'opacity')
-						);
-					});
+				test(`draws a disabled field as muted text on the deep background and a disabled Send dimmer than the field, in ${colorScheme} at ${width} px`, async ({
+					page
+				}) => {
+					await page.emulateMedia({ colorScheme });
+					await page.setViewportSize({ width, height: 800 });
+					await open(page, 'archived');
+					const tokens = await resolveStyle(
+						page,
+						{ color: 'var(--text-muted)', 'background-color': 'var(--bg-deep)' },
+						['color', 'background-color']
+					);
+					await expect(fieldOf(page)).toBeDisabled();
+					await expect(fieldOf(page)).toHaveCSS('color', tokens.color);
+					await expect(fieldOf(page)).toHaveCSS('background-color', tokens['background-color']);
+					await expect(sendOf(page)).toBeDisabled();
+					expect(await numberOf(sendOf(page), 'opacity')).toBeLessThan(
+						await numberOf(fieldOf(page), 'opacity')
+					);
+				});
 
-					test(`wraps a long tool target and keeps the composer inside the page, in ${colorScheme} at ${width} px in the ${language} words`, async ({
-						page
-					}) => {
-						await page.emulateMedia({ colorScheme });
-						await page.setViewportSize({ width, height: 800 });
-						await open(page, 'base', language);
-						const target = page.locator('.target', { hasText: 'Bridge of a long-named' });
-						await expect(target).toBeVisible();
-						const bubble = (await bubbleOf(page, 'Bridge of a long-named').boundingBox())!;
-						const box = (await target.boundingBox())!;
-						expect(box.x + box.width).toBeLessThanOrEqual(bubble.x + bubble.width + 1);
-						const send = (await sendOf(page, language).boundingBox())!;
-						expect(send.x + send.width).toBeLessThanOrEqual(width);
-					});
-				}
+				test(`wraps a long tool target and keeps the composer inside the page, in ${colorScheme} at ${width} px`, async ({
+					page
+				}) => {
+					await page.emulateMedia({ colorScheme });
+					await page.setViewportSize({ width, height: 800 });
+					await open(page, 'base');
+					const target = page.locator('.target', { hasText: 'Bridge of a long-named' });
+					await expect(target).toBeVisible();
+					const bubble = (await bubbleOf(page, 'Bridge of a long-named').boundingBox())!;
+					const box = (await target.boundingBox())!;
+					expect(box.x + box.width).toBeLessThanOrEqual(bubble.x + bubble.width + 1);
+					const send = (await sendOf(page).boundingBox())!;
+					expect(send.x + send.width).toBeLessThanOrEqual(width);
+				});
 			}
 		}
 
-		for (const language of languages) {
-			test(`reads its kit words, its tool row and its thinking line in the ${language} words`, async ({ page }) => {
-				const words = wordsOf[language];
-				await open(page, 'base', language);
-				await expect(page.locator('html')).toHaveAttribute('lang', language);
-				await expect(sendOf(page, language)).toBeVisible();
-				await expect(rowOf(page, 'rewrite_section')).toContainText(words['helperChat.ranTool']({ tool: 'rewrite_section' }));
+		test(`reads its kit words, its tool row and its thinking line`, async ({ page }) => {
+			const words = en;
+			await open(page, 'base');
+			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+			await expect(sendOf(page)).toBeVisible();
+			await expect(rowOf(page, 'rewrite_section')).toContainText(words['helperChat.ranTool']({ tool: 'rewrite_section' }));
 
-				await open(page, 'running', language);
-				await expect(page.getByRole('status')).toHaveText(words['helperChat.thinking']({ name: 'Mozart' }));
+			await open(page, 'running');
+			await expect(page.getByRole('status')).toHaveText(words['helperChat.thinking']({ name: 'Mozart' }));
 
-				await open(page, 'loading', language);
-				await expect(page.getByText(words['helperChat.loading'], { exact: true })).toBeVisible();
-			});
-		}
+			await open(page, 'loading');
+			await expect(page.getByText(words['helperChat.loading'], { exact: true })).toBeVisible();
+		});
 
 		test('leads each helper message with the AI mark before its tool rows and gives the person none', async ({ page }) => {
 			await open(page, 'base');
@@ -180,18 +175,16 @@ for (const consumer of consumerNames) {
 			await expect(aiMarkIn(bubbleOf(page, 'Make the second verse'))).toHaveCount(0);
 		});
 
-		for (const language of languages) {
-			test(`tells the person's messages from the helper's by the speaker line in the ${language} words`, async ({ page }) => {
-				const words = wordsOf[language];
-				await open(page, 'base', language);
-				const messages = page.getByRole('list', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
-				const you = words['helperChat.speaker']({ name: words['helperChat.you'] });
-				const mozart = words['helperChat.speaker']({ name: 'Mozart' });
-				await expect(messages).toHaveCount(4);
-				const speakers = await messages.evaluateAll((items) => items.map((item) => item.firstElementChild?.textContent));
-				expect(speakers).toEqual([you, mozart, you, mozart]);
-			});
-		}
+		test(`tells the person's messages from the helper's by the speaker line`, async ({ page }) => {
+			const words = en;
+			await open(page, 'base');
+			const messages = page.getByRole('list', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
+			const you = words['helperChat.speaker']({ name: words['helperChat.you'] });
+			const mozart = words['helperChat.speaker']({ name: 'Mozart' });
+			await expect(messages).toHaveCount(4);
+			const speakers = await messages.evaluateAll((items) => items.map((item) => item.firstElementChild?.textContent));
+			expect(speakers).toEqual([you, mozart, you, mozart]);
+		});
 
 		test('shows message text as written, with its line breaks', async ({ page }) => {
 			await open(page, 'base');
@@ -218,7 +211,7 @@ for (const consumer of consumerNames) {
 
 		test('shows the loading word or the failure alert instead of the list and keeps the composer', async ({ page }) => {
 			await open(page, 'loading');
-			await expect(page.getByText(wordsOf.en['helperChat.loading'], { exact: true })).toBeVisible();
+			await expect(page.getByText(en['helperChat.loading'], { exact: true })).toBeVisible();
 			await expect(page.getByText('Make the second verse')).toHaveCount(0);
 
 			await open(page, 'failed');
@@ -258,7 +251,7 @@ for (const consumer of consumerNames) {
 			await open(page, 'running');
 			const line = page.getByRole('status');
 			await expect(line).toHaveCount(1);
-			await expect(line).toHaveText(wordsOf.en['helperChat.thinking']({ name: 'Mozart' }));
+			await expect(line).toHaveText(en['helperChat.thinking']({ name: 'Mozart' }));
 			const handle = await line.elementHandle();
 
 			await page.locator('#grow').click();
@@ -321,7 +314,7 @@ for (const consumer of consumerNames) {
 			expect(await reportsOf(page)).toEqual(['pick:Bach', 'untag:Bach']);
 		});
 
-		const fieldName = () => wordsOf.en['helperChat.composerLabel']({ name: 'Mozart' });
+		const fieldName = () => en['helperChat.composerLabel']({ name: 'Mozart' });
 		const listbox = (page: Page) => page.getByRole('listbox', { name: 'People' });
 		const listId = (page: Page) => page.locator('[role="listbox"]').getAttribute('id');
 

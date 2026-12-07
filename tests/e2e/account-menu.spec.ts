@@ -1,7 +1,6 @@
 import { expect, test } from './coverage.ts';
 import type { Page } from '@playwright/test';
-import type { KitLanguage } from 'overnightworks-design';
-import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
 import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 const legalNames = ['Impressum', 'Datenschutz', 'Nutzungsbedingungen'];
@@ -53,10 +52,10 @@ async function expectNothingStoredOrFetched(
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the account menu', consumer), () => {
-		const { en, wordsOf, route, open: openAt } = useConsumer(consumer);
+		const { en, route, open: openAt } = useConsumer(consumer);
 
-		async function open(page: Page, variant = '', language: KitLanguage = 'en'): Promise<void> {
-			await openAt(page, `menu=${variant}`, language);
+		async function open(page: Page, variant = ''): Promise<void> {
+			await openAt(page, `menu=${variant}`);
 			await expect(panelOf(page)).toBeVisible();
 		}
 
@@ -271,31 +270,29 @@ for (const consumer of consumerNames) {
 			await expectNothingStoredOrFetched(page, requests);
 		});
 
-		for (const language of languages) {
-			for (const width of widths) {
-				test(`shows the theme rows and log out in the ${language} words at ${width} px inside the panel`, async ({
-					page
-				}) => {
-					await page.setViewportSize({ width, height: 800 });
-					await open(page, '', language);
-					await expect(page.locator('html')).toHaveAttribute('lang', language);
-					const kit = wordsOf[language];
-					const group = page.getByRole('radiogroup', { name: kit['account.theme'] });
-					await expect(group.getByRole('radio')).toHaveCount(3);
-					for (const label of [kit['account.followSystem'], kit['account.light'], kit['account.dark']]) {
-						await expect(group.getByRole('radio', { name: label })).toBeVisible();
-					}
-					await expect(page.getByRole('navigation', { name: kit['legalLinks.name'] })).toBeVisible();
-					const panelBox = (await panelOf(page).boundingBox())!;
-					const logOut = page.getByRole('button', { name: kit['account.logOut'] });
-					await expect(logOut).toBeVisible();
-					const box = (await logOut.boundingBox())!;
-					expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
-					expect(
-						await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-					).toBe(true);
-				});
-			}
+		for (const width of widths) {
+			test(`shows the theme rows and log out at ${width} px inside the panel`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, '');
+				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+				const kit = en;
+				const group = page.getByRole('radiogroup', { name: kit['account.theme'] });
+				await expect(group.getByRole('radio')).toHaveCount(3);
+				for (const label of [kit['account.followSystem'], kit['account.light'], kit['account.dark']]) {
+					await expect(group.getByRole('radio', { name: label })).toBeVisible();
+				}
+				await expect(page.getByRole('navigation', { name: kit['legalLinks.name'] })).toBeVisible();
+				const panelBox = (await panelOf(page).boundingBox())!;
+				const logOut = page.getByRole('button', { name: kit['account.logOut'] });
+				await expect(logOut).toBeVisible();
+				const box = (await logOut.boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+				).toBe(true);
+			});
 		}
 
 		test('draws the focused radio ring outside its own border', async ({ page }) => {

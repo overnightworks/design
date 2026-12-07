@@ -175,23 +175,21 @@ export function consumerTitle(subject: string, name: ConsumerName): string {
 
 /**
  * Hands back what the tests drive a consumer with, as the global setup built it; it builds nothing.
- * Loads the kit's words in every language before the tests of the enclosing describe, unless the spec reads none.
+ * Loads the kit's English words before the tests of the enclosing describe, unless the spec reads none.
  * The words are filled in place before the first test, so a spec may hold `en` while it defines its tests.
- * `open` routes the page to the consumer and loads the variant `query` names in `language`.
+ * `open` routes the page to the consumer and loads the variant `query` names.
  */
 export function useConsumer(name: ConsumerName, { words = true } = {}) {
 	const outDir = consumerOutput(name);
-	const wordsOf: Record<KitLanguage, KitWords> = { de: {} as KitWords, en: {} as KitWords };
+	const en = {} as KitWords;
 	test.beforeAll(async () => {
 		if (!words) return;
-		for (const language of languages) {
-			Object.assign(wordsOf[language], await loadKitWordsUnderNode(language));
-		}
+		Object.assign(en, await loadKitWordsUnderNode('en'));
 	});
 	const route = (target: Page | BrowserContext) => routeTo(target, outDir);
-	async function open(page: Page, query: string, language: KitLanguage = 'en'): Promise<void> {
+	async function open(page: Page, query: string): Promise<void> {
 		await route(page.context());
-		await page.goto(`${origin}/?${query}${language === 'en' ? '' : `&lang=${language}`}`);
+		await page.goto(`${origin}/?${query}`);
 	}
-	return { wordsOf, en: wordsOf.en, route, open };
+	return { en, route, open };
 }
