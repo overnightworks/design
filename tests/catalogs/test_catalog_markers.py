@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from support.builders import FILE, GERMAN, POLISH, TRANSLATION_FILE, entry, family
 
@@ -11,6 +13,9 @@ from design.catalogs.catalog import (
     without_markers,
 )
 
+if TYPE_CHECKING:
+    from design.catalogs.catalog import RawEntry
+
 
 @pytest.mark.parametrize(
     ("text", "sentence"),
@@ -20,7 +25,9 @@ from design.catalogs.catalog import (
         pytest.param("A {#strong}{n} takes{/strong} {{#b}}", "A {n} takes {{#b}}", id="marked part"),
     ],
 )
-def test_without_markers_is_the_text_with_its_markers_removed_and_everything_else_as_written(text, sentence):
+def test_without_markers_is_the_text_with_its_markers_removed_and_everything_else_as_written(
+    text: str, sentence: str
+) -> None:
     assert without_markers(text) == sentence
 
 
@@ -44,7 +51,9 @@ MARKER_REFUSALS = [
 
 
 @pytest.mark.parametrize(("text", "named"), MARKER_REFUSALS)
-def test_read_source_refuses_a_malformed_marker_with_one_finding_naming_the_key_and_the_marker(text, named):
+def test_read_source_refuses_a_malformed_marker_with_one_finding_naming_the_key_and_the_marker(
+    text: str, named: str
+) -> None:
     """LANG-25."""
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", text),))
 
@@ -86,14 +95,14 @@ PAIRS_ONLY = "a part is written {#name}...{/name}, nothing after the name"
         ),
     ],
 )
-def test_read_source_says_which_rule_a_malformed_marker_breaks(text, problem):
+def test_read_source_says_which_rule_a_malformed_marker_breaks(text: str, problem: str) -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", text),))
 
     assert [finding.problem for finding in findings] == [problem]
 
 
 @pytest.mark.parametrize(("text", "named"), MARKER_REFUSALS)
-def test_read_translation_refuses_a_malformed_marker_with_one_finding_naming_the_key(text, named):
+def test_read_translation_refuses_a_malformed_marker_with_one_finding_naming_the_key(text: str, named: str) -> None:
     source = SourceCatalog(LanguageTag("de"), (Entry(Key("table.seatFree"), "Frei {#strong}hier{/strong}"),))
 
     _, findings = read_translation(
@@ -108,7 +117,7 @@ def test_read_translation_refuses_a_malformed_marker_with_one_finding_naming_the
     assert named in findings[0].problem
 
 
-def test_read_source_takes_a_marked_part_with_gaps_and_leaves_the_text_as_the_catalog_wrote_it():
+def test_read_source_takes_a_marked_part_with_gaps_and_leaves_the_text_as_the_catalog_wrote_it() -> None:
     text = "Archive {#strong}{count} takes{/strong} and delete {#strong}{deleted}{/strong}. {#code}x{/code}"
 
     catalog, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("retention.confirm", text),))
@@ -118,14 +127,14 @@ def test_read_source_takes_a_marked_part_with_gaps_and_leaves_the_text_as_the_ca
 
 
 @pytest.fixture
-def marked_source():
+def marked_source() -> SourceCatalog:
     return SourceCatalog(
         language=LanguageTag("de"),
         entries=(Entry(Key("home.powered"), "{#strong}A{/strong} und {#strong}B{/strong} mit {#code}{name}{/code}"),),
     )
 
 
-def powered(translation):
+def powered(translation: str) -> tuple[RawEntry, ...]:
     return (entry("home.powered", "{#strong}A{/strong} und {#strong}B{/strong} mit {#code}{name}{/code}", translation),)
 
 
@@ -139,7 +148,9 @@ def powered(translation):
         pytest.param("{#strong}Neu {name}{/strong} {#strong}X{/strong} {#code}y{/code}", id="gap into another part"),
     ],
 )
-def test_read_translation_takes_markers_moved_and_gaps_moved_into_or_out_of_a_part(marked_source, translation):
+def test_read_translation_takes_markers_moved_and_gaps_moved_into_or_out_of_a_part(
+    marked_source: SourceCatalog, translation: str
+) -> None:
     """LANG-25."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, powered(translation), marked_source)
 
@@ -167,8 +178,8 @@ def test_read_translation_takes_markers_moved_and_gaps_moved_into_or_out_of_a_pa
     ],
 )
 def test_read_translation_names_the_key_and_both_marker_multisets_of_a_translation_whose_markers_differ(
-    marked_source, translation, markers
-):
+    marked_source: SourceCatalog, translation: str, markers: str
+) -> None:
     """LANG-25."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, powered(translation), marked_source)
 
@@ -177,7 +188,9 @@ def test_read_translation_names_the_key_and_both_marker_multisets_of_a_translati
     ]
 
 
-def test_read_translation_reports_gaps_and_markers_that_both_differ_as_two_statements_of_one_finding_for_the_key():
+def test_read_translation_reports_gaps_and_markers_that_both_differ_as_two_statements_of_one_finding_for_the_key() -> (
+    None
+):
     source = SourceCatalog(LanguageTag("de"), (Entry(Key("table.seatFree"), "{#strong}{name}{/strong}"),))
 
     _, findings = read_translation(
@@ -197,7 +210,7 @@ def test_read_translation_reports_gaps_and_markers_that_both_differ_as_two_state
     ]
 
 
-def test_read_translation_names_a_marker_the_source_lacks():
+def test_read_translation_names_a_marker_the_source_lacks() -> None:
     source = SourceCatalog(LanguageTag("de"), (Entry(Key("table.seatFree"), "Frei"),))
 
     _, findings = read_translation(
@@ -215,7 +228,7 @@ def test_read_translation_names_a_marker_the_source_lacks():
 MARKED_SEATS = {"one": "{#strong}{count}{/strong} Platz", "other": "{#strong}{count}{/strong} Plätze"}
 
 
-def test_read_source_refuses_a_family_whose_entries_carry_different_markers_and_names_each_set():
+def test_read_source_refuses_a_family_whose_entries_carry_different_markers_and_names_each_set() -> None:
     """LANG-25."""
     texts = {"one": "{#strong}{count}{/strong} Platz", "other": "{count} Plätze"}
 
@@ -227,13 +240,13 @@ def test_read_source_refuses_a_family_whose_entries_carry_different_markers_and_
     ]
 
 
-def test_read_source_takes_a_family_whose_entries_carry_the_same_markers():
+def test_read_source_takes_a_family_whose_entries_carry_the_same_markers() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, family("table.seats", **MARKED_SEATS))
 
     assert findings == ()
 
 
-def test_read_translation_compares_the_markers_with_the_source_text_of_the_same_category_or_its_other():
+def test_read_translation_compares_the_markers_with_the_source_text_of_the_same_category_or_its_other() -> None:
     source = SourceCatalog(
         LanguageTag("de"), tuple(Entry(Key(f"table.seats.{category}"), text) for category, text in MARKED_SEATS.items())
     )

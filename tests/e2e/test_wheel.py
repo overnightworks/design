@@ -12,7 +12,7 @@ import threading
 import tomllib
 import zipfile
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import coverage
 import pytest
@@ -20,11 +20,14 @@ import pytest
 from design.catalogs.command import MISSING_EXTRA
 from design.catalogs.po_file import read_catalog
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
 REPOSITORY = Path(__file__).resolve().parent.parent.parent
 
 
 @pytest.fixture(scope="module")
-def installed_package(tmp_path_factory):
+def installed_package(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     """The package as a consumer gets it: built into a wheel, unpacked, imported from there."""
     root = tmp_path_factory.mktemp("wheel")
     subprocess.run(
@@ -49,37 +52,41 @@ def installed_package(tmp_path_factory):
     return wheel, Path(static)
 
 
-def test_wheel_top_level_is_the_design_package_and_its_dist_info(installed_package):
+def test_wheel_top_level_is_the_design_package_and_its_dist_info(installed_package: tuple[Path, Path]) -> None:
     wheel, _ = installed_package
     top_level = {name.split("/")[0] for name in zipfile.ZipFile(wheel).namelist()}
     assert top_level == {"design", f"{wheel.name.split('-py3')[0]}.dist-info"}
 
 
-def test_design_resolves_inside_the_unpacked_wheel(installed_package):
+def test_design_resolves_inside_the_unpacked_wheel(installed_package: tuple[Path, Path]) -> None:
     wheel, static = installed_package
     assert static.is_relative_to(wheel.parent / "site")
 
 
-def test_wheel_holds_the_stylesheet_the_fonts_and_both_licences(installed_package, font_files, licences):
+def test_wheel_holds_the_stylesheet_the_fonts_and_both_licences(
+    installed_package: tuple[Path, Path], font_files: set[str], licences: set[str]
+) -> None:
     _, static = installed_package
     assert (static / "design.css").is_file()
     assert {path.name for path in (static / "fonts").iterdir()} == font_files | licences
 
 
-def test_wheel_stylesheet_is_byte_equal_to_the_source_stylesheet(installed_package):
+def test_wheel_stylesheet_is_byte_equal_to_the_source_stylesheet(installed_package: tuple[Path, Path]) -> None:
     _, static = installed_package
     source = REPOSITORY / "src" / "design" / "static" / "design.css"
     assert (static / "design.css").read_bytes() == source.read_bytes()
 
 
-def test_wheel_holds_only_data_and_no_tests(installed_package):
+def test_wheel_holds_only_data_and_no_tests(installed_package: tuple[Path, Path]) -> None:
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
     assert not [name for name in names if name.startswith("tests")]
     assert not [name for name in names if name.endswith((".po", ".pot"))]
 
 
-def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the_catalogs(installed_package):
+def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the_catalogs(
+    installed_package: tuple[Path, Path],
+) -> None:
     """LANG-8."""
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
@@ -87,13 +94,15 @@ def test_the_wheels_python_modules_hold_one_test_helper_beside_the_words_and_the
     assert python_entries == {"__init__.py", "catalogs", "testing.py", "words.py"}
 
 
-def test_wheel_holds_no_svelte_component_and_no_component_build(installed_package):
+def test_wheel_holds_no_svelte_component_and_no_component_build(installed_package: tuple[Path, Path]) -> None:
     wheel, _ = installed_package
     names = zipfile.ZipFile(wheel).namelist()
     assert not [name for name in names if name.endswith(".svelte") or "svelte-dist" in name]
 
 
-def test_every_url_in_the_stylesheet_names_a_font_in_the_wheel(installed_package, font_files, stylesheet_urls):
+def test_every_url_in_the_stylesheet_names_a_font_in_the_wheel(
+    installed_package: tuple[Path, Path], font_files: set[str], stylesheet_urls: Callable[[Path], list[str]]
+) -> None:
     _, static = installed_package
     urls = stylesheet_urls(static / "design.css")
     assert len(urls) == len(font_files)
@@ -101,9 +110,10 @@ def test_every_url_in_the_stylesheet_names_a_font_in_the_wheel(installed_package
         assert (static / url).is_file(), url
 
 
-def top_level_rules(stylesheet):
+def top_level_rules(stylesheet: str) -> dict[str, list[str]]:
     """Selector to body of each top-level rule; raises when braces do not balance."""
-    rules, depth, selector_start, body_start, selector = {}, 0, 0, 0, ""
+    rules: dict[str, list[str]] = {}
+    depth, selector_start, body_start, selector = 0, 0, 0, ""
     for index, character in enumerate(stylesheet):
         if character == "{":
             if depth == 0:
@@ -120,7 +130,9 @@ def top_level_rules(stylesheet):
     return rules
 
 
-def test_every_class_the_stylesheet_reference_documents_is_a_selector_of_the_stylesheet(installed_package):
+def test_every_class_the_stylesheet_reference_documents_is_a_selector_of_the_stylesheet(
+    installed_package: tuple[Path, Path],
+) -> None:
     _, static = installed_package
     reference = (REPOSITORY / "docs" / "stylesheet.md").read_text()
     documented = {name for attribute in re.findall(r'class="([^"]+)"', reference) for name in attribute.split()}
@@ -130,7 +142,7 @@ def test_every_class_the_stylesheet_reference_documents_is_a_selector_of_the_sty
     assert documented <= drawn, documented - drawn
 
 
-def test_the_stylesheet_uses_no_light_dark_function(installed_package):
+def test_the_stylesheet_uses_no_light_dark_function(installed_package: tuple[Path, Path]) -> None:
     _, static = installed_package
     assert "light-dark(" not in (static / "design.css").read_text()
 
@@ -140,7 +152,7 @@ STAGE_SELECTOR = ":root"
 DARK_SELECTOR = "[data-theme='dark']"
 
 
-def body_of(rules, selector):
+def body_of(rules: dict[str, list[str]], selector: str) -> str:
     """Body of the one top-level rule whose selector list names every member of the selector."""
     wanted = {part.strip() for part in selector.split(",")}
     (body,) = [
@@ -152,7 +164,9 @@ def body_of(rules, selector):
     return body
 
 
-def test_light_is_the_no_choice_case_and_dark_follows_the_device_or_the_attribute(installed_package):
+def test_light_is_the_no_choice_case_and_dark_follows_the_device_or_the_attribute(
+    installed_package: tuple[Path, Path],
+) -> None:
     _, static = installed_package
     rules = top_level_rules((static / "design.css").read_text())
     (device_dark,) = rules["@media (prefers-color-scheme: dark)"]
@@ -170,13 +184,13 @@ def test_light_is_the_no_choice_case_and_dark_follows_the_device_or_the_attribut
 COLOUR = re.compile(r"#[0-9a-f]{3,8}|rgba?\([0-9., ]+\)")
 
 
-def declarations(body):
+def declarations(body: str) -> dict[str, str]:
     """Custom property and color-scheme declarations of a rule body, name to value."""
     return dict(re.findall(r"^\s+(--[a-z0-9-]+|color-scheme):\s*(.+?);$", body, re.MULTILINE))
 
 
 @pytest.fixture
-def scheme_declarations(installed_package):
+def scheme_declarations(installed_package: tuple[Path, Path]) -> dict[str, dict[str, str]]:
     _, static = installed_package
     rules = top_level_rules((static / "design.css").read_text())
     (device_dark,) = rules["@media (prefers-color-scheme: dark)"]
@@ -189,7 +203,9 @@ def scheme_declarations(installed_package):
     }
 
 
-def test_token_list_holds_exactly_the_properties_the_stylesheet_defines(installed_package, scheme_declarations):
+def test_token_list_holds_exactly_the_properties_the_stylesheet_defines(
+    installed_package: tuple[Path, Path], scheme_declarations: dict[str, dict[str, str]]
+) -> None:
     _, static = installed_package
     listing = subprocess.run(
         [str(REPOSITORY / "scripts" / "list_tokens"), str(static / "design.css")],
@@ -201,14 +217,18 @@ def test_token_list_holds_exactly_the_properties_the_stylesheet_defines(installe
     assert listing == sorted(defined)
 
 
-def test_the_stage_tokens_are_the_same_in_both_themes_and_no_theme_block_redefines_them(scheme_declarations):
+def test_the_stage_tokens_are_the_same_in_both_themes_and_no_theme_block_redefines_them(
+    scheme_declarations: dict[str, dict[str, str]],
+) -> None:
     stage = scheme_declarations["stage"].keys()
     assert stage
     for case in ("light", "dark attribute", "dark device"):
         assert not stage & scheme_declarations[case].keys(), case
 
 
-def test_every_colour_token_of_light_is_defined_in_both_dark_blocks_as_a_colour(scheme_declarations):
+def test_every_colour_token_of_light_is_defined_in_both_dark_blocks_as_a_colour(
+    scheme_declarations: dict[str, dict[str, str]],
+) -> None:
     light = scheme_declarations["light"]
     colour_tokens = {name for name, value in light.items() if COLOUR.fullmatch(value)}
     assert colour_tokens
@@ -218,18 +238,20 @@ def test_every_colour_token_of_light_is_defined_in_both_dark_blocks_as_a_colour(
             assert COLOUR.fullmatch(scheme_declarations[case][name]), (case, name)
 
 
-def test_the_tokens_dark_does_not_redefine_are_no_colours(scheme_declarations):
+def test_the_tokens_dark_does_not_redefine_are_no_colours(scheme_declarations: dict[str, dict[str, str]]) -> None:
     light = scheme_declarations["light"]
     for case in ("dark attribute", "dark device"):
         for name in light.keys() - scheme_declarations[case].keys():
             assert not COLOUR.fullmatch(light[name]), (case, name)
 
 
-def test_both_dark_blocks_define_the_same_values_in_full(scheme_declarations):
+def test_both_dark_blocks_define_the_same_values_in_full(scheme_declarations: dict[str, dict[str, str]]) -> None:
     assert scheme_declarations["dark attribute"] == scheme_declarations["dark device"]
 
 
-def test_wheel_installs_the_declared_commands_and_offers_the_declared_extras(installed_package):
+def test_wheel_installs_the_declared_commands_and_offers_the_declared_extras(
+    installed_package: tuple[Path, Path],
+) -> None:
     wheel, _ = installed_package
     archive = zipfile.ZipFile(wheel)
     (entry_points_name,) = [name for name in archive.namelist() if name.endswith(".dist-info/entry_points.txt")]
@@ -240,11 +262,16 @@ def test_wheel_installs_the_declared_commands_and_offers_the_declared_extras(ins
     declared = tomllib.loads((REPOSITORY / "pyproject.toml").read_text())["project"]
 
     assert dict(entry_points["console_scripts"]) == declared["scripts"]
-    assert sorted(metadata.get_all("Provides-Extra")) == sorted(declared["optional-dependencies"])
+    provides = metadata.get_all("Provides-Extra")
+    assert provides is not None
+    assert sorted(provides) == sorted(declared["optional-dependencies"])
     shipped = metadata.get_all("Requires-Dist")
+    assert shipped is not None
     for extra, requirements in declared["optional-dependencies"].items():
         for requirement in requirements:
-            name = re.match(r"[A-Za-z0-9_.-]+", requirement)[0].lower()
+            matched = re.match(r"[A-Za-z0-9_.-]+", requirement)
+            assert matched is not None
+            name = matched[0].lower()
             assert any(
                 line.lower().startswith(name) and re.search(rf"extra == ['\"]{extra}['\"]", line) for line in shipped
             ), (extra, requirement)
@@ -254,7 +281,7 @@ def test_wheel_installs_the_declared_commands_and_offers_the_declared_extras(ins
 
 
 @pytest.fixture
-def wheel_environment(installed_package, tmp_path):
+def wheel_environment(installed_package: tuple[Path, Path], tmp_path: Path) -> dict[str, str]:
     """The environment of a subprocess that imports the wheel; it adds its measurement to the run that spawned it."""
     wheel, _ = installed_package
     running = coverage.Coverage.current()
@@ -279,7 +306,9 @@ def wheel_environment(installed_package, tmp_path):
 
 
 @pytest.fixture
-def run_declared_command(installed_package, wheel_environment, tmp_path):
+def run_declared_command(
+    installed_package: tuple[Path, Path], wheel_environment: dict[str, str], tmp_path: Path
+) -> Callable[..., subprocess.CompletedProcess[str]]:
     """Runs the declared console script from the unpacked wheel in an empty project; only the wheel is importable."""
     wheel, _ = installed_package
     module, function = tomllib.loads((REPOSITORY / "pyproject.toml").read_text())["project"]["scripts"][
@@ -320,14 +349,18 @@ def run_declared_command(installed_package, wheel_environment, tmp_path):
     return run
 
 
-def test_declared_command_without_babel_fails_with_a_sentence_naming_the_extra(run_declared_command):
+def test_declared_command_without_babel_fails_with_a_sentence_naming_the_extra(
+    run_declared_command: Callable[..., subprocess.CompletedProcess[str]],
+) -> None:
     result = run_declared_command()
 
     assert result.returncode != 0
     assert MISSING_EXTRA in result.stderr
 
 
-def test_declared_command_does_not_call_a_broken_babel_a_missing_extra(run_declared_command, tmp_path):
+def test_declared_command_does_not_call_a_broken_babel_a_missing_extra(
+    run_declared_command: Callable[..., subprocess.CompletedProcess[str]], tmp_path: Path
+) -> None:
     broken = tmp_path / "broken"
     (broken / "babel").mkdir(parents=True)
     (broken / "babel" / "__init__.py").write_text("import a_dependency_babel_needs\n")
@@ -339,7 +372,7 @@ def test_declared_command_does_not_call_a_broken_babel_a_missing_extra(run_decla
     assert MISSING_EXTRA not in result.stderr
 
 
-def test_wheel_holds_every_module_of_the_catalogs_package(installed_package):
+def test_wheel_holds_every_module_of_the_catalogs_package(installed_package: tuple[Path, Path]) -> None:
     wheel, _ = installed_package
     names = set(zipfile.ZipFile(wheel).namelist())
     modules = {path.name for path in (REPOSITORY / "src" / "design" / "catalogs").glob("*.py")}
@@ -348,14 +381,14 @@ def test_wheel_holds_every_module_of_the_catalogs_package(installed_package):
 
 
 @pytest.mark.parametrize("member", ["design/words.py", "design/py.typed"], ids=["kit words module", "typed marker"])
-def test_wheel_holds(installed_package, member):
+def test_wheel_holds(installed_package: tuple[Path, Path], member: str) -> None:
     wheel, _ = installed_package
     assert member in zipfile.ZipFile(wheel).namelist()
 
 
 def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
-    installed_package, diagnostics, tmp_path
-):
+    installed_package: tuple[Path, Path], diagnostics: Callable[..., list[str]], tmp_path: Path
+) -> None:
     wheel, _ = installed_package
     consumer_environment = tmp_path / "consumer-venv"
     subprocess.run(["uv", "venv", str(consumer_environment)], check=True, capture_output=True)
@@ -373,7 +406,9 @@ def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
 
 
 @pytest.fixture
-def kit_words_probe(installed_package, tmp_path):
+def kit_words_probe(
+    installed_package: tuple[Path, Path], tmp_path: Path
+) -> Callable[[str], subprocess.CompletedProcess[str]]:
     """Runs a snippet against the wheel's `design.words` alone; -S keeps Babel out of the import path."""
     wheel, _ = installed_package
 
@@ -390,7 +425,9 @@ def kit_words_probe(installed_package, tmp_path):
     return run
 
 
-def test_kit_words_import_without_the_catalogs_extra_and_list_the_catalogs_languages(kit_words_probe):
+def test_kit_words_import_without_the_catalogs_extra_and_list_the_catalogs_languages(
+    kit_words_probe: Callable[[str], subprocess.CompletedProcess[str]],
+) -> None:
     result = kit_words_probe("print(json.dumps(sorted(words.LANGUAGES)))")
 
     assert result.returncode == 0, result.stderr
@@ -398,7 +435,9 @@ def test_kit_words_import_without_the_catalogs_extra_and_list_the_catalogs_langu
 
 
 @pytest.mark.parametrize("key", ["account.logOut", "legalLinks.name"])
-def test_kit_words_give_the_german_text_of_a_key(kit_words_probe, key):
+def test_kit_words_give_the_german_text_of_a_key(
+    kit_words_probe: Callable[[str], subprocess.CompletedProcess[str]], key: str
+) -> None:
     german = next(
         entry.text for entry in read_catalog(REPOSITORY / "src" / "catalogs" / "de.po").entries if entry.context == key
     )
@@ -409,7 +448,7 @@ def test_kit_words_give_the_german_text_of_a_key(kit_words_probe, key):
     assert result.stdout.strip() == german
 
 
-def test_kit_words_refuse_an_unknown_key(kit_words_probe):
+def test_kit_words_refuse_an_unknown_key(kit_words_probe: Callable[[str], subprocess.CompletedProcess[str]]) -> None:
     result = kit_words_probe("words.text('de', 'account.noSuchWord')")
 
     assert result.returncode != 0
@@ -419,12 +458,12 @@ def test_kit_words_refuse_an_unknown_key(kit_words_probe):
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     @override
-    def log_message(self, format, *args):
+    def log_message(self, format: str, *args: object) -> None:
         """Serves without writing a line per request."""
 
 
 @pytest.fixture
-def wheel_url(installed_package):
+def wheel_url(installed_package: tuple[Path, Path]) -> Iterator[str]:
     """The built wheel on a local HTTP server, where a consumer's pin points to a release asset."""
     wheel, _ = installed_package
     handler = functools.partial(QuietHandler, directory=wheel.parent)
@@ -437,11 +476,13 @@ def wheel_url(installed_package):
 
 
 @pytest.fixture
-def install_pinned(installed_package, wheel_url, tmp_path):
+def install_pinned(
+    installed_package: tuple[Path, Path], wheel_url: str, tmp_path: Path
+) -> tuple[Callable[[str], subprocess.CompletedProcess[str]], str]:
     """Installs the wheel the way an app pins it: by URL with a `#sha256=` fragment."""
     wheel, _ = installed_package
 
-    def install(sha256):
+    def install(sha256: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 "uv",
@@ -461,7 +502,9 @@ def install_pinned(installed_package, wheel_url, tmp_path):
     return install, hashlib.sha256(wheel.read_bytes()).hexdigest()
 
 
-def test_install_by_url_with_the_wheels_hash_succeeds(install_pinned):
+def test_install_by_url_with_the_wheels_hash_succeeds(
+    install_pinned: tuple[Callable[[str], subprocess.CompletedProcess[str]], str],
+) -> None:
     install, wheel_hash = install_pinned
 
     result = install(wheel_hash)
@@ -469,7 +512,9 @@ def test_install_by_url_with_the_wheels_hash_succeeds(install_pinned):
     assert result.returncode == 0, result.stderr
 
 
-def test_install_by_url_with_another_hash_fails_naming_both_hashes(install_pinned):
+def test_install_by_url_with_another_hash_fails_naming_both_hashes(
+    install_pinned: tuple[Callable[[str], subprocess.CompletedProcess[str]], str],
+) -> None:
     install, wheel_hash = install_pinned
     wrong_hash = "0" * 64
 
@@ -515,8 +560,8 @@ print(json.dumps(outcomes))
 
 
 def test_the_wheels_render_pass_raises_on_the_fixture_page_the_text_the_tarballs_raises(
-    installed_package, wheel_environment
-):
+    installed_package: tuple[Path, Path], wheel_environment: dict[str, str]
+) -> None:
     """LANG-8."""
     wheel, _ = installed_package
     fixture = REPOSITORY / "tests" / "e2e" / "render-pass"

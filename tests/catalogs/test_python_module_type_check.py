@@ -1,11 +1,20 @@
+from typing import TYPE_CHECKING
+
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from support.builders import CatalogSpec, ModuleTextBuilder
+
+type Diagnostics = Callable[..., list[str]]
 
 
 @pytest.fixture
-def scenario():
+def scenario() -> Callable[[str], tuple[tuple[CatalogSpec, ...], str]]:
     """The catalogs of a kind of catalog and a caller of the module generated from them."""
 
-    def build(kind: str) -> tuple[tuple[tuple[str, dict[str, str]], ...], str]:
+    def build(kind: str) -> tuple[tuple[CatalogSpec, ...], str]:
         plain = {"app_name": "Skat"}
         gaps = {"chat_greeting": "Hallo {name}"}
         families = {"table_seats_one": "{count} Platz", "table_seats_other": "{count} Plätze"}
@@ -16,7 +25,7 @@ def scenario():
             "table_seats_other": "{count} miejsca",
         }
         text_import = "from words import text\n\n"
-        return {
+        scenarios: dict[str, tuple[tuple[CatalogSpec, ...], str]] = {
             "plain texts only": ((("de", plain),), text_import + 'sentence = text("de", "app.name")'),
             "gaps only": ((("de", gaps),), text_import + 'sentence = text("de", "chat.greeting", name="Eva")'),
             "plural families only": (
@@ -31,16 +40,22 @@ def scenario():
                 (("de", {}),),
                 "from words import SOURCE_LANGUAGE, WORDS\n\nwords = WORDS[SOURCE_LANGUAGE]",
             ),
-        }[kind]
+        }
+        return scenarios[kind]
 
     return build
 
 
 @pytest.mark.parametrize("kind", ["plain texts only", "gaps only", "plural families only", "mixed", "empty"])
-def test_a_generated_module_and_its_caller_pass_pyright_strict(diagnostics, module_text, scenario, kind):
+def test_a_generated_module_and_its_caller_pass_pyright_strict(
+    diagnostics: Diagnostics,
+    module_text: ModuleTextBuilder,
+    scenario: Callable[[str], tuple[tuple[CatalogSpec, ...], str]],
+    kind: str,
+) -> None:
     catalogs, caller = scenario(kind)
 
-    assert diagnostics(words=module_text(*catalogs), caller=caller) == []
+    assert diagnostics(words=module_text(catalogs[0], *catalogs[1:]), caller=caller) == []
 
 
 PLAIN = {"app_name": "Skat"}
@@ -103,8 +118,8 @@ RIGHT_CALLS = (
     ],
 )
 def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyright_strict(
-    diagnostics, module_text, texts, caller
-):
+    diagnostics: Diagnostics, module_text: ModuleTextBuilder, texts: dict[str, str], caller: str
+) -> None:
     """LANG-26."""
     assert diagnostics(words=module_text(("de", texts)), caller=caller) == []
 
@@ -153,8 +168,8 @@ def test_a_caller_passing_the_gaps_of_a_key_to_the_message_functions_passes_pyri
     ],
 )
 def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_strict_at_every_call(
-    diagnostics, module_text, texts, calls
-):
+    diagnostics: Diagnostics, module_text: ModuleTextBuilder, texts: dict[str, str], calls: list[str]
+) -> None:
     """LANG-26."""
     found = diagnostics(words=module_text(("de", texts)), caller="import words\n\n" + "\n".join(calls))
 
@@ -162,7 +177,9 @@ def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_str
 
 
 @pytest.mark.parametrize("texts", [{}, MARKED], ids=["empty", "all marked"])
-def test_a_module_of_a_catalog_without_a_message_key_has_no_message_functions(diagnostics, module_text, texts):
+def test_a_module_of_a_catalog_without_a_message_key_has_no_message_functions(
+    diagnostics: Diagnostics, module_text: ModuleTextBuilder, texts: dict[str, str]
+) -> None:
     found = diagnostics(words=module_text(("de", texts)), caller="import words\n\nwords.message\n")
 
     assert "reportAttributeAccessIssue" in {line.split(":")[0] for line in found}
