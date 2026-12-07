@@ -1,3 +1,4 @@
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -339,12 +340,12 @@ def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by
     source_catalog: SourceCatalogBuilder,
 ) -> None:
     """LANG-14."""
-    loader = render_loader(source_catalog(app_name="Skat"), (LanguageTag("pl"), LanguageTag("pt-BR")))
+    loader = render_loader(source_catalog(app_name="Skat"), (LanguageTag("pl"), LanguageTag("pt-BR")), messages=False)
 
-    assert loader.startswith(
+    assert loader == (
         "// Generated from the catalogs by design-catalogs. Do not edit.\n"
         "\n"
-        'import type { Key, Words } from "./de.js";\n'
+        'import type { Words } from "./de.js";\n'
         "\n"
         'export const languages = ["de", "pl", "pt-BR"] as const;\n'
         "export type Language = (typeof languages)[number];\n"
@@ -362,7 +363,9 @@ def test_render_loader_lists_the_languages_source_first_and_loads_each_module_by
 def test_render_loader_lists_the_source_alone_when_there_is_no_translation(
     source_catalog: SourceCatalogBuilder,
 ) -> None:
-    assert 'export const languages = ["de"] as const;\n' in render_loader(source_catalog(app_name="Skat"), ())
+    assert 'export const languages = ["de"] as const;\n' in render_loader(
+        source_catalog(app_name="Skat"), (), messages=False
+    )
 
 
 @pytest.mark.parametrize(
@@ -379,11 +382,23 @@ def test_render_loader_lists_the_source_alone_when_there_is_no_translation(
 def test_render_loader_writes_the_message_type_the_family_keys_and_the_renderer(
     source_catalog: SourceCatalogBuilder, texts: dict[str, str], families: str
 ) -> None:
-    loader = render_loader(source_catalog(**texts), ())
+    loader = render_loader(source_catalog(**texts), (), messages=True)
 
+    assert 'import type { Key, Words } from "./de.js";\n' in loader
     assert f"const families: ReadonlySet<string> = new Set({families});\n" in loader
     assert "export type Message = " in loader
     assert "export const messageText = " in loader
+
+
+@pytest.mark.parametrize("name", ["Message", "MessageKey", "MarkedKey", "messageText", "families", "Key"])
+def test_render_loader_without_the_message_section_writes_none_of_its_members(
+    source_catalog: SourceCatalogBuilder, name: str
+) -> None:
+    loader = render_loader(
+        source_catalog(table_seats_one="{count}", table_seats_other="{count}", app_name="Skat"), (), messages=False
+    )
+
+    assert not re.search(rf"\b{name}\b", loader)
 
 
 def test_load_words_resolves_to_the_words_of_the_language(run_loader: RunLoader) -> None:

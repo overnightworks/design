@@ -63,13 +63,15 @@ def source_catalog(catalog: CatalogBuilder) -> SourceCatalogBuilder:
 
 @pytest.fixture
 def module_text(catalog: CatalogBuilder) -> ModuleTextBuilder:
-    """The module of a source and its translations, each given as a language and its `surface_name: text` pairs."""
+    """The module of a source and its translations, each given as a language and its `surface_name: text` pairs, with
+    the message section unless `messages` is off."""
 
-    def build(source: CatalogSpec, *translations: CatalogSpec) -> str:
+    def build(source: CatalogSpec, *translations: CatalogSpec, messages: bool = True) -> str:
         return render(
             catalog(SourceCatalog, *source),
             tuple(catalog(TranslationCatalog, *translation) for translation in translations),
             plural_rule,
+            messages=messages,
         )
 
     return build
@@ -113,7 +115,7 @@ def source_path(project: Path) -> Path:
 def declare(project: Path) -> DeclareWriter:
     """Writes the app's root pyproject.toml with a `[tool.design-catalogs]` table of the given keys."""
 
-    def write(**table: str) -> None:
+    def write(**table: str | bool) -> None:
         lines = ["[tool.design-catalogs]", *(f"{key} = {json.dumps(value)}" for key, value in table.items())]
         (project / "pyproject.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -199,13 +201,14 @@ def load(tmp_path: Path, import_module: Callable[[Path], WordsModule]) -> Callab
 @pytest.fixture
 def run_loader(catalog: CatalogBuilder, evaluate: Callable[[dict[str, str], str], object]) -> RunLoader:
     """Runs a probe over the loader and the modules of the given catalogs, each a language and its texts, the first
-    the source (by default `de` and `pl` with one plain text), in Node.
+    the source (by default `de` and `pl` with one plain text), in Node; the loader has the message section unless
+    `messages` is off.
 
     The modules import each other by their `.js` ending, which a bundler maps to the `.ts` file; the hook does the
     same for Node.
     """
 
-    def run(probe: str, *catalogs: CatalogSpec) -> object:
+    def run(probe: str, *catalogs: CatalogSpec, messages: bool = True) -> object:
         specs: Sequence[CatalogSpec] = catalogs or (
             ("de", {"table_seatFree": "Frei"}),
             ("pl", {"table_seatFree": "Wolne"}),
@@ -223,7 +226,9 @@ def run_loader(catalog: CatalogBuilder, evaluate: Callable[[dict[str, str], str]
                 f"{translation.language.value}.ts": render_translation(translation, source.language)
                 for translation in translations
             },
-            "index.ts": render_loader(source, tuple(translation.language for translation in translations)),
+            "index.ts": render_loader(
+                source, tuple(translation.language for translation in translations), messages=messages
+            ),
         }
         return evaluate(
             modules,

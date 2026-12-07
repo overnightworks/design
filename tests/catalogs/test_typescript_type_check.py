@@ -36,11 +36,13 @@ def target_of(catalog: CatalogBuilder) -> RenderTexts:
 
 
 def type_check(
-    directory: Path, probe: str, target: str = "", *, catalog: SourceCatalog
+    directory: Path, probe: str, target: str = "", *, catalog: SourceCatalog, messages: bool = True
 ) -> subprocess.CompletedProcess[str]:
     (directory / "de.ts").write_text(render(catalog), encoding="utf-8")
     (directory / "pl.ts").write_text(target, encoding="utf-8")
-    (directory / "index.ts").write_text(render_loader(catalog, (LanguageTag("pl"),)), encoding="utf-8")
+    (directory / "index.ts").write_text(
+        render_loader(catalog, (LanguageTag("pl"),), messages=messages), encoding="utf-8"
+    )
     (directory / "consumer.ts").write_text(probe, encoding="utf-8")
     return subprocess.run(
         [
@@ -589,6 +591,14 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(
     result = type_check(tmp_path, probe, target, catalog=catalog(SourceCatalog, "de", texts))
 
     assert result.returncode == 0, result.stdout
+
+
+def test_a_loader_without_the_message_section_passes_tsc_strict(
+    tmp_path: Path, every_kind_catalog: SourceCatalog, polish: str
+) -> None:
+    kept = 'import { languages, loadWords } from "./index";\nexport const kept = [languages, loadWords];\n'
+
+    assert type_check(tmp_path, kept, polish, catalog=every_kind_catalog, messages=False).returncode == 0
 
 
 @pytest.mark.parametrize(

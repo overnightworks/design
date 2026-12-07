@@ -45,7 +45,7 @@ class SourceCatalogBuilder(Protocol):
 
 
 class ModuleTextBuilder(Protocol):
-    def __call__(self, source: CatalogSpec, *translations: CatalogSpec) -> str: ...
+    def __call__(self, source: CatalogSpec, *translations: CatalogSpec, messages: bool = True) -> str: ...
 
 
 class BlockBuilder(Protocol):
@@ -57,11 +57,11 @@ class CatalogTextBuilder(Protocol):
 
 
 class DeclareWriter(Protocol):
-    def __call__(self, **table: str) -> None: ...
+    def __call__(self, **table: str | bool) -> None: ...
 
 
 class RunLoader(Protocol):
-    def __call__(self, probe: str, *catalogs: CatalogSpec) -> object: ...
+    def __call__(self, probe: str, *catalogs: CatalogSpec, messages: bool = True) -> object: ...
 
 
 class MessagesProbe(Protocol):
