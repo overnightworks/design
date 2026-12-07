@@ -229,8 +229,9 @@ webauth's host contract holds "A person's language" and "The page shell" for the
     {/each}
   </p>
   ```
-- LANG-26: Where the declaration sets `messages = true`, `message` and `message_of` give the token `{"key": key, "values": values}` (`count` a number, other gaps strings), refusing a marked key or misfitting values; the loader's `Message` accepts exactly that JSON.
-- LANG-27: Where the declaration sets `messages = true`, the loader's `messageText(words, message)` gives a token's sentence in the language of the given words, as `text` and those words give its key and values, and `undefined` for a key the words lack.
+- LANG-26: The Python module's `message` and `message_of` give the token as `{"key": key, "values": values}`, `count` a number and every other gap a string, and refuse a marked key or misfitting values; the loader's `Message` type accepts exactly that JSON.
+- LANG-27: The loader's `messageText(words, message)` gives a token's sentence in the language of the given words, as `text` and those words give its key and values, and `undefined` for a key the words lack.
+- LANG-26 and LANG-27 hold for a module whose declaration sets `messages = true`.
 
 ### Proposed: rules held by review
 
