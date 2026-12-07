@@ -229,20 +229,27 @@ def test_a_family_function_chooses_the_sentence_of_the_category_its_language_giv
     assert evaluate({f"{language}.ts": module}, call_seats(counts, language)) == expected
 
 
-def test_a_family_function_falls_back_to_other_for_a_category_the_family_lacks(evaluate, translation_family_catalog):
-    module = render_translation(translation_family_catalog("fr", one="eins", other="viele"), LanguageTag("de"))
-
-    assert evaluate({"fr.ts": module}, call_seats((1, 1000000), "fr")) == ["eins", "viele"]
-
-
-def test_a_family_function_returns_a_category_sentence_that_leaves_out_the_count_without_it(
-    evaluate, translation_family_catalog
+@pytest.mark.parametrize(
+    ("language", "texts", "counts", "expected"),
+    [
+        pytest.param(
+            "fr", {"one": "eins", "other": "viele"}, (1, 1000000), ["eins", "viele"], id="other for a missing category"
+        ),
+        pytest.param(
+            "de",
+            {"one": "Ein Platz frei", "other": "{count} Plätze frei"},
+            (1, 3),
+            ["Ein Platz frei", "3 Plätze frei"],
+            id="a category sentence that leaves out the count",
+        ),
+    ],
+)
+def test_a_family_function_returns_the_sentence_of_the_category_it_chooses(
+    evaluate, translation_family_catalog, language, texts, counts, expected
 ):
-    module = render_translation(
-        translation_family_catalog("de", one="Ein Platz frei", other="{count} Plätze frei"), LanguageTag("de")
-    )
+    module = render_translation(translation_family_catalog(language, **texts), LanguageTag("de"))
 
-    assert evaluate({"de.ts": module}, call_seats((1, 3), "de")) == ["Ein Platz frei", "3 Plätze frei"]
+    assert evaluate({f"{language}.ts": module}, call_seats(counts, language)) == expected
 
 
 def test_a_family_function_fills_the_gaps_beside_the_count(evaluate, translation_family_catalog):
