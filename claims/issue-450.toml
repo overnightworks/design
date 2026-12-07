@@ -1,0 +1,8 @@
+claim_id = "e0c6bab0d9974fafabbb905a61f1b9ba"
+agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+role = "builder"
+base = "e52352bb70bda6611eac32357fc893a6b5d86f8a"
+branch = "claude/issue-450-the-generated-words-module-carries-no-me"
+scope = ["docs/languages.md", "src/design/catalogs", "src/design/words.py", "src/lib/words", "tests/catalogs"]
+opened_commit = "e60c39ebe4431515e55f79cffd594903d33d96dc"
+whole_reason = "The declaration key, both generators, their generated output, their tests and the document that states LANG-26 and LANG-27 change together."
