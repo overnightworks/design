@@ -1,4 +1,5 @@
 from pathlib import PurePosixPath
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -14,6 +15,10 @@ from design.catalogs import (
 from design.catalogs.declaration import DEFAULT
 from design.catalogs.po_file import read_catalog, write_synced
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
 PLURAL = 'msgctxt "table.seats"\nmsgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0] "Seat"\nmsgstr[1] ""\n'
 
 
@@ -26,7 +31,7 @@ PLURAL = 'msgctxt "table.seats"\nmsgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0
         pytest.param('[tool.design-catalogs]\nsource = "en"\n', id="a table without catalogs"),
     ],
 )
-def test_catalog_directory_is_the_generators_default_where_nothing_declares_one(pyproject_text):
+def test_catalog_directory_is_the_generators_default_where_nothing_declares_one(pyproject_text: str | None) -> None:
     """LANG-23."""
     assert catalog_directory(pyproject_text) == PurePosixPath(DEFAULT.catalogs.as_posix())
 
@@ -38,7 +43,7 @@ def test_catalog_directory_is_the_generators_default_where_nothing_declares_one(
         pytest.param("web/./locales/", "web/locales", id="normal form"),
     ],
 )
-def test_catalog_directory_is_the_declared_directory_in_posix_form(declared, directory):
+def test_catalog_directory_is_the_declared_directory_in_posix_form(declared: str, directory: str) -> None:
     """LANG-23."""
     text = f'[tool.design-catalogs]\ncatalogs = "{declared}"\n'
 
@@ -54,12 +59,12 @@ def test_catalog_directory_is_the_declared_directory_in_posix_form(declared, dir
         pytest.param('[tool.design-catalogs]\nother = "x"\n', "unknown key 'other'", id="unknown key"),
     ],
 )
-def test_catalog_directory_refuses_a_broken_pyproject_in_one_sentence(pyproject_text, named):
+def test_catalog_directory_refuses_a_broken_pyproject_in_one_sentence(pyproject_text: str, named: str) -> None:
     with pytest.raises(DeclarationError, match=named):
         catalog_directory(pyproject_text)
 
 
-def test_parse_catalog_returns_the_header_language_and_every_entry_in_file_order():
+def test_parse_catalog_returns_the_header_language_and_every_entry_in_file_order() -> None:
     content = (
         'msgid ""\nmsgstr ""\n"Language: de\\n"\n\n'
         'msgctxt "a.b"\nmsgid "Eins"\nmsgstr ""\n\n'
@@ -92,7 +97,7 @@ def test_parse_catalog_returns_the_header_language_and_every_entry_in_file_order
         ),
     ],
 )
-def test_parse_catalog_leaves_out_an_obsolete_entry(content, kept):
+def test_parse_catalog_leaves_out_an_obsolete_entry(content: str, kept: str) -> None:
     assert [entry.msgid for entry in parse_catalog(content.encode(), "x.po").entries] == [kept]
 
 
@@ -103,7 +108,7 @@ def test_parse_catalog_leaves_out_an_obsolete_entry(content, kept):
         pytest.param(b'msgid "a"\nbogus "b"\n', r"^de\.po:2: Unknown or misformatted keyword$", id="invalid file"),
     ],
 )
-def test_parse_catalog_refuses_a_malformed_file_naming_the_file_and_the_line(content, message):
+def test_parse_catalog_refuses_a_malformed_file_naming_the_file_and_the_line(content: bytes, message: str) -> None:
     with pytest.raises(CatalogFileError, match=message):
         parse_catalog(content, "de.po")
 
@@ -135,19 +140,23 @@ def test_parse_catalog_refuses_a_malformed_file_naming_the_file_and_the_line(con
         ),
     ],
 )
-def test_parse_catalog_returns_the_msgstr_forms_an_entry_writes(content, msgstr):
+def test_parse_catalog_returns_the_msgstr_forms_an_entry_writes(content: str, msgstr: tuple[str, ...]) -> None:
     entry = parse_catalog(content.encode(), "de.po").entries[0]
 
     assert entry.msgstr == msgstr
 
 
-def test_the_generators_path_reading_accepts_a_singular_entry_with_a_second_msgstr_form(tmp_path):
+def test_the_generators_path_reading_accepts_a_singular_entry_with_a_second_msgstr_form(tmp_path: Path) -> None:
     path = tmp_path / "en.po"
     path.write_text('msgctxt "a.b"\nmsgid "a"\nmsgstr[0] ""\nmsgstr[1] "Geheim"\n', encoding="utf-8")
 
     (entry,) = read_catalog(path).entries
 
     assert (entry.translation, entry.plural) == ("", False)
+
+
+def _sync_empty(path: Path) -> None:
+    write_synced(path, ())
 
 
 @pytest.mark.parametrize(
@@ -164,12 +173,12 @@ def test_the_generators_path_reading_accepts_a_singular_entry_with_a_second_msgs
     "reading",
     [
         pytest.param(read_catalog, id="read_catalog"),
-        pytest.param(lambda path: write_synced(path, ()), id="write_synced"),
+        pytest.param(_sync_empty, id="write_synced"),
     ],
 )
 def test_the_generators_path_reading_refuses_a_plural_entry_with_a_msgstr_form_beyond_the_second(
-    tmp_path, content, reading
-):
+    tmp_path: Path, content: str, reading: Callable[[Path], object]
+) -> None:
     path = tmp_path / "en.po"
     path.write_text(content, encoding="utf-8")
 
@@ -177,7 +186,7 @@ def test_the_generators_path_reading_refuses_a_plural_entry_with_a_msgstr_form_b
         reading(path)
 
 
-def test_the_package_exports_the_readers_and_their_records_alone():
+def test_the_package_exports_the_readers_and_their_records_alone() -> None:
     assert set(design.catalogs.__all__) == {
         "CatalogEntry",
         "CatalogFileError",
@@ -188,6 +197,6 @@ def test_the_package_exports_the_readers_and_their_records_alone():
     }
 
 
-def test_the_package_raises_attribute_error_naming_an_unknown_name():
+def test_the_package_raises_attribute_error_naming_an_unknown_name() -> None:
     with pytest.raises(AttributeError, match="no_such_name"):
         _ = design.catalogs.no_such_name

@@ -3,26 +3,36 @@ import re
 import subprocess
 import textwrap
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, TranslationCatalog
 from design.catalogs.typescript import render, render_loader, render_translation
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from support.builders import CatalogBuilder, EveryKind, MessageToken, RenderTexts, SourceCatalogBuilder
+
 REPOSITORY = Path(__file__).resolve().parent.parent.parent
 
 
 @pytest.fixture
-def keys_catalog(source_catalog):
+def keys_catalog(source_catalog: SourceCatalogBuilder) -> SourceCatalog:
     return source_catalog(table_seatFree="Frei", app_name="Skat")
 
 
 @pytest.fixture
-def target_of(catalog):
+def target_of(catalog: CatalogBuilder) -> RenderTexts:
     """The Polish module that holds the given keys, each with one text."""
-    return lambda *keys: render_translation(
-        catalog(TranslationCatalog, "pl", {key.replace(".", "_"): "Tekst" for key in keys}), LanguageTag("de")
-    )
+
+    def build(*keys: str) -> str:
+        return render_translation(
+            catalog(TranslationCatalog, "pl", {key.replace(".", "_"): "Tekst" for key in keys}), LanguageTag("de")
+        )
+
+    return build
 
 
 def type_check(
@@ -58,7 +68,7 @@ def type_check(
     )
 
 
-def test_a_consumer_using_catalog_keys_passes_tsc_strict(tmp_path, keys_catalog):
+def test_a_consumer_using_catalog_keys_passes_tsc_strict(tmp_path: Path, keys_catalog: SourceCatalog) -> None:
     probe = (
         'import { words, type Key } from "./de";\n'
         'const key: Key = "table.seatFree";\n'
@@ -77,7 +87,7 @@ def test_a_consumer_using_catalog_keys_passes_tsc_strict(tmp_path, keys_catalog)
         pytest.param('import { words } from "./de";\nexport const text = words["table.nope"];\n', id="lookup"),
     ],
 )
-def test_a_consumer_using_a_wrong_key_fails_tsc_strict(tmp_path, probe, keys_catalog):
+def test_a_consumer_using_a_wrong_key_fails_tsc_strict(tmp_path: Path, probe: str, keys_catalog: SourceCatalog) -> None:
     """LANG-1."""
     result = type_check(tmp_path, probe, catalog=keys_catalog)
 
@@ -88,7 +98,9 @@ def test_a_consumer_using_a_wrong_key_fails_tsc_strict(tmp_path, probe, keys_cat
 TARGET_CONSUMER = 'import { words } from "./pl";\nexport const text: string = words["table.seatFree"];\n'
 
 
-def test_a_target_module_with_every_key_of_the_source_passes_tsc_strict(tmp_path, keys_catalog, target_of):
+def test_a_target_module_with_every_key_of_the_source_passes_tsc_strict(
+    tmp_path: Path, keys_catalog: SourceCatalog, target_of: RenderTexts
+) -> None:
     target = target_of("table.seatFree", "app.name")
 
     result = type_check(tmp_path, TARGET_CONSUMER, target, catalog=keys_catalog)
@@ -104,8 +116,8 @@ def test_a_target_module_with_every_key_of_the_source_passes_tsc_strict(tmp_path
     ],
 )
 def test_a_target_module_whose_keys_differ_from_the_sources_fails_tsc_strict(
-    tmp_path, keys, named, keys_catalog, target_of
-):
+    tmp_path: Path, keys: tuple[str, ...], named: str, keys_catalog: SourceCatalog, target_of: RenderTexts
+) -> None:
     """LANG-14."""
     target = target_of(*keys)
 
@@ -117,20 +129,21 @@ def test_a_target_module_whose_keys_differ_from_the_sources_fails_tsc_strict(
 
 
 @pytest.fixture
-def gap_catalog(source_catalog):
+def gap_catalog(source_catalog: SourceCatalogBuilder) -> SourceCatalog:
     return source_catalog(chat_greeting="Hallo {name}, du hast {count} Nachrichten")
 
 
 @pytest.fixture
-def target_greeting():
+def target_greeting() -> str:
     return greet_from("pl", '{ name: "Eva", count: 3 }')
 
 
 @pytest.fixture
-def gap_translation(catalog):
-    return lambda text: render_translation(
-        catalog(TranslationCatalog, "pl", {"chat_greeting": text}), LanguageTag("de")
-    )
+def gap_translation(catalog: CatalogBuilder) -> Callable[[str], str]:
+    def build(text: str) -> str:
+        return render_translation(catalog(TranslationCatalog, "pl", {"chat_greeting": text}), LanguageTag("de"))
+
+    return build
 
 
 def greet_from(module: str, gaps: str) -> str:
@@ -141,7 +154,7 @@ def greet(gaps: str) -> str:
     return greet_from("de", gaps)
 
 
-def test_a_consumer_passing_every_gap_of_a_text_passes_tsc_strict(tmp_path, gap_catalog):
+def test_a_consumer_passing_every_gap_of_a_text_passes_tsc_strict(tmp_path: Path, gap_catalog: SourceCatalog) -> None:
     result = type_check(tmp_path, greet('{ name: "Eva", count: 3 }'), catalog=gap_catalog)
 
     assert result.returncode == 0, result.stdout
@@ -162,7 +175,9 @@ def test_a_consumer_passing_every_gap_of_a_text_passes_tsc_strict(tmp_path, gap_
         ),
     ],
 )
-def test_a_consumer_passing_the_wrong_gaps_fails_tsc_strict(tmp_path, gaps, named, gap_catalog):
+def test_a_consumer_passing_the_wrong_gaps_fails_tsc_strict(
+    tmp_path: Path, gaps: str, named: str, gap_catalog: SourceCatalog
+) -> None:
     result = type_check(tmp_path, greet(gaps), catalog=gap_catalog)
 
     assert result.returncode != 0
@@ -171,8 +186,8 @@ def test_a_consumer_passing_the_wrong_gaps_fails_tsc_strict(tmp_path, gaps, name
 
 
 def test_a_target_module_with_the_gaps_of_the_source_passes_tsc_strict(
-    tmp_path, gap_catalog, target_greeting, gap_translation
-):
+    tmp_path: Path, gap_catalog: SourceCatalog, target_greeting: str, gap_translation: Callable[[str], str]
+) -> None:
     target = gap_translation("{count} wiadomosci dla {name}")
 
     result = type_check(tmp_path, target_greeting, target, catalog=gap_catalog)
@@ -188,8 +203,13 @@ def test_a_target_module_with_the_gaps_of_the_source_passes_tsc_strict(
     ],
 )
 def test_a_target_module_whose_gaps_differ_from_the_sources_fails_tsc_strict(
-    tmp_path, gap_catalog, target_greeting, gap_translation, text, named
-):
+    tmp_path: Path,
+    gap_catalog: SourceCatalog,
+    target_greeting: str,
+    gap_translation: Callable[[str], str],
+    text: str,
+    named: str,
+) -> None:
     result = type_check(tmp_path, target_greeting, gap_translation(text), catalog=gap_catalog)
 
     assert result.returncode != 0
@@ -198,7 +218,9 @@ def test_a_target_module_whose_gaps_differ_from_the_sources_fails_tsc_strict(
 
 
 @pytest.mark.parametrize("module", [pytest.param("de", id="source"), pytest.param("pl", id="target")])
-def test_a_consumer_assigning_to_the_words_of_a_module_fails_tsc_strict(tmp_path, module, keys_catalog, target_of):
+def test_a_consumer_assigning_to_the_words_of_a_module_fails_tsc_strict(
+    tmp_path: Path, module: str, keys_catalog: SourceCatalog, target_of: RenderTexts
+) -> None:
     target = target_of("table.seatFree", "app.name")
     probe = f'import {{ words }} from "./{module}";\nwords["app.name"] = "replacement";\n'
 
@@ -210,7 +232,7 @@ def test_a_consumer_assigning_to_the_words_of_a_module_fails_tsc_strict(tmp_path
 
 
 @pytest.fixture
-def family_catalog(source_catalog):
+def family_catalog(source_catalog: SourceCatalogBuilder) -> SourceCatalog:
     return source_catalog(table_seats_one="{name} hat {count} Platz", table_seats_other="{name} hat {count} Plätze")
 
 
@@ -218,7 +240,9 @@ def seats(arguments: str, module: str = "de") -> str:
     return f'import {{ words }} from "./{module}";\nexport const text: string = words["table.seats"]({arguments});\n'
 
 
-def test_a_consumer_passing_the_count_and_the_gaps_of_a_family_passes_tsc_strict(tmp_path, family_catalog):
+def test_a_consumer_passing_the_count_and_the_gaps_of_a_family_passes_tsc_strict(
+    tmp_path: Path, family_catalog: SourceCatalog
+) -> None:
     result = type_check(tmp_path, seats('3, { name: "Eva" }'), catalog=family_catalog)
 
     assert result.returncode == 0, result.stdout
@@ -240,8 +264,8 @@ def test_a_consumer_passing_the_count_and_the_gaps_of_a_family_passes_tsc_strict
     ],
 )
 def test_a_consumer_passing_the_wrong_arguments_to_a_family_fails_tsc_strict(
-    tmp_path, family_catalog, arguments, named
-):
+    tmp_path: Path, family_catalog: SourceCatalog, arguments: str, named: str
+) -> None:
     result = type_check(tmp_path, seats(arguments), catalog=family_catalog)
 
     assert result.returncode != 0
@@ -249,7 +273,9 @@ def test_a_consumer_passing_the_wrong_arguments_to_a_family_fails_tsc_strict(
     assert named in result.stdout
 
 
-def test_a_consumer_passing_gaps_to_a_family_without_further_gaps_fails_tsc_strict(tmp_path, source_catalog):
+def test_a_consumer_passing_gaps_to_a_family_without_further_gaps_fails_tsc_strict(
+    tmp_path: Path, source_catalog: SourceCatalogBuilder
+) -> None:
     catalog = source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Plätze")
 
     result = type_check(tmp_path, seats("3, {}"), catalog=catalog)
@@ -259,7 +285,7 @@ def test_a_consumer_passing_gaps_to_a_family_without_further_gaps_fails_tsc_stri
 
 
 @pytest.fixture
-def family_translation(catalog):
+def family_translation(catalog: CatalogBuilder) -> RenderTexts:
     """The Polish module of the seats family, one text per category in the order one, few, many, other."""
     categories = ("one", "few", "many", "other")
 
@@ -271,8 +297,8 @@ def family_translation(catalog):
 
 
 def test_a_target_module_with_the_family_in_the_categories_of_its_language_passes_tsc_strict(
-    tmp_path, family_catalog, family_translation
-):
+    tmp_path: Path, family_catalog: SourceCatalog, family_translation: RenderTexts
+) -> None:
     target = family_translation(*("{name}: {count}",) * 4)
 
     result = type_check(tmp_path, seats('3, { name: "Eva" }', "pl"), target, catalog=family_catalog)
@@ -288,8 +314,8 @@ def test_a_target_module_with_the_family_in_the_categories_of_its_language_passe
     ],
 )
 def test_a_target_module_whose_family_gaps_differ_from_the_sources_fails_tsc_strict(
-    tmp_path, family_catalog, family_translation, texts, named
-):
+    tmp_path: Path, family_catalog: SourceCatalog, family_translation: RenderTexts, texts: tuple[str, ...], named: str
+) -> None:
     result = type_check(tmp_path, seats('3, { name: "Eva" }', "pl"), family_translation(*texts), catalog=family_catalog)
 
     assert result.returncode != 0
@@ -297,7 +323,9 @@ def test_a_target_module_whose_family_gaps_differ_from_the_sources_fails_tsc_str
     assert named in result.stdout
 
 
-def test_a_target_module_without_the_family_fails_tsc_strict(tmp_path, source_catalog, target_of):
+def test_a_target_module_without_the_family_fails_tsc_strict(
+    tmp_path: Path, source_catalog: SourceCatalogBuilder, target_of: RenderTexts
+) -> None:
     catalog = source_catalog(
         table_seats_one="{name} hat {count} Platz", table_seats_other="{name} hat {count} Plätze", app_name="Skat"
     )
@@ -311,8 +339,8 @@ def test_a_target_module_without_the_family_fails_tsc_strict(tmp_path, source_ca
 
 
 def test_a_consumer_reading_the_page_language_and_loading_its_words_passes_tsc_strict(
-    tmp_path, keys_catalog, target_of
-):
+    tmp_path: Path, keys_catalog: SourceCatalog, target_of: RenderTexts
+) -> None:
     """LANG-14."""
     probe = (
         'import { languages, loadWords, sourceLanguage } from "./index";\n'
@@ -327,7 +355,9 @@ def test_a_consumer_reading_the_page_language_and_loading_its_words_passes_tsc_s
     assert result.returncode == 0, result.stdout
 
 
-def test_a_consumer_loading_a_language_no_catalog_has_fails_tsc_strict(tmp_path, keys_catalog):
+def test_a_consumer_loading_a_language_no_catalog_has_fails_tsc_strict(
+    tmp_path: Path, keys_catalog: SourceCatalog
+) -> None:
     probe = 'import { loadWords } from "./index";\nexport const words = loadWords("fr");\n'
 
     result = type_check(tmp_path, probe, catalog=keys_catalog)
@@ -368,7 +398,9 @@ READ_PARTS = (
 )
 
 
-def marked_check(directory: Path, shape: str, consumer: str, target: str | None = None):
+def marked_check(
+    directory: Path, shape: str, consumer: str, target: str | None = None
+) -> subprocess.CompletedProcess[str]:
     """Type checks the consumer (CALL stands for the shape's call) against the de module of the shape and, given
     the text of a Polish translation, its module."""
     entries, keys = MARKED_SHAPES[shape]
@@ -383,7 +415,7 @@ def marked_check(directory: Path, shape: str, consumer: str, target: str | None 
 
 
 @pytest.mark.parametrize("shape", MARKED_SHAPES)
-def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(tmp_path, shape):
+def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(tmp_path: Path, shape: str) -> None:
     result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "de"))
 
     assert result.returncode == 0, result.stdout
@@ -402,7 +434,9 @@ def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(tmp_pat
         pytest.param("export const text: string = CALL;", "not assignable to type 'string'", id="a list as a string"),
     ],
 )
-def test_a_consumer_misusing_the_parts_of_a_marked_text_fails_tsc_strict(tmp_path, shape, statement, named):
+def test_a_consumer_misusing_the_parts_of_a_marked_text_fails_tsc_strict(
+    tmp_path: Path, shape: str, statement: str, named: str
+) -> None:
     probe = f'import {{ words }} from "./de";\n{statement}\n'
 
     result = marked_check(tmp_path, shape, probe)
@@ -413,7 +447,9 @@ def test_a_consumer_misusing_the_parts_of_a_marked_text_fails_tsc_strict(tmp_pat
 
 
 @pytest.mark.parametrize("shape", MARKED_SHAPES)
-def test_a_target_module_with_the_markers_of_the_source_passes_tsc_strict_in_both_directions(tmp_path, shape):
+def test_a_target_module_with_the_markers_of_the_source_passes_tsc_strict_in_both_directions(
+    tmp_path: Path, shape: str
+) -> None:
     target = marked("code", "strong", gaps=shape != "plain")
 
     result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "pl"), target)
@@ -429,7 +465,9 @@ def test_a_target_module_with_the_markers_of_the_source_passes_tsc_strict_in_bot
         pytest.param(("strong", None), "code", id="a marker of the source left out"),
     ],
 )
-def test_a_target_module_whose_markers_differ_from_the_sources_fails_tsc_strict(tmp_path, shape, names, named):
+def test_a_target_module_whose_markers_differ_from_the_sources_fails_tsc_strict(
+    tmp_path: Path, shape: str, names: tuple[str | None, str | None], named: str
+) -> None:
     target = marked(*names, gaps=shape != "plain")
 
     result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "pl"), target)
@@ -482,7 +520,9 @@ def svelte_check(directory: Path, page: str) -> subprocess.CompletedProcess[str]
     )
 
 
-def test_the_page_of_the_languages_standard_renders_the_parts_of_a_marked_text_under_svelte_check(tmp_path):
+def test_the_page_of_the_languages_standard_renders_the_parts_of_a_marked_text_under_svelte_check(
+    tmp_path: Path,
+) -> None:
     page = documented_block("svelte")
 
     result = svelte_check(tmp_path, page)
@@ -491,7 +531,7 @@ def test_the_page_of_the_languages_standard_renders_the_parts_of_a_marked_text_u
     assert "{@html" not in page
 
 
-def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_check(tmp_path):
+def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_check(tmp_path: Path) -> None:
     page = documented_block("svelte").replace('"help"', '"terms"')
 
     result = svelte_check(tmp_path, page)
@@ -502,12 +542,12 @@ def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_che
 
 
 @pytest.fixture
-def every_kind_catalog(catalog, every_kind):
+def every_kind_catalog(catalog: CatalogBuilder, every_kind: EveryKind) -> SourceCatalog:
     return catalog(SourceCatalog, *every_kind[0])
 
 
 @pytest.fixture
-def polish(catalog, every_kind):
+def polish(catalog: CatalogBuilder, every_kind: EveryKind) -> str:
     """The Polish module of the every-kind catalog."""
     return render_translation(catalog(TranslationCatalog, *every_kind[2]), LanguageTag("de"))
 
@@ -517,8 +557,11 @@ def message_probe(literal: str) -> str:
 
 
 def test_the_tokens_python_writes_for_each_kind_pass_tsc_strict_as_a_message(
-    tmp_path, every_kind_catalog, polish, written_messages
-):
+    tmp_path: Path,
+    every_kind_catalog: SourceCatalog,
+    polish: str,
+    written_messages: tuple[list[MessageToken], dict[str, list[str]]],
+) -> None:
     """LANG-26."""
     tokens, _ = written_messages
     stored = '{ "key": "chat.greeting", "values": { "name": "Eva" } }'
@@ -533,7 +576,9 @@ def test_the_tokens_python_writes_for_each_kind_pass_tsc_strict_as_a_message(
 
 
 @pytest.mark.parametrize("texts", [{}, {"home_note": "Nur {#strong}wichtig{/strong}"}], ids=["empty", "all marked"])
-def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_path, catalog, texts):
+def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(
+    tmp_path: Path, catalog: CatalogBuilder, texts: dict[str, str]
+) -> None:
     """LANG-26."""
     probe = (
         'import { messageText, type Message } from "./index";\n'
@@ -548,7 +593,9 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_pat
     assert result.returncode == 0, result.stdout
 
 
-def test_a_loader_without_the_message_section_passes_tsc_strict(tmp_path, every_kind_catalog, polish):
+def test_a_loader_without_the_message_section_passes_tsc_strict(
+    tmp_path: Path, every_kind_catalog: SourceCatalog, polish: str
+) -> None:
     kept = 'import { languages, loadWords } from "./index";\nexport const kept = [languages, loadWords];\n'
 
     assert type_check(tmp_path, kept, polish, catalog=every_kind_catalog, messages=False).returncode == 0
@@ -567,7 +614,9 @@ def test_a_loader_without_the_message_section_passes_tsc_strict(tmp_path, every_
         pytest.param('{ key: "app.nope", values: {} }', "app.nope", id="non-key"),
     ],
 )
-def test_a_message_that_misfits_its_key_fails_tsc_strict(tmp_path, every_kind_catalog, polish, literal, named):
+def test_a_message_that_misfits_its_key_fails_tsc_strict(
+    tmp_path: Path, every_kind_catalog: SourceCatalog, polish: str, literal: str, named: str
+) -> None:
     """LANG-26."""
     result = type_check(tmp_path, message_probe(literal), polish, catalog=every_kind_catalog)
 

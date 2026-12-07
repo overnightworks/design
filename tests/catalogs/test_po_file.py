@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -12,8 +13,15 @@ from design.catalogs.po_file import (
     write_synced,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
-def test_read_catalog_returns_each_entry_with_its_context_text_and_flag(write_source, catalog_text, block):
+    from support.builders import BlockBuilder, CatalogTextBuilder
+
+
+def test_read_catalog_returns_each_entry_with_its_context_text_and_flag(
+    write_source: Callable[[str | bytes], Path], catalog_text: CatalogTextBuilder, block: BlockBuilder
+) -> None:
     path = write_source(
         catalog_text(block("table.seatFree", "Frei"), block("table.title", "Tisch", "Table", fuzzy=True))
     )
@@ -24,7 +32,9 @@ def test_read_catalog_returns_each_entry_with_its_context_text_and_flag(write_so
     )
 
 
-def test_read_catalog_skips_the_header_and_obsolete_entries(write_source, catalog_text, block):
+def test_read_catalog_skips_the_header_and_obsolete_entries(
+    write_source: Callable[[str | bytes], Path], catalog_text: CatalogTextBuilder, block: BlockBuilder
+) -> None:
     path = write_source(
         catalog_text(block("table.seatFree", "Frei"), '#~ msgctxt "gone.old"\n#~ msgid "x"\n#~ msgstr ""\n')
     )
@@ -33,14 +43,16 @@ def test_read_catalog_skips_the_header_and_obsolete_entries(write_source, catalo
 
 
 def test_read_catalog_skips_only_the_first_header_and_keeps_a_later_entry_without_msgctxt_and_msgid(
-    write_source, catalog_text, block
-):
+    write_source: Callable[[str | bytes], Path], catalog_text: CatalogTextBuilder, block: BlockBuilder
+) -> None:
     path = write_source(catalog_text(block("table.seatFree", "Frei"), block(None, "")))
 
     assert [entry.context for entry in read_catalog(path).entries] == ["table.seatFree", None]
 
 
-def test_read_catalog_keeps_the_first_entry_of_a_catalog_without_header(write_source, block):
+def test_read_catalog_keeps_the_first_entry_of_a_catalog_without_header(
+    write_source: Callable[[str | bytes], Path], block: BlockBuilder
+) -> None:
     path = write_source(block("table.seatFree", "Frei"))
 
     assert [entry.context for entry in read_catalog(path).entries] == ["table.seatFree"]
@@ -55,8 +67,12 @@ def test_read_catalog_keeps_the_first_entry_of_a_catalog_without_header(write_so
     ],
 )
 def test_read_catalog_keeps_the_entries_a_catalog_object_would_merge_or_drop(
-    write_source, catalog_text, block, blocks, contexts
-):
+    write_source: Callable[[str | bytes], Path],
+    catalog_text: CatalogTextBuilder,
+    block: BlockBuilder,
+    blocks: tuple[str, ...],
+    contexts: list[str | None],
+) -> None:
     built = {
         "plain": block(None, "Schlicht"),
         "empty": block("table.empty", ""),
@@ -67,7 +83,9 @@ def test_read_catalog_keeps_the_entries_a_catalog_object_would_merge_or_drop(
     assert [entry.context for entry in read_catalog(path).entries] == contexts
 
 
-def test_read_catalog_unescapes_quotes_newlines_and_umlauts(write_source, catalog_text, block):
+def test_read_catalog_unescapes_quotes_newlines_and_umlauts(
+    write_source: Callable[[str | bytes], Path], catalog_text: CatalogTextBuilder, block: BlockBuilder
+) -> None:
     path = write_source(catalog_text(block("table.quote", 'Er sagte \\"Hallo\\"\\nGr\u00fc\u00dfe')))
 
     assert read_catalog(path).entries[0].text == 'Er sagte "Hallo"\nGr\u00fc\u00dfe'
@@ -77,7 +95,12 @@ def test_read_catalog_unescapes_quotes_newlines_and_umlauts(write_source, catalo
     ("header_language", "expected"),
     [pytest.param("pl", "pl", id="named"), pytest.param(None, None, id="absent")],
 )
-def test_read_catalog_returns_the_language_its_header_names(write_catalog, block, header_language, expected):
+def test_read_catalog_returns_the_language_its_header_names(
+    write_catalog: Callable[[str, str | bytes], Path],
+    block: BlockBuilder,
+    header_language: str | None,
+    expected: str | None,
+) -> None:
     header = 'msgid ""\nmsgstr ""\n' + (
         f'"Language: {header_language}\\n"\n' if header_language else '"X-Other: 1\\n"\n'
     )
@@ -86,7 +109,9 @@ def test_read_catalog_returns_the_language_its_header_names(write_catalog, block
     assert read_catalog(path).language == expected
 
 
-def test_read_catalog_gives_a_plural_entry_its_first_forms_and_marks_it_plural(write_catalog, catalog_text):
+def test_read_catalog_gives_a_plural_entry_its_first_forms_and_marks_it_plural(
+    write_catalog: Callable[[str, str | bytes], Path], catalog_text: CatalogTextBuilder
+) -> None:
     plural = 'msgctxt "table.seats"\nmsgid "Platz"\nmsgid_plural "Plätze"\nmsgstr[0] ""\nmsgstr[1] ""\n'
     path = write_catalog("de", catalog_text(plural))
 
@@ -95,14 +120,16 @@ def test_read_catalog_gives_a_plural_entry_its_first_forms_and_marks_it_plural(w
     )
 
 
-def test_read_catalog_refuses_a_file_that_is_not_utf8_naming_the_file(write_catalog):
+def test_read_catalog_refuses_a_file_that_is_not_utf8_naming_the_file(
+    write_catalog: Callable[[str, str | bytes], Path],
+) -> None:
     path = write_catalog("de", b'msgctxt "a.b"\nmsgid "Gr\xfc\xdfe"\nmsgstr ""\n')
 
     with pytest.raises(CatalogFileError, match=r"de\.po.*UTF-8"):
         read_catalog(path)
 
 
-def test_list_files_gives_the_files_of_a_directory_by_name_and_nothing_of_a_missing_one(tmp_path):
+def test_list_files_gives_the_files_of_a_directory_by_name_and_nothing_of_a_missing_one(tmp_path: Path) -> None:
     (tmp_path / "b.ts").write_text("", encoding="utf-8")
     (tmp_path / "a.po").write_text("", encoding="utf-8")
     (tmp_path / "folder").mkdir()
@@ -120,11 +147,11 @@ def test_list_files_gives_the_files_of_a_directory_by_name_and_nothing_of_a_miss
         pytest.param("pt-BR", {"one", "many", "other"}, id="a tag with a region"),
     ],
 )
-def test_plural_categories_are_the_cldr_categories_of_the_language_and_other(tag, names):
+def test_plural_categories_are_the_cldr_categories_of_the_language_and_other(tag: str, names: set[str]) -> None:
     assert plural_categories(LanguageTag(tag), Path(f"{tag}.po")) == {PluralCategory(name) for name in names}
 
 
-def test_plural_categories_refuse_a_language_babel_has_no_rules_for_naming_the_catalog_file():
+def test_plural_categories_refuse_a_language_babel_has_no_rules_for_naming_the_catalog_file() -> None:
     with pytest.raises(CatalogFileError, match=r"locales/tlh\.po: .*tlh"):
         plural_categories(LanguageTag("tlh"), Path("locales/tlh.po"))
 
@@ -138,7 +165,9 @@ def test_plural_categories_refuse_a_language_babel_has_no_rules_for_naming_the_c
         pytest.param("tlh", [], id="a language babel has no rules for"),
     ],
 )
-def test_plural_rule_holds_a_branch_for_every_category_but_other_in_babels_order(tag, categories):
+def test_plural_rule_holds_a_branch_for_every_category_but_other_in_babels_order(
+    tag: str, categories: list[str]
+) -> None:
     assert [branch.category for branch in plural_rule(LanguageTag(tag))] == [
         PluralCategory(name) for name in categories
     ]
@@ -165,14 +194,14 @@ ANNOTATED = (
 
 
 @pytest.fixture
-def annotated_translation(write_catalog):
+def annotated_translation(write_catalog: Callable[[str, str | bytes], Path]) -> Path:
     """A Polish catalog with a header of its own, one annotated entry and one obsolete entry."""
     return write_catalog("pl", f'{HEADER}\n{ANNOTATED}\n#~ msgctxt "gone.old"\n#~ msgid "Alt"\n#~ msgstr "Stary"\n')
 
 
 def test_write_synced_gives_the_catalog_the_entries_in_their_order_and_keeps_the_header_as_it_was(
-    annotated_translation,
-):
+    annotated_translation: Path,
+) -> None:
     write_synced(
         annotated_translation,
         (
@@ -186,7 +215,9 @@ def test_write_synced_gives_the_catalog_the_entries_in_their_order_and_keeps_the
     assert [entry.context for entry in read_catalog(annotated_translation).entries] == ["app.name", "chat.greeting"]
 
 
-def test_write_synced_keeps_a_header_string_that_follows_a_blank_line_after_msgstr(write_catalog):
+def test_write_synced_keeps_a_header_string_that_follows_a_blank_line_after_msgstr(
+    write_catalog: Callable[[str, str | bytes], Path],
+) -> None:
     header = 'msgid ""\nmsgstr ""\n\n"Language: pl\\n"\n"X-Custom: kept\\n"\n'
     path = write_catalog("pl", header)
 
@@ -196,7 +227,9 @@ def test_write_synced_keeps_a_header_string_that_follows_a_blank_line_after_msgs
     assert read_catalog(path).language == "pl"
 
 
-def test_write_synced_keeps_the_comments_and_flags_of_an_entry_it_changes_and_marks_it_fuzzy(annotated_translation):
+def test_write_synced_keeps_the_comments_and_flags_of_an_entry_it_changes_and_marks_it_fuzzy(
+    annotated_translation: Path,
+) -> None:
     write_synced(
         annotated_translation,
         (RawEntry("chat.greeting", "Hallo {name}!", "Czesc {name}", fuzzy=True, plural=False),),
@@ -210,7 +243,9 @@ def test_write_synced_keeps_the_comments_and_flags_of_an_entry_it_changes_and_ma
     ) in written
 
 
-def test_write_synced_keeps_the_fuzzy_mark_an_entry_already_has(write_catalog, block):
+def test_write_synced_keeps_the_fuzzy_mark_an_entry_already_has(
+    write_catalog: Callable[[str, str | bytes], Path], block: BlockBuilder
+) -> None:
     path = write_catalog("pl", HEADER + "\n" + block("app.name", "Skat", "Skat", fuzzy=True))
 
     write_synced(path, (RawEntry("app.name", "Skat", "Skat", fuzzy=True, plural=False),))
@@ -218,7 +253,7 @@ def test_write_synced_keeps_the_fuzzy_mark_an_entry_already_has(write_catalog, b
     assert read_catalog(path).entries == (RawEntry("app.name", "Skat", "Skat", fuzzy=True, plural=False),)
 
 
-def test_write_synced_keeps_an_obsolete_entry(annotated_translation):
+def test_write_synced_keeps_an_obsolete_entry(annotated_translation: Path) -> None:
     write_synced(
         annotated_translation,
         (RawEntry("chat.greeting", "Hallo {name}", "Czesc {name}", fuzzy=False, plural=False),),
@@ -229,7 +264,9 @@ def test_write_synced_keeps_an_obsolete_entry(annotated_translation):
     )
 
 
-def test_write_synced_writes_a_catalog_without_a_header_without_one(write_catalog, block):
+def test_write_synced_writes_a_catalog_without_a_header_without_one(
+    write_catalog: Callable[[str, str | bytes], Path], block: BlockBuilder
+) -> None:
     path = write_catalog("pl", block("app.name", "Skat", "Skat"))
 
     write_synced(path, (RawEntry("table.title", "Tisch", "", fuzzy=False, plural=False),))
@@ -237,7 +274,7 @@ def test_write_synced_writes_a_catalog_without_a_header_without_one(write_catalo
     assert path.read_text(encoding="utf-8") == 'msgctxt "table.title"\nmsgid "Tisch"\nmsgstr ""\n\n'
 
 
-def test_write_synced_writes_the_same_bytes_again_and_wraps_at_a_fixed_width(annotated_translation):
+def test_write_synced_writes_the_same_bytes_again_and_wraps_at_a_fixed_width(annotated_translation: Path) -> None:
     long_text = "Ein sehr langer Satz, der in einer Zeile nicht Platz hat, weil er weit über die Breite hinausgeht"
     entries = (RawEntry("app.long", long_text, "", fuzzy=False, plural=False),)
 
@@ -250,7 +287,9 @@ def test_write_synced_writes_the_same_bytes_again_and_wraps_at_a_fixed_width(ann
     assert read_catalog(annotated_translation).entries == entries
 
 
-def test_write_synced_adds_no_flag_to_an_entry_with_a_gap_and_keeps_the_flags_the_file_wrote(write_catalog, block):
+def test_write_synced_adds_no_flag_to_an_entry_with_a_gap_and_keeps_the_flags_the_file_wrote(
+    write_catalog: Callable[[str, str | bytes], Path], block: BlockBuilder
+) -> None:
     path = write_catalog(
         "pl",
         HEADER
