@@ -1,8 +1,0 @@
-claim_id = "4062eb1ac41d49fe8d83f53b687b4946"
-agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
-role = "builder"
-base = "e52352bb70bda6611eac32357fc893a6b5d86f8a"
-branch = "claude/issue-479-consumer-specs-prove-word-wiring-in-one"
-scope = ["tests/e2e/account-menu.spec.ts", "tests/e2e/agent-control.spec.ts", "tests/e2e/build-consumer.ts", "tests/e2e/ear-mark.spec.ts", "tests/e2e/hearing-switch.spec.ts", "tests/e2e/helper-chat.spec.ts", "tests/e2e/legal-row.spec.ts", "tests/e2e/sign-in.spec.ts", "tests/e2e/turn-state.spec.ts"]
-opened_commit = "eac4ef98687987f269667595915e30eb6ec273d8"
-whole_reason = "Eight consumer specs and their shared harness drop the same language dimension together."
