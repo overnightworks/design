@@ -272,7 +272,7 @@ describe('the composer', () => {
 	it.each([
 		['loading', { state: 'loading' }],
 		['failed', { state: 'failed', failure: 'Gone' }]
-	] as const)('throws nothing when the history goes ready, %s, ready, keeps the focus in the field and still picks an option', async (_case, between) => {
+	] as const)('throws nothing when the history goes ready, %s, ready, keeps the newest message in view, keeps the focus in the field and still picks an option', async (_case, between) => {
 		const unhandled = vi.fn();
 		const onPick = vi.fn();
 		const pick = pickOf({ active: undefined, onPick });
