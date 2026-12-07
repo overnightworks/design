@@ -277,15 +277,14 @@ for (const consumer of consumerNames) {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, '');
 				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-				const kit = en;
-				const group = page.getByRole('radiogroup', { name: kit['account.theme'] });
+				const group = page.getByRole('radiogroup', { name: en['account.theme'] });
 				await expect(group.getByRole('radio')).toHaveCount(3);
-				for (const label of [kit['account.followSystem'], kit['account.light'], kit['account.dark']]) {
+				for (const label of [en['account.followSystem'], en['account.light'], en['account.dark']]) {
 					await expect(group.getByRole('radio', { name: label })).toBeVisible();
 				}
-				await expect(page.getByRole('navigation', { name: kit['legalLinks.name'] })).toBeVisible();
+				await expect(page.getByRole('navigation', { name: en['legalLinks.name'] })).toBeVisible();
 				const panelBox = (await panelOf(page).boundingBox())!;
-				const logOut = page.getByRole('button', { name: kit['account.logOut'] });
+				const logOut = page.getByRole('button', { name: en['account.logOut'] });
 				await expect(logOut).toBeVisible();
 				const box = (await logOut.boundingBox())!;
 				expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);

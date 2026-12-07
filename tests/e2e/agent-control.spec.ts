@@ -124,7 +124,6 @@ for (const consumer of consumerNames) {
 				expect(rows).toHaveLength(8);
 				const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
 				const fits = (name: Locator) => name.evaluate((node) => node.scrollWidth <= node.clientWidth);
-				const kit = en;
 				const wrapped = rows.slice(0, 7);
 				const names = [...wrapped.map((_, index) => (index === 6 ? davinci : michelangelo)), leonardo];
 				const sideOf = (row: Locator) => row.locator('button, [role="status"]').first();
@@ -140,18 +139,18 @@ for (const consumer of consumerNames) {
 					expect(gapToNextName).toBeGreaterThanOrEqual(gapToOwnName + (nameBox!.y - rowBox!.y));
 				}
 				const ownerAway = wrapped[4].getByRole('status');
-				await expect(ownerAway).toHaveText(kit['agent.ownerAbsent']);
-				const here = wrapped[5].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: michelangelo }) });
+				await expect(ownerAway).toHaveText(en['agent.ownerAbsent']);
+				const here = wrapped[5].getByRole('button', { name: en['agent.askToLeaveLabel']({ name: michelangelo }) });
 				await expect(here).toBeVisible();
 				const hereTurn = wrapped[6];
-				const turnState = hereTurn.getByText(kit['turnState.busy'], { exact: true });
+				const turnState = hereTurn.getByText(en['turnState.busy'], { exact: true });
 				const [turnBox, hereNameBox] = [await turnState.boundingBox(), await nameOf(hereTurn, davinci).boundingBox()];
 				expect(turnBox!.y).toBeLessThan(hereNameBox!.y + hereNameBox!.height);
 				expect(turnBox!.y + turnBox!.height).toBeGreaterThan(hereNameBox!.y);
 				const cut = nameOf(rows[7], leonardo);
 				expect(await fits(cut)).toBe(false);
 				await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
-				await expect(rows[7].getByRole('button', { name: kit['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+				await expect(rows[7].getByRole('button', { name: en['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
 			});
 		}
 
@@ -270,12 +269,11 @@ for (const consumer of consumerNames) {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, 'refusal');
 				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-				const kit = en;
-				await expect(page.getByRole('alert')).toHaveText(kit['agent.ownerAbsent']);
-				await expect(page.getByRole('status')).toHaveText(kit['agent.calling']);
+				await expect(page.getByRole('alert')).toHaveText(en['agent.ownerAbsent']);
+				await expect(page.getByRole('status')).toHaveText(en['agent.calling']);
 				for (const name of [
-					kit['agent.callLabel']({ name: mozart }),
-					kit['agent.askToLeaveLabel']({ name: leonardo })
+					en['agent.callLabel']({ name: mozart }),
+					en['agent.askToLeaveLabel']({ name: leonardo })
 				]) {
 					const box = (await page.getByRole('button', { name }).boundingBox())!;
 					expect(box.x).toBeGreaterThanOrEqual(0);
@@ -286,7 +284,7 @@ for (const consumer of consumerNames) {
 				).toBe(true);
 				await route(page.context());
 				await page.goto(`${origin}/?agents=empty`);
-				await expect(page.getByText(kit['agent.empty'])).toBeVisible();
+				await expect(page.getByText(en['agent.empty'])).toBeVisible();
 			});
 		}
 

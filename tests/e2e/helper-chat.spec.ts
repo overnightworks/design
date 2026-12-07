@@ -147,17 +147,16 @@ for (const consumer of consumerNames) {
 		}
 
 		test(`reads its kit words, its tool row and its thinking line`, async ({ page }) => {
-			const words = en;
 			await open(page, 'base');
 			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 			await expect(sendOf(page)).toBeVisible();
-			await expect(rowOf(page, 'rewrite_section')).toContainText(words['helperChat.ranTool']({ tool: 'rewrite_section' }));
+			await expect(rowOf(page, 'rewrite_section')).toContainText(en['helperChat.ranTool']({ tool: 'rewrite_section' }));
 
 			await open(page, 'running');
-			await expect(page.getByRole('status')).toHaveText(words['helperChat.thinking']({ name: 'Mozart' }));
+			await expect(page.getByRole('status')).toHaveText(en['helperChat.thinking']({ name: 'Mozart' }));
 
 			await open(page, 'loading');
-			await expect(page.getByText(words['helperChat.loading'], { exact: true })).toBeVisible();
+			await expect(page.getByText(en['helperChat.loading'], { exact: true })).toBeVisible();
 		});
 
 		test('leads each helper message with the AI mark before its tool rows and gives the person none', async ({ page }) => {
@@ -176,11 +175,10 @@ for (const consumer of consumerNames) {
 		});
 
 		test(`tells the person's messages from the helper's by the speaker line`, async ({ page }) => {
-			const words = en;
 			await open(page, 'base');
-			const messages = page.getByRole('list', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
-			const you = words['helperChat.speaker']({ name: words['helperChat.you'] });
-			const mozart = words['helperChat.speaker']({ name: 'Mozart' });
+			const messages = page.getByRole('list', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
+			const you = en['helperChat.speaker']({ name: en['helperChat.you'] });
+			const mozart = en['helperChat.speaker']({ name: 'Mozart' });
 			await expect(messages).toHaveCount(4);
 			const speakers = await messages.evaluateAll((items) => items.map((item) => item.firstElementChild?.textContent));
 			expect(speakers).toEqual([you, mozart, you, mozart]);

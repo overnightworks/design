@@ -9,7 +9,7 @@ const longName = 'Leonardo da Vinci, the long-named painter and inventor';
 /** The part has no role: it is found by the kit's word for any of its four outcomes. */
 function turnStatesIn(scope: Page | Locator, words: KitWords): Locator {
 	return (['turnState.notEnabled', 'turnState.busy', 'turnState.budgetSpent', 'turnState.unavailable'] as const)
-		.map((key) => scope.getByText(words[key], { exact: true }))
+		.map((key) => scope.getByText(en[key], { exact: true }))
 		.reduce((found, next) => found.or(next));
 }
 
@@ -24,13 +24,12 @@ for (const consumer of consumerNames) {
 
 		test(`words each stated outcome and draws nothing for an unstated one`, async ({ page }) => {
 			await open(page, 'alone');
-			const words = en;
-			const parts = turnStatesIn(page, words);
+			const parts = turnStatesIn(page, en);
 			await expect(parts).toHaveText([
-				words['turnState.notEnabled'],
-				words['turnState.busy'],
-				words['turnState.budgetSpent'],
-				words['turnState.unavailable']
+				en['turnState.notEnabled'],
+				en['turnState.busy'],
+				en['turnState.budgetSpent'],
+				en['turnState.unavailable']
 			]);
 			await expect(page.locator('.turn-stage > div').last()).toBeEmpty();
 			await expect(parts.first().locator('svg')).toHaveAttribute('aria-hidden', 'true');
