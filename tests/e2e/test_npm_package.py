@@ -232,7 +232,8 @@ def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte_and_loads_it(
     (tmp_path / "package.json").write_text(
         json.dumps({"private": True, "dependencies": {"overnightworks-design": f"file:{archive}"}})
     )
-    subprocess.run(["pnpm", "install"], cwd=tmp_path, check=True, capture_output=True)
+    install = subprocess.run(["pnpm", "install"], cwd=tmp_path, capture_output=True, text=True)
+    assert install.returncode == 0, install.stderr
     installed = {path.name for path in (tmp_path / "node_modules/.pnpm").iterdir()}
     assert not {name for name in installed if name.startswith("svelte@")}
     assert not re.search(r"^  svelte@", (tmp_path / "pnpm-lock.yaml").read_text(), re.MULTILINE)
