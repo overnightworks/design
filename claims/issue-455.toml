@@ -1,8 +1,0 @@
-claim_id = "017a98b3a8d24ece8f315a193605107d"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "bde0ce874fee2e1502d36e16ba14874bbe90a82e"
-branch = "claude/issue-455-testing-without-svelte-peer"
-scope = ["README.md", "docs/ARCHITECTURE.md", "package.json", "pnpm-lock.yaml", "tests/e2e/test_npm_package.py"]
-opened_commit = "0c89b79ddf20503358bf8711840923690fc580a7"
-whole_reason = "The package manifest, its install test and the two documents that describe its peer change together."
