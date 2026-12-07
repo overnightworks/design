@@ -1,8 +1,0 @@
-claim_id = "b78d7cdf4f7340b9bc50b58af3002820"
-agent = "antigravity-e7a98c23"
-role = "builder"
-base = "eaac940a2aa1179cb63cc57c3209f4ba3228feb3"
-branch = "antigravity-e7a98c23/issue-478-pyright-strict-tests"
-scope = ["AGENTS.md", "docs/ARCHITECTURE.md", "pyproject.toml", "tests/catalogs/conftest.py", "tests/catalogs/support/builders.py", "tests/catalogs/test_catalog.py", "tests/catalogs/test_catalog_markers.py", "tests/catalogs/test_command.py", "tests/catalogs/test_declaration.py", "tests/catalogs/test_init.py", "tests/catalogs/test_po_file.py", "tests/catalogs/test_python_module.py", "tests/catalogs/test_python_module_type_check.py", "tests/catalogs/test_sync.py", "tests/catalogs/test_typescript.py", "tests/catalogs/test_typescript_type_check.py", "tests/conftest.py", "tests/e2e/test_npm_package.py", "tests/e2e/test_wheel.py", "tests/scripts/test_generate_turn_outcome.py", "tests/test_testing.py"]
-opened_commit = "8935b62507654a9a5732c931804c9fb2aebe25f4"
-whole_reason = "Enabling pyright strict on tests requires typing all 18 Python test files together so the single strict gate passes cleanly in one commit."
