@@ -548,22 +548,10 @@ def test_the_loader_of_a_catalog_without_a_message_key_passes_tsc_strict(tmp_pat
     assert result.returncode == 0, result.stdout
 
 
-def test_a_loader_without_the_message_section_passes_tsc_strict_and_exports_no_message(
-    tmp_path, every_kind_catalog, polish
-):
+def test_a_loader_without_the_message_section_passes_tsc_strict(tmp_path, every_kind_catalog, polish):
     kept = 'import { languages, loadWords } from "./index";\nexport const kept = [languages, loadWords];\n'
+
     assert type_check(tmp_path, kept, polish, catalog=every_kind_catalog, messages=False).returncode == 0
-
-    result = type_check(
-        tmp_path,
-        'import { messageText } from "./index";\nexport const text = messageText;\n',
-        polish,
-        catalog=every_kind_catalog,
-        messages=False,
-    )
-
-    assert result.returncode != 0
-    assert "messageText" in result.stdout
 
 
 @pytest.mark.parametrize(

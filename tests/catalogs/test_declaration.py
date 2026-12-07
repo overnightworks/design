@@ -21,11 +21,16 @@ def test_default_declares_no_python_module():
     assert DEFAULT.python is None
 
 
-def test_declaration_turns_the_message_section_on_by_messages_and_off_without_it():
-    assert DEFAULT.messages is False
-    assert declared().messages is False
-    assert declared(messages=False).messages is False
-    assert declared(messages=True).messages is True
+@pytest.mark.parametrize(
+    ("keys", "section"),
+    [
+        pytest.param({}, False, id="without the key the section is off"),
+        pytest.param({"messages": False}, False, id="false turns it off"),
+        pytest.param({"messages": True}, True, id="true turns it on"),
+    ],
+)
+def test_declaration_turns_the_message_section_on_by_messages_and_off_without_it(keys, section):
+    assert declared(**keys).messages is section
 
 
 def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_default():
