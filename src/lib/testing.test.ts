@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertRenderPass, type RenderPassPage } from './testing.ts';
+import { languages, loadWords } from './words/index.js';
 
 /** The options the expression hands to the script it carries, the one thing in it that varies with the call. */
 function optionsOf(expression: string) {
@@ -26,16 +27,49 @@ describe('assertRenderPass', () => {
 		await assertRenderPass(page, { language: 'de', keys: ['board.title'] });
 
 		expect(asked).toHaveLength(1);
-		expect(asked[0]).toMatchObject({ language: 'de', root: null, allowOverflow: [] });
+		expect(asked[0]).toMatchObject({ language: 'de', root: null, allowOverflow: [], userContent: [] });
 		expect(asked[0].keys).toEqual(expect.arrayContaining(['account.logOut', 'board.title']));
 	});
 
-	it('hands the root and the regions allowed to overflow to the check', async () => {
+	it('hands the kit words of every language it offers to the check', async () => {
 		const { page, asked } = pageFinding([]);
 
-		await assertRenderPass(page, { language: 'en', root: '#view', allowOverflow: ['.table'] });
+		await assertRenderPass(page, { language: 'de' });
 
-		expect(asked[0]).toMatchObject({ root: '#view', allowOverflow: ['.table'] });
+		expect(Object.keys(asked[0].words)).toEqual([...languages]);
+		for (const language of languages) {
+			expect(asked[0].words[language]).toContain((await loadWords(language))['account.logOut']);
+		}
+	});
+
+	it("adds the app's own words, with their gaps and marked parts written as text, to the kit's of its language", async () => {
+		const { page, asked } = pageFinding([]);
+		const greeting = (gaps: { readonly name: string }) => `Hi ${gaps.name}`;
+
+		await assertRenderPass(page, {
+			language: 'en',
+			words: { en: ['Plain', greeting, ['Ask ', { marker: 'strong', text: 'now' }, '.']] }
+		});
+
+		expect(asked[0].words.en).toEqual(expect.arrayContaining(['Plain', 'Hi {name}', 'Ask now.']));
+		expect(asked[0].words.de).not.toContain('Plain');
+	});
+
+	it('refuses words of a language the kit does not offer', async () => {
+		const { page, asked } = pageFinding([]);
+
+		await expect(assertRenderPass(page, { language: 'de', words: { fr: ['Bonjour'] } })).rejects.toThrow(
+			`The render pass words name the language "fr", which the kit does not offer: ${languages.join(', ')}.`
+		);
+		expect(asked).toHaveLength(0);
+	});
+
+	it('hands the root, the regions allowed to overflow and the regions of user content to the check', async () => {
+		const { page, asked } = pageFinding([]);
+
+		await assertRenderPass(page, { language: 'en', root: '#view', allowOverflow: ['.table'], userContent: ['.song'] });
+
+		expect(asked[0]).toMatchObject({ root: '#view', allowOverflow: ['.table'], userContent: ['.song'] });
 	});
 
 	it('raises one error that lists every finding', async () => {

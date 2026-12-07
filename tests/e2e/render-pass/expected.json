@@ -163,6 +163,29 @@
 		"usageError": "The render pass root .twin matches 2 elements, and must match exactly one."
 	},
 	{
+		"name": "English text left on a German page, in an element and an attribute, with its whitespace folded, and a gap value filled",
+		"show": ["text-in-another-language"],
+		"options": { "language": "de", "root": "#german-page" },
+		"error": "Render pass findings (de):\n- text of \"en\": p#left\n- text of \"en\" in aria-label: button#labelled\n- text of \"en\": p#filled"
+	},
+	{
+		"name": "a word equal in both languages, a gap value the page's own words fill, a text without a letter, a hidden text and a text inside a user-content region are no finding",
+		"show": ["text-in-no-other-language"],
+		"options": { "language": "de", "root": "#german-page", "userContent": [".user-content"] }
+	},
+	{
+		"name": "the app's own words, with a gap, find text of another language and leave its own",
+		"show": ["app-words"],
+		"options": { "language": "de", "root": "#german-page", "words": { "de": ["Hallo {name}"], "en": ["Hello {name}"] } },
+		"error": "Render pass findings (de):\n- text of \"en\": p#app-sentence"
+	},
+	{
+		"name": "words for a language the kit does not offer are a usage error",
+		"show": ["app-words"],
+		"options": { "language": "de", "root": "#german-page", "words": { "fr": ["Bonjour"] } },
+		"usageError": "The render pass words name the language \"fr\", which the kit does not offer: de, en."
+	},
+	{
 		"name": "a clean page with hidden keys is no finding",
 		"show": ["clean"],
 		"options": { "language": "en" }

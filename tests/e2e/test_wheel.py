@@ -549,8 +549,10 @@ with sync_playwright() as playwright:
                 keys=options.get("keys", ()),
                 root=options.get("root"),
                 allow_overflow=options.get("allowOverflow", ()),
+                user_content=options.get("userContent", ()),
+                words=options.get("words"),
             )
-        except (AssertionError, Error) as error:
+        except (AssertionError, Error, ValueError) as error:
             outcomes.append(str(error))
         else:
             outcomes.append(None)
