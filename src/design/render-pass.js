@@ -110,12 +110,12 @@ function contentNodes(element, isAllowed) {
 }
 
 /**
- * The rects of a rendered box or word; a blank text and the text of a hidden element take none.
+ * The rects of a box or word; an element without a box, a blank text and the text of a hidden element take none.
  * @param {Node} node
  */
 function rectsOf(node) {
 	if (node instanceof Element) {
-		return isRendered(node) ? [node.getBoundingClientRect()] : [];
+		return [...node.getClientRects()];
 	}
 	const range = document.createRange();
 	range.selectNodeContents(node);
