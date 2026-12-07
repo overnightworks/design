@@ -1,0 +1,8 @@
+claim_id = "94e2e63e499b481097864b09f4206382"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "05f9dd401613475502176d3ad585bd686c0983a7"
+branch = "claude/issue-466-audit-row-466"
+scope = ["src/lib/kitWords.test.ts", "tests/test_words.py"]
+opened_commit = "135f7fd6196446159b0721a05ed19211df5f7f72"
+whole_reason = "One audit row: its test files and the one document that describes them change together."
