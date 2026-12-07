@@ -110,9 +110,7 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`shows every state at ${width} px and keeps the page within the viewport`, async ({
-				page
-			}) => {
+			test(`shows every state at ${width} px and keeps the page within the viewport`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 800 });
 				await route(page);
 				for (const [variant, heading, action, alert] of [

@@ -25,6 +25,7 @@ for (const consumer of consumerNames) {
 			await openAt(page, `hearing=${variant}`);
 			await expect(page.getByRole('switch').first()).toBeVisible();
 		}
+
 		test('blurs the video behind the chip, so the built CSS keeps the standard backdrop-filter', async ({ page }) => {
 			await open(page);
 			await expect(chipOf(page, 'hear')).not.toHaveCSS('backdrop-filter', 'none');
@@ -87,14 +88,14 @@ for (const consumer of consumerNames) {
 			}
 		}
 
-		test(`names each chip by its label and lang`, async ({ page }) => {
+		test('names each chip by its label and lang', async ({ page }) => {
 			await open(page, '');
 			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 			await expect(chipOf(page, 'listen')).toHaveText(en['hearing.iWantToHearAgent']);
 			await expect(page.getByRole('switch')).toHaveCount(2);
 		});
 
-		test(`shows the see chip by its short word and names it by the full words`, async ({ page }) => {
+		test('shows the see chip by its short word and names it by the full words', async ({ page }) => {
 			await open(page, 'see');
 			await expect(chipOf(page, 'see')).toHaveText(en['hearing.seeShort']);
 			await expect(page.getByRole('switch')).toHaveCount(3);
@@ -134,6 +135,7 @@ for (const consumer of consumerNames) {
 				});
 			}
 		}
+
 		test('moves the icon with the knob on a compact chip', async ({ page }) => {
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await open(page, 'narrow');
@@ -252,6 +254,7 @@ for (const consumer of consumerNames) {
 				expect(await knobTransform(chipOf(page, 'hear').locator('span[aria-hidden]'))).not.toBe(knobOn);
 			});
 		}
+
 		test('shows no reason on a compact chip and keeps it described', async ({ page }) => {
 			await open(page, 'hear,notHearing,compact');
 			const chip = chipOf(page, 'hear');
@@ -279,6 +282,7 @@ for (const consumer of consumerNames) {
 				await expect(chip).toHaveAccessibleName(en['hearing.hearSwitchName']({ agent: 'Mozart' }));
 			});
 		}
+
 		test('stays pressable while not hearing, and a press turns it off and drops the reason', async ({ page }) => {
 			await open(page, 'hear,notHearing');
 			const chip = chipOf(page, 'hear');

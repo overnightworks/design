@@ -271,9 +271,7 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`shows the theme rows and log out at ${width} px inside the panel`, async ({
-				page
-			}) => {
+			test(`shows the theme rows and log out at ${width} px inside the panel`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, '');
 				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
