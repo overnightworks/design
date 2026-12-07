@@ -99,6 +99,35 @@
 		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#cut"
 	},
 	{
+		"name": "a clipped region and an outer region holding an allowed child, each holding an ellipsis box and a scroll box, are no finding, whatever the nested text runs past",
+		"show": ["nested-overflow-by-design"],
+		"options": { "language": "en", "allowOverflow": [".allowed"] }
+	},
+	{
+		"name": "generated content past the region is a finding, also beside a descendant that clips its own overflow",
+		"show": ["generated-content-beside-clipping-descendant"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#generated.generated"
+	},
+	{
+		"name": "a clipped region whose own text is cut is a finding, also beside an ellipsis box",
+		"show": ["clipped-text-beside-nested-ellipsis"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#cut-beside"
+	},
+	{
+		"name": "an ellipsis on a box that does not clip is no exemption, so its text spilling past the region is a finding",
+		"show": ["ellipsis-without-clip"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: p#spill"
+	},
+	{
+		"name": "a clipped region cutting an ellipsis box wider than itself is a finding, because the box still counts",
+		"show": ["clipped-text-in-a-wider-box"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#holds-wide"
+	},
+	{
 		"name": "the half border a collapsed-border table's rows reach beyond their box is no finding",
 		"show": ["collapsed-border"],
 		"options": { "language": "en" }
