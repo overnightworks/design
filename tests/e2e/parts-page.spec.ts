@@ -65,21 +65,11 @@ test.describe('the built parts page', () => {
 		});
 
 		for (const part of parts) {
-			test(`the ${part.name} page in ${language} shows each of its states in light and dark`, async ({ page }) => {
-				await page.goto(`${origin}/${language}/${part.id}.html`);
-				for (const variant of variantsOf(part)) {
-					for (const theme of colorSchemes) {
-						const address = frameAddress(variant, theme, language);
-						await expectFrameRenders(page.frameLocator(`iframe[src="${address}"]`), variant, theme, language);
-					}
-				}
-				await expect(page.locator('section.variant')).toHaveCount(variantsOf(part).length);
-			});
-
 			for (const size of standardSizes) {
-				test(`the ${part.name} page in ${language} passes the render pass in each state and theme at ${size.width}px`, async ({ page }) => {
+				test(`the ${part.name} page in ${language} shows each state in each theme and passes the render pass at ${size.width}px`, async ({ page }) => {
 					await page.setViewportSize(size);
 					await page.goto(`${origin}/${language}/${part.id}.html`);
+					await expect(page.locator('section.variant')).toHaveCount(variantsOf(part).length);
 					for (const variant of variantsOf(part)) {
 						for (const theme of colorSchemes) {
 							await test.step(`${variant.label}, ${theme}`, async () => {
