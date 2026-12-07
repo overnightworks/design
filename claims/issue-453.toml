@@ -1,0 +1,8 @@
+claim_id = "ca963080bef748eb82379324332dd5cf"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "4bfdc9622b4b6181568070dde2ebacedc2770159"
+branch = "claude/issue-453-quality-0-34-zero-twins"
+scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "quality/baseline.toml", "tests/catalogs/test_python_module.py", "tests/catalogs/test_typescript.py", "tests/e2e/test_npm_package.py"]
+opened_commit = "fa407e6bd8aecb136679f33095e19765356de978"
+whole_reason = "One baseline-zero and quality-pin sweep: the three workflow pin files, the three test-twins files, and the emptied baseline ceiling land together."
