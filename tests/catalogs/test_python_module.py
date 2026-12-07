@@ -2,8 +2,10 @@ import json
 import subprocess
 import sys
 import typing
+from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from babel import Locale, localedata
@@ -13,11 +15,25 @@ from design.catalogs.catalog import LanguageTag, SourceCatalog, TranslationCatal
 from design.catalogs.typescript import render as render_typescript
 from design.catalogs.typescript import render_translation
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from support.builders import (
+        CatalogBuilder,
+        EveryKind,
+        MessageConstructor,
+        MessagesProbe,
+        MessageToken,
+        ModuleTextBuilder,
+        RunLoader,
+        WordsModule,
+    )
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def laid_out(module_text):
+def laid_out(module_text: ModuleTextBuilder) -> str:
     """The module of a source and a translation, each with plain texts and one plural family."""
     return module_text(
         ("de", {"table_seatFree": "Frei", "table_seats_one": "{count} Platz", "table_seats_other": "{count} Plätze"}),
@@ -28,7 +44,7 @@ def laid_out(module_text):
     )
 
 
-def test_render_writes_the_key_language_and_category_types_with_the_family_as_one_key(laid_out):
+def test_render_writes_the_key_language_and_category_types_with_the_family_as_one_key(laid_out: str) -> None:
     assert laid_out.startswith(
         "# Generated from the catalogs by design-catalogs. Do not edit.\n"
         "# fmt: off\n"
@@ -65,7 +81,7 @@ def test_render_writes_the_key_language_and_category_types_with_the_family_as_on
     )
 
 
-def test_render_writes_the_words_of_every_language_one_entry_and_one_category_per_line(laid_out):
+def test_render_writes_the_words_of_every_language_one_entry_and_one_category_per_line(laid_out: str) -> None:
     assert (
         "WORDS: Mapping[Language, Mapping[Key, str | Mapping[Category, str]]] = {\n"
         "    'de': {\n"
@@ -86,7 +102,9 @@ def test_render_writes_the_words_of_every_language_one_entry_and_one_category_pe
     ) in laid_out
 
 
-def test_the_module_answers_every_language_and_key_by_text(module_text, load):
+def test_the_module_answers_every_language_and_key_by_text(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(
         module_text(
             ("de", {"table_seatFree": "Frei", "app_name": "Skat"}),
@@ -100,14 +118,18 @@ def test_the_module_answers_every_language_and_key_by_text(module_text, load):
     assert module.WORDS["pl"] == {"table.seatFree": "Wolne", "app.name": "Skat (pl)"}
 
 
-def test_the_module_of_a_source_alone_holds_the_source_language_only(module_text, load):
+def test_the_module_of_a_source_alone_holds_the_source_language_only(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"table_seatFree": "Frei"})))
 
     assert module.LANGUAGES == ("de",)
     assert module.text("de", "table.seatFree") == "Frei"
 
 
-def test_the_module_of_a_source_without_entries_imports_and_holds_no_text(module_text, load):
+def test_the_module_of_a_source_without_entries_imports_and_holds_no_text(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {})))
 
     assert module.WORDS == {"de": {}}
@@ -131,14 +153,16 @@ def test_the_module_of_a_source_without_entries_imports_and_holds_no_text(module
         "x" * 400,
     ],
 )
-def test_the_module_keeps_any_catalog_text_inside_its_literal(module_text, load, text):
+def test_the_module_keeps_any_catalog_text_inside_its_literal(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], text: str
+) -> None:
     module = load(module_text(("de", {"table_text": text})))
 
     assert module.text("de", "table.text") == text
     assert list(module.WORDS["de"].values()) == [text]
 
 
-def run_ruff(arguments, path):
+def run_ruff(arguments: list[str], path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "ruff", *arguments, "--config", str(REPOSITORY / "pyproject.toml"), str(path)],
         capture_output=True,
@@ -160,8 +184,8 @@ MESSAGE_TEXTS = {
 
 
 @pytest.fixture
-def write_module(module_text, tmp_path):
-    def write(texts):
+def write_module(module_text: ModuleTextBuilder, tmp_path: Path) -> Callable[[dict[str, str]], Path]:
+    def write(texts: dict[str, str]) -> Path:
         path = tmp_path / "words.py"
         path.write_text(module_text(("de", texts), ("pl", texts)), encoding="utf-8")
         return path
@@ -183,7 +207,9 @@ def write_module(module_text, tmp_path):
         pytest.param(["check", "--no-cache"], {}, id="check without entries"),
     ],
 )
-def test_ruff_format_and_check_find_nothing_in_the_module_whatever_the_texts(write_module, command, texts):
+def test_ruff_format_and_check_find_nothing_in_the_module_whatever_the_texts(
+    write_module: Callable[[dict[str, str]], Path], command: list[str], texts: dict[str, str]
+) -> None:
     result = run_ruff(command, write_module(texts))
 
     assert result.returncode == 0, result.stdout + result.stderr
@@ -198,32 +224,42 @@ POLISH_SEATS = {
 }
 
 
-def test_text_fills_the_named_gaps_and_gives_doubled_braces_as_single_braces(module_text, load):
+def test_text_fills_the_named_gaps_and_gives_doubled_braces_as_single_braces(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"chat_greeting": "Hallo {name}, {{{place}}}"})))
 
     assert module.text("de", "chat.greeting", name="Eva", place="Ulm") == "Hallo Eva, {Ulm}"
 
 
-def test_text_gives_doubled_braces_of_a_text_without_gaps_as_single_braces(module_text, load):
+def test_text_gives_doubled_braces_of_a_text_without_gaps_as_single_braces(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"app_braces": "{{x}}"})))
 
     assert module.text("de", "app.braces") == "{x}"
 
 
-def test_text_does_not_read_a_gap_value_as_a_gap(module_text, load):
+def test_text_does_not_read_a_gap_value_as_a_gap(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"chat_greeting": "Hallo {name}"})))
 
     assert module.text("de", "chat.greeting", name="{name}") == "Hallo {name}"
 
 
 @pytest.mark.parametrize("gap", ["language", "key"])
-def test_text_fills_a_gap_named_like_a_lookup_argument(module_text, load, gap):
+def test_text_fills_a_gap_named_like_a_lookup_argument(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], gap: str
+) -> None:
     module = load(module_text(("de", {"app_label": f"Name: {{{gap}}}"})))
 
     assert module.text("de", "app.label", **{gap: "Deutsch"}) == "Name: Deutsch"
 
 
-def test_text_formats_the_count_of_a_plain_text_that_has_a_count_gap(module_text, load):
+def test_text_formats_the_count_of_a_plain_text_that_has_a_count_gap(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"chat_unread": "{count} ungelesen"})))
 
     assert module.text("de", "chat.unread", count=3) == "3 ungelesen"
@@ -237,18 +273,27 @@ def test_text_formats_the_count_of_a_plain_text_that_has_a_count_gap(module_text
         pytest.param({"name": "Eva", "count": 3}, "count", id="count the text has no gap for"),
     ],
 )
-def test_text_raises_naming_the_key_and_the_gap_when_a_gap_is_missing_or_unknown(module_text, load, arguments, named):
+def test_text_raises_naming_the_key_and_the_gap_when_a_gap_is_missing_or_unknown(
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    arguments: dict[str, object],
+    named: str,
+) -> None:
     module = load(module_text(("de", {"chat_greeting": "Hallo {name}"})))
 
     with pytest.raises(TypeError, match=rf"chat\.greeting.*{named}"):
         module.text("de", "chat.greeting", **arguments)
 
 
-def test_the_words_hold_a_family_under_its_family_key_and_not_its_categories_as_keys(module_text, load):
+def test_the_words_hold_a_family_under_its_family_key_and_not_its_categories_as_keys(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", SEATS), ("pl", POLISH_SEATS)))
 
     assert module.WORDS["de"] == {"table.seats": {"one": "{count} Platz", "other": "{count} Plätze"}}
-    assert module.WORDS["pl"]["table.seats"]["few"] == "{count} miejsca"
+    seats = module.WORDS["pl"]["table.seats"]
+    assert isinstance(seats, Mapping)
+    assert seats["few"] == "{count} miejsca"
 
 
 @pytest.mark.parametrize(
@@ -264,14 +309,20 @@ def test_the_words_hold_a_family_under_its_family_key_and_not_its_categories_as_
     ],
 )
 def test_text_of_a_family_chooses_the_sentence_of_the_category_of_the_count_and_fills_the_count(
-    module_text, load, language, count, expected
-):
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    language: str,
+    count: int,
+    expected: str,
+) -> None:
     module = load(module_text(("de", SEATS), ("pl", POLISH_SEATS)))
 
     assert module.text(language, "table.seats", count=count) == expected
 
 
-def test_text_of_a_family_falls_back_to_other_for_a_category_the_family_lacks(module_text, load):
+def test_text_of_a_family_falls_back_to_other_for_a_category_the_family_lacks(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", SEATS), ("fr", SEATS)))
 
     assert module.text("fr", "table.seats", count=1_000_000) == "1000000 Plätze"
@@ -300,7 +351,13 @@ def test_text_of_a_family_falls_back_to_other_for_a_category_the_family_lacks(mo
         ),
     ],
 )
-def test_text_of_a_family_returns_the_sentence_of_the_category_of_the_count(module_text, load, family, calls, expected):
+def test_text_of_a_family_returns_the_sentence_of_the_category_of_the_count(
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    family: dict[str, str],
+    calls: list[dict[str, object]],
+    expected: list[str],
+) -> None:
     module = load(module_text(("de", family)))
 
     assert [module.text("de", "table.seats", **call) for call in calls] == expected
@@ -314,8 +371,11 @@ def test_text_of_a_family_returns_the_sentence_of_the_category_of_the_count(modu
     ],
 )
 def test_text_of_a_family_raises_naming_the_key_and_what_is_wrong_with_the_arguments(
-    module_text, load, arguments, named
-):
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    arguments: dict[str, object],
+    named: str,
+) -> None:
     module = load(module_text(("de", SEATS)))
 
     with pytest.raises(TypeError, match=rf"table\.seats.*{named}"):
@@ -328,7 +388,13 @@ def test_text_of_a_family_raises_naming_the_key_and_what_is_wrong_with_the_argum
     [("table.seats", SEATS), ("chat.unread", {"chat_unread": "{count} ungelesen"})],
     ids=["family", "plain key"],
 )
-def test_text_refuses_a_count_that_is_no_integer_as_message_of_does(module_text, load, key, words, count):
+def test_text_refuses_a_count_that_is_no_integer_as_message_of_does(
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    key: str,
+    words: dict[str, str],
+    count: object,
+) -> None:
     module = load(module_text(("de", words)))
     with pytest.raises(TypeError) as refusal:
         module.message_of(key, {"count": count})
@@ -351,30 +417,40 @@ def test_text_refuses_a_count_that_is_no_integer_as_message_of_does(module_text,
         pytest.param("tlh", (0, 1, 2), ["other", "other", "other"], id="a language babel has no rules for"),
     ],
 )
-def test_plural_category_gives_the_cldr_category_of_a_whole_count(module_text, load, language, counts, expected):
+def test_plural_category_gives_the_cldr_category_of_a_whole_count(
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    language: str,
+    counts: tuple[int, ...],
+    expected: list[str],
+) -> None:
     module = load(module_text(("de", {"app_name": "x"}), (language, {"app_name": "x"})))
 
     assert [module.plural_category(language, count) for count in counts] == expected
 
 
-def test_plural_category_takes_the_absolute_count(module_text, load):
+def test_plural_category_takes_the_absolute_count(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"app_name": "x"})))
 
     assert [module.plural_category("de", count) for count in (-1, -2)] == ["one", "other"]
 
 
-def bcp47(identifier):
+def bcp47(identifier: str) -> str:
     """A Babel locale identifier as the language tag of a catalog: Babel writes variants in capitals."""
     return "-".join(part.lower() if len(part) > 4 and part.isupper() else part for part in identifier.split("_"))
 
 
-def test_plural_category_equals_babels_rule_for_every_locale_babel_ships_over_zero_to_two_hundred(module_text, load):
+def test_plural_category_equals_babels_rule_for_every_locale_babel_ships_over_zero_to_two_hundred(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     """LANG-11."""
     identifiers = {bcp47(identifier): identifier for identifier in localedata.locale_identifiers()}
     languages = [(tag, {"app_name": "x"}) for tag in identifiers if tag != "de"]
     module = load(module_text(("de", {"app_name": "x"}), *languages))
 
-    differing = []
+    differing: list[tuple[str, int]] = []
     for tag, identifier in identifiers.items():
         babel = to_python(Locale.parse(identifier).plural_form)
         differing.extend((tag, count) for count in range(201) if module.plural_category(tag, count) != babel(count))
@@ -382,7 +458,9 @@ def test_plural_category_equals_babels_rule_for_every_locale_babel_ships_over_ze
     assert differing == []
 
 
-def test_plural_category_of_a_module_of_a_language_without_a_plural_rule_needs_no_count(module_text, load):
+def test_plural_category_of_a_module_of_a_language_without_a_plural_rule_needs_no_count(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     text = module_text(("ja", {"app_name": "x"}))
 
     assert "abs(count)" not in text
@@ -390,8 +468,11 @@ def test_plural_category_of_a_module_of_a_language_without_a_plural_rule_needs_n
 
 
 def test_python_and_typescript_modules_of_the_same_catalogs_choose_and_fill_the_same_sentences(
-    catalog, module_text, load, evaluate
-):
+    catalog: CatalogBuilder,
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    evaluate: Callable[[dict[str, str], str], object],
+) -> None:
     """LANG-14."""
     source = ("de", {"table_seats_one": "Ein Platz frei", "table_seats_other": "{count} Plätze frei"})
     translations = [("en", SEATS), ("pl", POLISH_SEATS)]
@@ -420,7 +501,9 @@ def test_python_and_typescript_modules_of_the_same_catalogs_choose_and_fill_the_
     }
 
 
-def test_text_returns_a_marked_sentence_without_its_markers(module_text, load):
+def test_text_returns_a_marked_sentence_without_its_markers(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     """LANG-25."""
     text = "Archive {#strong}{count} takes{/strong} and permanently delete {#strong}{deleted}{/strong}. Not undone."
     module = load(module_text(("de", {"retention_archiveConfirm": text, "home_note": "Nur {#strong}wichtig{/strong}"})))
@@ -431,7 +514,9 @@ def test_text_returns_a_marked_sentence_without_its_markers(module_text, load):
     )
 
 
-def test_the_words_of_a_marked_text_hold_the_sentence_without_its_markers(module_text, load):
+def test_the_words_of_a_marked_text_hold_the_sentence_without_its_markers(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"home_note": "Nur {#strong}wichtig{/strong}"})))
 
     assert module.WORDS["de"] == {"home.note": "Nur wichtig"}
@@ -454,7 +539,9 @@ def test_the_words_of_a_marked_text_hold_the_sentence_without_its_markers(module
         ),
     ],
 )
-def test_text_raises_saying_whether_the_language_or_the_key_is_unknown(laid_out, load, arguments, sentence):
+def test_text_raises_saying_whether_the_language_or_the_key_is_unknown(
+    laid_out: str, load: Callable[[str], WordsModule], arguments: tuple[str, str], sentence: str
+) -> None:
     module = load(laid_out)
 
     with pytest.raises(KeyError, match=sentence):
@@ -463,8 +550,8 @@ def test_text_raises_saying_whether_the_language_or_the_key_is_unknown(laid_out,
 
 @pytest.mark.parametrize("name", ["message", "message_of", "Message", "MessageKey"])
 def test_a_module_without_the_message_section_has_none_of_its_members_and_still_gives_the_text(
-    module_text, load, every_kind, name
-):
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], every_kind: EveryKind, name: str
+) -> None:
     module = load(module_text(*every_kind, messages=False))
 
     assert not hasattr(module, name)
@@ -472,17 +559,23 @@ def test_a_module_without_the_message_section_has_none_of_its_members_and_still_
 
 
 @pytest.fixture
-def message_module(module_text, load, every_kind):
+def message_module(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], every_kind: EveryKind
+) -> WordsModule:
     return load(module_text(*every_kind))
 
 
 @pytest.fixture(params=["message", "message_of"])
-def construct(request, message_module):
+def construct(request: pytest.FixtureRequest, message_module: WordsModule) -> MessageConstructor:
     """The constructor of a token as `construct(key, **values)`: `message`, and `message_of` with the values as a
     mapping."""
     if request.param == "message":
         return message_module.message
-    return lambda key, **values: message_module.message_of(key, values)
+
+    def by_mapping(key: str, /, **values: object) -> MessageToken:
+        return message_module.message_of(key, values)
+
+    return by_mapping
 
 
 @pytest.mark.parametrize(
@@ -500,7 +593,9 @@ def construct(request, message_module):
         pytest.param("songs.left", {"count": 5}, {"key": "songs.left", "values": {"count": 5}}, id="family count only"),
     ],
 )
-def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a_number(construct, key, values, token):
+def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a_number(
+    construct: MessageConstructor, key: str, values: dict[str, object], token: MessageToken
+) -> None:
     """LANG-26."""
     written = construct(key, **values)
 
@@ -522,7 +617,9 @@ def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a
         pytest.param("table.seats", {"name": "Eva"}, TypeError, "pass count", id="family without its count"),
     ],
 )
-def test_message_refuses_a_key_or_values_that_misfit(construct, key, values, error, named):
+def test_message_refuses_a_key_or_values_that_misfit(
+    construct: MessageConstructor, key: str, values: dict[str, object], error: type[Exception], named: str
+) -> None:
     """LANG-26."""
     with pytest.raises(error, match=named):
         construct(key, **values)
@@ -532,7 +629,9 @@ def test_message_refuses_a_key_or_values_that_misfit(construct, key, values, err
     ("key", "values"),
     [pytest.param(3, {}, id="key as a number"), pytest.param("chat.greeting", None, id="values as none")],
 )
-def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(message_module, key, values):
+def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(
+    message_module: WordsModule, key: object, values: object
+) -> None:
     """LANG-26."""
     with pytest.raises(TypeError, match="key and its values"):
         message_module.message_of(key, values)
@@ -545,13 +644,15 @@ def test_message_of_refuses_a_key_or_values_that_are_no_key_and_mapping(message_
         pytest.param({1: "x", "a": "y"}, id="mixed gap names"),
     ],
 )
-def test_message_of_refuses_a_gap_name_that_is_no_string_by_name(message_module, values):
+def test_message_of_refuses_a_gap_name_that_is_no_string_by_name(
+    message_module: WordsModule, values: dict[object, str]
+) -> None:
     """LANG-26."""
     with pytest.raises(TypeError, match="gap name 1 is no string"):
         message_module.message_of("chat.greeting", values)
 
 
-def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(message_module):
+def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(message_module: WordsModule) -> None:
     """LANG-26."""
     key = "table." + "seats"
 
@@ -582,8 +683,13 @@ def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(mess
     ],
 )
 def test_message_refuses_the_same_when_every_key_of_the_catalog_has_the_same_gaps(
-    module_text, load, texts, key, values, named
-):
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    texts: dict[str, str],
+    key: str,
+    values: dict[str, object],
+    named: str,
+) -> None:
     """LANG-26."""
     module = load(module_text(("de", texts)))
 
@@ -598,7 +704,9 @@ def test_message_refuses_the_same_when_every_key_of_the_catalog_has_the_same_gap
         pytest.param({"paramField_defaultMissing": "Default missing for {key}"}, id="one signature"),
     ],
 )
-def test_message_takes_a_gap_named_like_its_key_parameter(module_text, load, texts):
+def test_message_takes_a_gap_named_like_its_key_parameter(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], texts: dict[str, str]
+) -> None:
     module = load(module_text(("de", texts)))
 
     assert module.message("paramField.defaultMissing", key="tempo") == {
@@ -607,34 +715,36 @@ def test_message_takes_a_gap_named_like_its_key_parameter(module_text, load, tex
     }
 
 
-def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword(module_text, load):
+def test_message_of_builds_the_message_of_a_key_whose_gap_is_a_python_keyword(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
+) -> None:
     module = load(module_text(("de", {"e_f": "{class} und {count}"})))
 
     assert module.message_of("e.f", {"class": "x", "count": 1}) == {"key": "e.f", "values": {"class": "x", "count": 1}}
 
 
-def test_the_module_has_no_function_that_renders_the_sentence_of_a_message(message_module):
+def test_the_module_has_no_function_that_renders_the_sentence_of_a_message(message_module: WordsModule) -> None:
     assert not hasattr(message_module, "message_text")
 
 
-def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(message_module):
+def test_message_annotations_resolve_at_run_time_for_frameworks_that_read_them(message_module: WordsModule) -> None:
     hints = typing.get_type_hints(message_module.Message)
 
     assert list(hints) == ["key", "values"]
 
 
 def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
-    message_module, run_loader, messages_probe, every_kind
-):
+    message_module: WordsModule, run_loader: RunLoader, messages_probe: MessagesProbe, every_kind: EveryKind
+) -> None:
     """LANG-26 and LANG-27."""
     counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
-    tokens = [
+    tokens: list[MessageToken] = [
         *(message_module.message("table.seats", count=count, name="Eva") for count in counts),
         *(message_module.message("songs.left", count=count) for count in counts),
         *(message_module.message("takes.count", count=count) for count in counts),
         message_module.message("app.name"),
         message_module.message_of("chat.greeting", {"name": "Eva"}),
-        json.loads('{"key": "chat.greeting", "values": {"name": "Eva"}}'),
+        cast("MessageToken", json.loads('{"key": "chat.greeting", "values": {"name": "Eva"}}')),
     ]
     probe = messages_probe(tokens)
 

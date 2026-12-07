@@ -2,14 +2,18 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="session")
-def font_files():
+def font_files() -> set[str]:
     return {
         f"{family}-{subset}-{weight}-normal.woff2"
         for family, weights in (("oswald", (400, 700)), ("open-sans", (400, 600)))
@@ -19,18 +23,22 @@ def font_files():
 
 
 @pytest.fixture(scope="session")
-def licences():
+def licences() -> set[str]:
     return {"oswald-LICENSE.txt", "open-sans-LICENSE.txt"}
 
 
 @pytest.fixture(scope="session")
-def stylesheet_urls():
+def stylesheet_urls() -> Callable[[Path], list[str]]:
     """The url('...') targets a stylesheet names, in file order."""
-    return lambda stylesheet: re.findall(r"url\('([^']+)'\)", stylesheet.read_text())
+
+    def urls(stylesheet: Path) -> list[str]:
+        return re.findall(r"url\('([^']+)'\)", stylesheet.read_text())
+
+    return urls
 
 
 @pytest.fixture
-def diagnostics(tmp_path):
+def diagnostics(tmp_path: Path) -> Callable[..., list[str]]:
     """The pyright strict findings of the files written to a temporary directory, as `rule: message` lines.
 
     With `venv`, the files are checked against that virtual environment's installed packages.

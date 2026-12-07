@@ -57,7 +57,10 @@ def repository(tmp_path: Path, content: bytes | None) -> Path:
 
 
 def run(root: Path, content: bytes, *argv: str) -> int:
-    return generator.main(argv, root=root, download=lambda _url: content)
+    def download(_url: str) -> bytes:
+        return content
+
+    return generator.main(argv, root=root, download=download)
 
 
 def test_the_type_names_every_release_token_in_order(tmp_path: Path) -> None:

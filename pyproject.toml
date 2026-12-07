@@ -90,6 +90,6 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-include = ["src/design", "scripts"]
+include = ["src/design", "scripts", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
