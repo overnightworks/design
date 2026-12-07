@@ -1,0 +1,7 @@
+claim_id = "680c5e4ac2324279b325b2fbb6154621"
+agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+role = "builder"
+base = "e52352bb70bda6611eac32357fc893a6b5d86f8a"
+branch = "claude/issue-480-helperchat-throws-when-its-history-retur"
+scope = ["src/lib/HelperChat.svelte", "src/lib/HelperChat.test.ts"]
+opened_commit = "34c8381ec87aa528a7abbaa1980e0739e4a00959"
