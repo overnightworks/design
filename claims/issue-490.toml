@@ -1,0 +1,7 @@
+claim_id = "b78cfbdacb254c048352b9549bfecd59"
+agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+role = "builder"
+base = "72f43905a054c99b078951613596be7a449e5d4b"
+branch = "claude/issue-490-the-marked-text-type-checks-build-their"
+scope = ["tests/catalogs/conftest.py", "tests/catalogs/support/builders.py", "tests/catalogs/test_typescript_type_check.py"]
+opened_commit = "91ce9b5463eec32d045880bbd3646fd3f2ca1aa4"
