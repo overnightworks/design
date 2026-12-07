@@ -156,7 +156,7 @@ function rectsOf(node) {
  */
 function overflowsByItself(element, isAllowed) {
 	const clips = hidesOverflow(element);
-	if (!clips && ![...element.querySelectorAll('*')].some((inner) => isAllowed(inner) || clipsOwnOverflow(inner))) {
+	if (!clips && ![...element.querySelectorAll('*')].some(isAllowed)) {
 		return true;
 	}
 	const nodes = contentNodes(element, isAllowed).filter(

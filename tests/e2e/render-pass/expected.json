@@ -104,6 +104,12 @@
 		"options": { "language": "en", "allowOverflow": [".allowed"] }
 	},
 	{
+		"name": "generated content past the region is a finding, also beside a descendant that clips its own overflow",
+		"show": ["generated-content-beside-clipping-descendant"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#generated.generated"
+	},
+	{
 		"name": "a clipped region whose own text is cut is a finding, also beside an ellipsis box",
 		"show": ["clipped-text-beside-nested-ellipsis"],
 		"options": { "language": "en" },
