@@ -21,6 +21,13 @@ def test_default_declares_no_python_module():
     assert DEFAULT.python is None
 
 
+def test_declaration_turns_the_message_section_on_by_messages_and_off_without_it():
+    assert DEFAULT.messages is False
+    assert declared().messages is False
+    assert declared(messages=False).messages is False
+    assert declared(messages=True).messages is True
+
+
 def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_default():
     declaration = declared(source="en", python="src/app/words.py")
 
@@ -29,6 +36,7 @@ def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_defaul
         catalogs=DEFAULT.catalogs,
         typescript=DEFAULT.typescript,
         python=Path("src/app/words.py"),
+        messages=False,
     )
     assert declared(catalogs="locales", typescript="web/words").catalogs == Path("locales")
     assert declared(catalogs="locales", typescript="web/words").typescript == Path("web/words")
@@ -49,6 +57,8 @@ def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value
         pytest.param({"catalogs": ["a"]}, "catalogs", id="catalogs of the wrong type"),
         pytest.param({"typescript": True}, "typescript", id="typescript of the wrong type"),
         pytest.param({"python": 3.5}, "python", id="python of the wrong type"),
+        pytest.param({"messages": "true"}, "messages", id="messages as a string"),
+        pytest.param({"messages": 1}, "messages", id="messages as a number"),
         pytest.param({"source": "DE"}, "source", id="source that is no language tag"),
         pytest.param({"catalogs": "/etc/catalogs"}, "catalogs", id="absolute path"),
         pytest.param({"typescript": "../words"}, "typescript", id="path above the repository"),

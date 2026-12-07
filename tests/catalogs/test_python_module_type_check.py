@@ -36,11 +36,12 @@ def scenario():
     return build
 
 
+@pytest.mark.parametrize("messages", [True, False], ids=["with messages", "without messages"])
 @pytest.mark.parametrize("kind", ["plain texts only", "gaps only", "plural families only", "mixed", "empty"])
-def test_a_generated_module_and_its_caller_pass_pyright_strict(diagnostics, module_text, scenario, kind):
+def test_a_generated_module_and_its_caller_pass_pyright_strict(diagnostics, module_text, scenario, kind, messages):
     catalogs, caller = scenario(kind)
 
-    assert diagnostics(words=module_text(*catalogs), caller=caller) == []
+    assert diagnostics(words=module_text(*catalogs, messages=messages), caller=caller) == []
 
 
 PLAIN = {"app_name": "Skat"}
