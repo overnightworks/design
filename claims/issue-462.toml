@@ -1,8 +1,0 @@
-claim_id = "82453b482ed947ca8ad779f4642a4bdb"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "bde0ce874fee2e1502d36e16ba14874bbe90a82e"
-branch = "claude/issue-462-audit-row-462"
-scope = ["tests/e2e/parts-page.spec.ts"]
-opened_commit = "2325c5641fefb397c96f9d2693a10bb70f6f4a4b"
-whole_reason = "One audit row: its test files change together."
