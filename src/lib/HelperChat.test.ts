@@ -268,6 +268,46 @@ describe('the composer', () => {
 		field(root).dispatchEvent(down);
 		expect(down.defaultPrevented).toBe(false);
 	});
+
+	it.each([
+		['loading', { state: 'loading' }],
+		['failed', { state: 'failed', failure: 'Gone' }]
+	] as const)('throws nothing when the history goes ready, %s, ready, keeps the newest message in view, keeps the focus in the field and still picks an option', async (_case, between) => {
+		const unhandled = vi.fn();
+		const onPick = vi.fn();
+		const pick = pickOf({ active: undefined, onPick });
+		const held = new SvelteMap<string, unknown>([['history', { state: 'ready' }]]);
+		const history = () => held.get('history') as HelperChatProps<HelperMessage>['history'];
+		const props = Object.defineProperties(baseProps(), {
+			history: { enumerable: true, get: history },
+			composerPick: { enumerable: true, get: () => (history().state === 'ready' ? pick : undefined) }
+		});
+		process.on('uncaughtException', unhandled);
+		try {
+			const root = await mountInDocument((into) => mount(HelperChat, { target: into, props }));
+			for (const state of [between, { state: 'ready' }]) {
+				held.set('history', state);
+				await tick();
+			}
+			await new Promise((resolve) => setTimeout(resolve));
+			expect(unhandled).not.toHaveBeenCalled();
+			const region = root.querySelector<HTMLElement>('[role="region"]')!;
+			let top = 499;
+			Object.defineProperties(region, {
+				scrollHeight: { value: 500 },
+				scrollTop: { get: () => top, set: (next: number) => (top = next) }
+			});
+			resizeReports.at(-1)!([], {} as ResizeObserver);
+			expect(region.scrollTop).toBe(500);
+			const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+			field(root).parentElement!.dispatchEvent(down);
+			expect(down.defaultPrevented).toBe(true);
+			optionNamed(root, 'Clara Wieck').click();
+			expect(onPick).toHaveBeenCalledWith('clara');
+		} finally {
+			process.off('uncaughtException', unhandled);
+		}
+	});
 });
 
 describe('sending', () => {
