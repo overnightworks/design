@@ -242,112 +242,288 @@ def test_shipped_components_neither_store_nor_fetch_nor_write_the_theme_which_th
         assert not re.search(r"setAttribute\([^)]*data-theme", source), component.name
 
 
-def test_a_consumer_imports_legal_links_and_its_props_type_from_the_package_root(consumer):
-    consumer.check(
-        f"import {{ type KitWords, type LegalLinksProps }} from '{consumer.name}';\n"
-        "declare const words: KitWords;\n"
-        "const props: LegalLinksProps = { links: [{ label: 'Imprint', href: '/imprint' }], words };\n"
-        "// @ts-expect-error links is required\n"
-        "export const missing: LegalLinksProps = {};\n"
-        "export { props };\n"
-        "export const menuPlace: LegalLinksProps = { links: [], words, place: 'menu' };\n"
-        "export const pageNewTab: LegalLinksProps = { links: [], words, place: 'page', newTab: true };\n"
-        "export const defaultPlaceNewTab: LegalLinksProps = { links: [], words, newTab: true };\n"
-        "// @ts-expect-error the menu place always opens a new tab\n"
-        "export const menuNewTab: LegalLinksProps = { links: [], words, place: 'menu', newTab: true };\n"
-    )
-
-
-def test_a_consumer_gives_the_no_access_state_at_most_one_log_out_form_and_a_released_state_still_type_checks(
-    consumer,
-):
-    consumer.check(
-        f"import type {{ LogOut, SignInState }} from '{consumer.name}';\n"
-        "export const callback: SignInState = { page: 'no-access', onLogOut: () => {}, logOutFailure: 'x' };\n"
-        "export const action: SignInState = { page: 'no-access', logOutAction: '/logout' };\n"
-        "export const shared: LogOut = { logOutAction: '/logout' };\n"
-        "export const none: SignInState = { page: 'no-access' };\n"
-        "// @ts-expect-error a failure text needs the callback form\n"
-        "export const failureWithoutForm: SignInState = { page: 'no-access', logOutFailure: 'x' };\n"
-        "// @ts-expect-error both forms\n"
-        "export const both: SignInState = { page: 'no-access', onLogOut: () => {}, logOutAction: '/logout' };\n"
-        "// @ts-expect-error a failure text belongs to the callback form\n"
-        "export const mixed: SignInState = { page: 'no-access', logOutAction: '/logout', logOutFailure: 'x' };\n"
-    )
-
-
-def test_a_consumer_gives_each_sign_in_state_only_its_own_props(consumer):
-    consumer.check(
-        f"import type {{ KitWords, SignInPageProps }} from '{consumer.name}';\n"
-        "declare const words: KitWords;\n"
-        "export const starting: SignInPageProps = {\n"
-        "  appName: 'A', state: { page: 'signed-out', signInHref: '/in', onSignIn: () => {}, unfinished: true },\n"
-        "  legalLinks: [], words,\n"
-        "};\n"
-        "export const waiting: SignInPageProps = {\n"
-        "  appName: 'A', state: { page: 'signing-in', tabHref: '/t' }, legalLinks: [], words,\n"
-        "};\n"
-        "export const waitingWithoutLink: SignInPageProps = {\n"
-        "  appName: 'A',\n"
-        "  // @ts-expect-error signing-in needs tabHref\n"
-        "  state: { page: 'signing-in' },\n"
-        "  legalLinks: [], words,\n"
-        "};\n"
-        "export const waitingWithSignInHref: SignInPageProps = {\n"
-        "  appName: 'A',\n"
-        "  // @ts-expect-error signing-in refuses signInHref\n"
-        "  state: { page: 'signing-in', tabHref: '/t', signInHref: '/in' },\n"
-        "  legalLinks: [], words,\n"
-        "};\n"
-        "const frame = { appName: 'A', legalLinks: [], words };\n"
-        "export const blocked: SignInPageProps = { ...frame, state: { page: 'window-blocked', tabHref: '/t' } };\n"
-        "// @ts-expect-error window-blocked needs tabHref\n"
-        "export const blockedWithoutLink: SignInPageProps = { ...frame, state: { page: 'window-blocked' } };\n"
-        "export const blockedWithSignInHref: SignInPageProps = {\n"
-        "  // @ts-expect-error window-blocked refuses signInHref\n"
-        "  ...frame, state: { page: 'window-blocked', tabHref: '/t', signInHref: '/in' },\n"
-        "};\n"
-        "export const failedWithHandler: SignInPageProps = {\n"
-        "  appName: 'A',\n"
-        "  // @ts-expect-error onSignIn exists only on signed-out\n"
-        "  state: { page: 'login-failed', signInHref: '/in', onSignIn: () => {} },\n"
-        "  legalLinks: [], words,\n"
-        "};\n"
-        "export const failedUnfinished: SignInPageProps = {\n"
-        "  appName: 'A',\n"
-        "  // @ts-expect-error unfinished exists only on signed-out\n"
-        "  state: { page: 'login-failed', signInHref: '/in', unfinished: true },\n"
-        "  legalLinks: [], words,\n"
-        "};\n"
-    )
-
-
-def test_a_consumer_gives_the_account_menu_one_log_out_form_and_a_typed_theme_choice(consumer):
-    consumer.check(
-        f"import {{ type AccountMenuProps, type KitWords, type ThemeChoice }} from '{consumer.name}';\n"
-        "declare const words: KitWords;\n"
-        "const common = {\n"
-        "  name: 'F', accountHref: '/a', onAccountOpen: () => {}, appRows: [], legalLinks: [], words,\n"
-        "};\n"
-        "export const callback: AccountMenuProps = { ...common, onLogOut: () => {}, logOutFailure: 'x' };\n"
-        "export const action: AccountMenuProps = { ...common, logOutAction: '/logout' };\n"
-        "export const choice: ThemeChoice = 'follow-system';\n"
-        "export const themed: AccountMenuProps = { ...common, logOutAction: '/l', "
-        "theme: { choice: 'dark', onChange: (next: ThemeChoice) => void next } };\n"
-        "export const row: AccountMenuProps = { ...common, logOutAction: '/l', "
-        "appRows: [{ label: 'S', onSelect: () => {} }] };\n"
-        "// @ts-expect-error a choice without its callback\n"
-        "export const silent: AccountMenuProps = { ...common, logOutAction: '/l', theme: { choice: 'dark' } };\n"
-        "// @ts-expect-error an app row that still carries icon\n"
-        "export const rowWithIcon: AccountMenuProps = { ...common, logOutAction: '/l', "
-        "appRows: [{ label: 'S', icon: 'settings', onSelect: () => {} }] };\n"
-        "// @ts-expect-error neither log-out form\n"
-        "export const neither: AccountMenuProps = { ...common };\n"
-        "// @ts-expect-error both log-out forms\n"
-        "export const both: AccountMenuProps = { ...common, onLogOut: () => {}, logOutAction: '/l' };\n"
-        "// @ts-expect-error a failure text belongs to the callback form\n"
-        "export const mixed: AccountMenuProps = { ...common, logOutAction: '/l', logOutFailure: 'x' };\n"
-    )
+@pytest.mark.parametrize(
+    ("source", "arguments"),
+    [
+        pytest.param(
+            lambda name: (
+                f"import {{ type KitWords, type LegalLinksProps }} from '{name}';\n"
+                "declare const words: KitWords;\n"
+                "const props: LegalLinksProps = { links: [{ label: 'Imprint', href: '/imprint' }], words };\n"
+                "// @ts-expect-error links is required\n"
+                "export const missing: LegalLinksProps = {};\n"
+                "export { props };\n"
+                "export const menuPlace: LegalLinksProps = { links: [], words, place: 'menu' };\n"
+                "export const pageNewTab: LegalLinksProps = { links: [], words, place: 'page', newTab: true };\n"
+                "export const defaultPlaceNewTab: LegalLinksProps = { links: [], words, newTab: true };\n"
+                "// @ts-expect-error the menu place always opens a new tab\n"
+                "export const menuNewTab: LegalLinksProps = { links: [], words, place: 'menu', newTab: true };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="legal links and its props type from the package root",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ LogOut, SignInState }} from '{name}';\n"
+                "export const callback: SignInState = { page: 'no-access', onLogOut: () => {}, logOutFailure: 'x' };\n"
+                "export const action: SignInState = { page: 'no-access', logOutAction: '/logout' };\n"
+                "export const shared: LogOut = { logOutAction: '/logout' };\n"
+                "export const none: SignInState = { page: 'no-access' };\n"
+                "// @ts-expect-error a failure text needs the callback form\n"
+                "export const failureWithoutForm: SignInState = { page: 'no-access', logOutFailure: 'x' };\n"
+                "// @ts-expect-error both forms\n"
+                "export const both: SignInState = { page: 'no-access', onLogOut: () => {}, logOutAction: '/logout' };\n"
+                "// @ts-expect-error a failure text belongs to the callback form\n"
+                "export const mixed: SignInState = { page: 'no-access', logOutAction: '/logout', logOutFailure: "
+                "'x' };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="the no-access state at most one log-out form",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ KitWords, SignInPageProps }} from '{name}';\n"
+                "declare const words: KitWords;\n"
+                "export const starting: SignInPageProps = {\n"
+                "  appName: 'A', state: { page: 'signed-out', signInHref: '/in', onSignIn: () => {}, "
+                "unfinished: true },\n"
+                "  legalLinks: [], words,\n"
+                "};\n"
+                "export const waiting: SignInPageProps = {\n"
+                "  appName: 'A', state: { page: 'signing-in', tabHref: '/t' }, legalLinks: [], words,\n"
+                "};\n"
+                "export const waitingWithoutLink: SignInPageProps = {\n"
+                "  appName: 'A',\n"
+                "  // @ts-expect-error signing-in needs tabHref\n"
+                "  state: { page: 'signing-in' },\n"
+                "  legalLinks: [], words,\n"
+                "};\n"
+                "export const waitingWithSignInHref: SignInPageProps = {\n"
+                "  appName: 'A',\n"
+                "  // @ts-expect-error signing-in refuses signInHref\n"
+                "  state: { page: 'signing-in', tabHref: '/t', signInHref: '/in' },\n"
+                "  legalLinks: [], words,\n"
+                "};\n"
+                "const frame = { appName: 'A', legalLinks: [], words };\n"
+                "export const blocked: SignInPageProps = { ...frame, state: { page: 'window-blocked', tabHref: "
+                "'/t' } };\n"
+                "// @ts-expect-error window-blocked needs tabHref\n"
+                "export const blockedWithoutLink: SignInPageProps = { ...frame, state: { page: 'window-blocked' } };\n"
+                "export const blockedWithSignInHref: SignInPageProps = {\n"
+                "  // @ts-expect-error window-blocked refuses signInHref\n"
+                "  ...frame, state: { page: 'window-blocked', tabHref: '/t', signInHref: '/in' },\n"
+                "};\n"
+                "export const failedWithHandler: SignInPageProps = {\n"
+                "  appName: 'A',\n"
+                "  // @ts-expect-error onSignIn exists only on signed-out\n"
+                "  state: { page: 'login-failed', signInHref: '/in', onSignIn: () => {} },\n"
+                "  legalLinks: [], words,\n"
+                "};\n"
+                "export const failedUnfinished: SignInPageProps = {\n"
+                "  appName: 'A',\n"
+                "  // @ts-expect-error unfinished exists only on signed-out\n"
+                "  state: { page: 'login-failed', signInHref: '/in', unfinished: true },\n"
+                "  legalLinks: [], words,\n"
+                "};\n"
+            ),
+            TSC_ARGUMENTS,
+            id="each sign-in state only its own props",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import {{ type AccountMenuProps, type KitWords, type ThemeChoice }} from '{name}';\n"
+                "declare const words: KitWords;\n"
+                "const common = {\n"
+                "  name: 'F', accountHref: '/a', onAccountOpen: () => {}, appRows: [], legalLinks: [], words,\n"
+                "};\n"
+                "export const callback: AccountMenuProps = { ...common, onLogOut: () => {}, logOutFailure: 'x' };\n"
+                "export const action: AccountMenuProps = { ...common, logOutAction: '/logout' };\n"
+                "export const choice: ThemeChoice = 'follow-system';\n"
+                "export const themed: AccountMenuProps = { ...common, logOutAction: '/l', "
+                "theme: { choice: 'dark', onChange: (next: ThemeChoice) => void next } };\n"
+                "export const row: AccountMenuProps = { ...common, logOutAction: '/l', "
+                "appRows: [{ label: 'S', onSelect: () => {} }] };\n"
+                "// @ts-expect-error a choice without its callback\n"
+                "export const silent: AccountMenuProps = { ...common, logOutAction: '/l', theme: { choice: "
+                "'dark' } };\n"
+                "// @ts-expect-error an app row that still carries icon\n"
+                "export const rowWithIcon: AccountMenuProps = { ...common, logOutAction: '/l', "
+                "appRows: [{ label: 'S', icon: 'settings', onSelect: () => {} }] };\n"
+                "// @ts-expect-error neither log-out form\n"
+                "export const neither: AccountMenuProps = { ...common };\n"
+                "// @ts-expect-error both log-out forms\n"
+                "export const both: AccountMenuProps = { ...common, onLogOut: () => {}, logOutAction: '/l' };\n"
+                "// @ts-expect-error a failure text belongs to the callback form\n"
+                "export const mixed: AccountMenuProps = { ...common, logOutAction: '/l', logOutFailure: 'x' };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="the account menu one log-out form and a typed theme choice",
+        ),
+        pytest.param(
+            lambda name: (
+                "// @ts-expect-error the package exports no such type\n"
+                f"import type {{ AccountMenuWords }} from '{name}';\n"
+            ),
+            TSC_ARGUMENTS,
+            id="no per-component words type at the package root",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{name}';\n"
+                "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
+            ),
+            TSC_ARGUMENTS,
+            id="the kit words loader and both types from the package root",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{name}/words';\n"
+                "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
+                "// @ts-expect-error the kit ships no pl words\n"
+                "export const polish = loadKitWords('pl');\n"
+            ),
+            TSC_WITHOUT_TS_ENDINGS,
+            id="the kit words from the words export without ts import endings",
+        ),
+        pytest.param(
+            lambda name: PLAYWRIGHT_CONSUMER.replace("{name}", name),
+            TSC_ARGUMENTS,
+            id="the render pass on a playwright page and frame naming the language",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import {{ loadKitWords }} from '{name}';\n"
+                "// @ts-expect-error the kit ships no pl words\n"
+                "export const polish = loadKitWords('pl');\n"
+            ),
+            TSC_ARGUMENTS,
+            id="no kit words for a language the kit lacks",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ KitLanguage }} from '{name}';\n"
+                f"export const covered = [{', '.join(map(repr, catalog_languages()))}] "
+                "as const satisfies readonly KitLanguage[];\n"
+                "// @ts-expect-error the kit lacks pl\n"
+                "export const lacking = ['de', 'pl'] as const satisfies readonly KitLanguage[];\n"
+            ),
+            TSC_ARGUMENTS,
+            id="a list of the kit languages satisfying kit language",
+        ),
+        pytest.param(
+            lambda name: f"import {{ AiMark }} from '{name}';\nexport const component: typeof AiMark = AiMark;\n",
+            TSC_ARGUMENTS,
+            id="the ai mark from the package root",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ AgentRow }} from '{name}';\n"
+                "export const ended: AgentRow = { key: 'k', name: 'N', state: 'ended', outcome: 'busy' };\n"
+                "// @ts-expect-error an ended row names its outcome\n"
+                "export const unnamedOutcome: AgentRow = { key: 'k', name: 'N', state: 'ended' };\n"
+                "// @ts-expect-error only an ended row has an outcome\n"
+                "export const strayOutcome: AgentRow = { key: 'k', name: 'N', state: 'here', outcome: 'busy' };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="an agent row its outcome only in the ended state",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import {{ type HelperChatProps, type HelperHistory, type HelperMessage, type KitWords }} "
+                f"from '{name}';\n"
+                "declare const words: KitWords;\n"
+                "interface AppMessage extends HelperMessage { readonly id: string }\n"
+                "export const own: HelperChatProps<AppMessage> = {\n"
+                "  messages: [{ role: 'user', text: 't', id: 'a' }], running: false, history: { state: 'ready' },\n"
+                "  helperName: 'M', emptyHint: '', placeholder: '', draft: '',\n"
+                "  onDraft: (draft: string, caret: number) => void caret, onSend: (text: string) => void text, words,\n"
+                "};\n"
+                "// @ts-expect-error a failed history names its failure\n"
+                "export const nameless: HelperHistory = { state: 'failed' };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="the helper message extended and a failed history its failure",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ HelperChatProps, HelperMessage, HelperPick, KitWords }} from '{name}';\n"
+                "import type { Snippet } from 'svelte';\n"
+                "declare const words: KitWords;\n"
+                "declare const option: Snippet<[string]>;\n"
+                "const chat = { messages: [], running: false, history: { state: 'ready' }, helperName: 'M', "
+                "emptyHint: '', "
+                "placeholder: '', draft: '', onDraft: (draft: string, caret: number) => void caret, "
+                "onSend: (text: string) => void text, words } as const;\n"
+                "const pick: HelperPick = { label: 'People', open: true, keys: ['a'], active: undefined, option, "
+                "empty: 'None', onPick: (key: string) => void key, onDismiss: () => {} };\n"
+                "export const offering: HelperChatProps<HelperMessage> = { ...chat, composerPick: pick };\n"
+                "// @ts-expect-error a pick list names its dismissal\n"
+                "export const keepsOpen: HelperPick = { ...pick, onDismiss: undefined };\n"
+                "// @ts-expect-error the active key is a key, never a position\n"
+                "export const byPosition: HelperPick = { ...pick, active: 0 };\n"
+                "// @ts-expect-error the render slot is replaced by the pick contract\n"
+                "export const oldSlot: HelperChatProps<HelperMessage> = { ...chat, composerPopup: option };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="a pick list through the exported pick contract",
+        ),
+        pytest.param(
+            lambda name: (
+                f"import type {{ AgentControlProps, EarMarkProps, HearingSwitchProps, HelperChatProps, HelperMessage, "
+                f"KitWords }} from '{name}';\n"
+                "declare const words: KitWords;\n"
+                "const control = { onCall: (key: string) => void key, rows: [], words };\n"
+                "export const withoutSendAway: AgentControlProps = control;\n"
+                "// @ts-expect-error the rows are required\n"
+                "export const noRows: AgentControlProps = { onCall: control.onCall, words };\n"
+                "// @ts-expect-error full is a boolean\n"
+                "export const fullWord: AgentControlProps = { ...control, full: 'yes' };\n"
+                "const hearing = { kind: 'hear', on: true, agent: 'Mozart', onChange: (on: boolean) => void on, "
+                "words } as const;\n"
+                "export const hear: HearingSwitchProps = hearing;\n"
+                "export const notHearing: HearingSwitchProps = { ...hearing, notHearingReason: 'busy' };\n"
+                "// @ts-expect-error the switch is named after its agent\n"
+                "export const unnamed: HearingSwitchProps = { kind: 'hear', on: true, onChange: "
+                "hearing.onChange, words };\n"
+                "// @ts-expect-error an off switch has no reason\n"
+                "export const offWithReason: HearingSwitchProps = { ...hearing, on: false, notHearingReason: "
+                "'busy' };\n"
+                "// @ts-expect-error only the hear switch can be not hearing\n"
+                "export const listenWithReason: HearingSwitchProps = { ...hearing, kind: 'listen', "
+                "notHearingReason: 'busy' };\n"
+                "// @ts-expect-error the switch is controlled: on is required\n"
+                "export const uncontrolled: HearingSwitchProps = { kind: 'hear', agent: 'Mozart', "
+                "onChange: hearing.onChange, words };\n"
+                "// @ts-expect-error a press reports a boolean\n"
+                "export const wrongReport: HearingSwitchProps = { ...hearing, onChange: (on: string) => void on };\n"
+                "export const own: EarMarkProps = { agent: 'Mozart', words };\n"
+                "export const compactNotHearing: EarMarkProps = { agent: 'Mozart', compact: true, "
+                "notHearingReason: 'busy', words };\n"
+                "// @ts-expect-error the reason is a string\n"
+                "export const wrongReason: EarMarkProps = { agent: 'Mozart', notHearingReason: 1, words };\n"
+                "// @ts-expect-error the agent's name is required\n"
+                "export const nameless: EarMarkProps = { words };\n"
+                "// @ts-expect-error person is a string or absent\n"
+                "export const wrongPerson: EarMarkProps = { agent: 'Mozart', person: 1, words };\n"
+                "const chat = { messages: [], running: false, history: { state: 'ready' }, helperName: 'M', "
+                "emptyHint: '', "
+                "placeholder: '', draft: '', onDraft: (draft: string, caret: number) => void caret, "
+                "onSend: (text: string) => void text, words } as const;\n"
+                "export const props: HelperChatProps<HelperMessage> = chat;\n"
+                "// @ts-expect-error the draft is required\n"
+                "export const noDraft: HelperChatProps<HelperMessage> = { ...chat, draft: undefined };\n"
+                "// @ts-expect-error send reports a string\n"
+                "export const wrongSend: HelperChatProps<HelperMessage> = { ...chat, onSend: (text: number) => "
+                "void text };\n"
+            ),
+            TSC_ARGUMENTS,
+            id="the agent components requiring what a consumer cannot loosen",
+        ),
+    ],
+)
+def test_a_consumer_type_checks_the_contract_the_package_gives_it(consumer, source, arguments):
+    """LANG-19."""
+    consumer.check(source(consumer.name), arguments)
 
 
 COMPONENT_PROPS = {
@@ -383,31 +559,6 @@ def test_a_consumer_imports_each_component_and_its_props_type_and_fails_its_type
         f"export const unworded: Props = {props} }};\n"
         "// @ts-expect-error the words are not optional\n"
         f"export const undefinedWords: Props = {props}, words: undefined }};\n"
-    )
-
-
-def test_the_package_root_exports_no_per_component_words_type(consumer):
-    consumer.check(
-        "// @ts-expect-error the package exports no such type\n"
-        f"import type {{ AccountMenuWords }} from '{consumer.name}';\n"
-    )
-
-
-def test_a_consumer_imports_the_kit_words_loader_and_both_types_from_the_package_root(consumer):
-    """LANG-19."""
-    consumer.check(
-        f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{consumer.name}';\n"
-        "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
-    )
-
-
-def test_a_consumer_imports_the_kit_words_from_the_words_export_without_allowing_ts_import_endings(consumer):
-    consumer.check(
-        f"import {{ loadKitWords, type KitLanguage, type KitWords }} from '{consumer.name}/words';\n"
-        "export const loaded: (language: KitLanguage) => Promise<KitWords> = loadKitWords;\n"
-        "// @ts-expect-error the kit ships no pl words\n"
-        "export const polish = loadKitWords('pl');\n",
-        TSC_WITHOUT_TS_ENDINGS,
     )
 
 
@@ -477,129 +628,6 @@ export const sizes: readonly { width: number; height: number }[] = standardSizes
 // @ts-expect-error the language is required
 export const noLanguage = (page: Page) => assertRenderPass(page, {});
 """
-
-
-def test_a_consumer_runs_the_render_pass_on_a_playwright_page_and_frame_and_must_name_the_language(consumer):
-    source = PLAYWRIGHT_CONSUMER.replace("{name}", consumer.name)
-    consumer.check(source)
-
-
-def test_a_consumer_cannot_load_kit_words_for_a_language_the_kit_lacks(consumer):
-    consumer.check(
-        f"import {{ loadKitWords }} from '{consumer.name}';\n"
-        "// @ts-expect-error the kit ships no pl words\n"
-        "export const polish = loadKitWords('pl');\n"
-    )
-
-
-def test_a_consumer_list_of_the_kit_languages_satisfies_kit_language_and_one_with_a_missing_language_does_not(consumer):
-    """LANG-19."""
-    covered = ", ".join(f"'{language}'" for language in catalog_languages())
-    consumer.check(
-        f"import type {{ KitLanguage }} from '{consumer.name}';\n"
-        f"export const covered = [{covered}] as const satisfies readonly KitLanguage[];\n"
-        "// @ts-expect-error the kit lacks pl\n"
-        "export const lacking = ['de', 'pl'] as const satisfies readonly KitLanguage[];\n"
-    )
-
-
-def test_a_consumer_imports_the_ai_mark_from_the_package_root(consumer):
-    consumer.check(f"import {{ AiMark }} from '{consumer.name}';\nexport const component: typeof AiMark = AiMark;\n")
-
-
-def test_a_consumer_gives_an_agent_row_its_outcome_only_in_the_ended_state(consumer):
-    consumer.check(
-        f"import type {{ AgentRow }} from '{consumer.name}';\n"
-        "export const ended: AgentRow = { key: 'k', name: 'N', state: 'ended', outcome: 'busy' };\n"
-        "// @ts-expect-error an ended row names its outcome\n"
-        "export const unnamedOutcome: AgentRow = { key: 'k', name: 'N', state: 'ended' };\n"
-        "// @ts-expect-error only an ended row has an outcome\n"
-        "export const strayOutcome: AgentRow = { key: 'k', name: 'N', state: 'here', outcome: 'busy' };\n"
-    )
-
-
-def test_a_consumer_extends_the_helper_message_and_gives_a_failed_history_its_failure(consumer):
-    consumer.check(
-        f"import {{ type HelperChatProps, type HelperHistory, type HelperMessage, type KitWords }} "
-        f"from '{consumer.name}';\n"
-        "declare const words: KitWords;\n"
-        "interface AppMessage extends HelperMessage { readonly id: string }\n"
-        "export const own: HelperChatProps<AppMessage> = {\n"
-        "  messages: [{ role: 'user', text: 't', id: 'a' }], running: false, history: { state: 'ready' },\n"
-        "  helperName: 'M', emptyHint: '', placeholder: '', draft: '',\n"
-        "  onDraft: (draft: string, caret: number) => void caret, onSend: (text: string) => void text, words,\n"
-        "};\n"
-        "// @ts-expect-error a failed history names its failure\n"
-        "export const nameless: HelperHistory = { state: 'failed' };\n"
-    )
-
-
-def test_a_consumer_offers_a_pick_list_through_the_exported_pick_contract_and_the_old_slot_is_gone(consumer):
-    consumer.check(
-        f"import type {{ HelperChatProps, HelperMessage, HelperPick, KitWords }} from '{consumer.name}';\n"
-        "import type { Snippet } from 'svelte';\n"
-        "declare const words: KitWords;\n"
-        "declare const option: Snippet<[string]>;\n"
-        "const chat = { messages: [], running: false, history: { state: 'ready' }, helperName: 'M', emptyHint: '', "
-        "placeholder: '', draft: '', onDraft: (draft: string, caret: number) => void caret, "
-        "onSend: (text: string) => void text, words } as const;\n"
-        "const pick: HelperPick = { label: 'People', open: true, keys: ['a'], active: undefined, option, "
-        "empty: 'None', onPick: (key: string) => void key, onDismiss: () => {} };\n"
-        "export const offering: HelperChatProps<HelperMessage> = { ...chat, composerPick: pick };\n"
-        "// @ts-expect-error a pick list names its dismissal\n"
-        "export const keepsOpen: HelperPick = { ...pick, onDismiss: undefined };\n"
-        "// @ts-expect-error the active key is a key, never a position\n"
-        "export const byPosition: HelperPick = { ...pick, active: 0 };\n"
-        "// @ts-expect-error the render slot is replaced by the pick contract\n"
-        "export const oldSlot: HelperChatProps<HelperMessage> = { ...chat, composerPopup: option };\n"
-    )
-
-
-def test_a_consumer_cannot_loosen_what_the_agent_components_require_of_it(consumer):
-    consumer.check(
-        f"import type {{ AgentControlProps, EarMarkProps, HearingSwitchProps, HelperChatProps, HelperMessage, "
-        f"KitWords }} from '{consumer.name}';\n"
-        "declare const words: KitWords;\n"
-        "const control = { onCall: (key: string) => void key, rows: [], words };\n"
-        "export const withoutSendAway: AgentControlProps = control;\n"
-        "// @ts-expect-error the rows are required\n"
-        "export const noRows: AgentControlProps = { onCall: control.onCall, words };\n"
-        "// @ts-expect-error full is a boolean\n"
-        "export const fullWord: AgentControlProps = { ...control, full: 'yes' };\n"
-        "const hearing = { kind: 'hear', on: true, agent: 'Mozart', onChange: (on: boolean) => void on, "
-        "words } as const;\n"
-        "export const hear: HearingSwitchProps = hearing;\n"
-        "export const notHearing: HearingSwitchProps = { ...hearing, notHearingReason: 'busy' };\n"
-        "// @ts-expect-error the switch is named after its agent\n"
-        "export const unnamed: HearingSwitchProps = { kind: 'hear', on: true, onChange: hearing.onChange, words };\n"
-        "// @ts-expect-error an off switch has no reason\n"
-        "export const offWithReason: HearingSwitchProps = { ...hearing, on: false, notHearingReason: 'busy' };\n"
-        "// @ts-expect-error only the hear switch can be not hearing\n"
-        "export const listenWithReason: HearingSwitchProps = { ...hearing, kind: 'listen', "
-        "notHearingReason: 'busy' };\n"
-        "// @ts-expect-error the switch is controlled: on is required\n"
-        "export const uncontrolled: HearingSwitchProps = { kind: 'hear', agent: 'Mozart', "
-        "onChange: hearing.onChange, words };\n"
-        "// @ts-expect-error a press reports a boolean\n"
-        "export const wrongReport: HearingSwitchProps = { ...hearing, onChange: (on: string) => void on };\n"
-        "export const own: EarMarkProps = { agent: 'Mozart', words };\n"
-        "export const compactNotHearing: EarMarkProps = { agent: 'Mozart', compact: true, "
-        "notHearingReason: 'busy', words };\n"
-        "// @ts-expect-error the reason is a string\n"
-        "export const wrongReason: EarMarkProps = { agent: 'Mozart', notHearingReason: 1, words };\n"
-        "// @ts-expect-error the agent's name is required\n"
-        "export const nameless: EarMarkProps = { words };\n"
-        "// @ts-expect-error person is a string or absent\n"
-        "export const wrongPerson: EarMarkProps = { agent: 'Mozart', person: 1, words };\n"
-        "const chat = { messages: [], running: false, history: { state: 'ready' }, helperName: 'M', emptyHint: '', "
-        "placeholder: '', draft: '', onDraft: (draft: string, caret: number) => void caret, "
-        "onSend: (text: string) => void text, words } as const;\n"
-        "export const props: HelperChatProps<HelperMessage> = chat;\n"
-        "// @ts-expect-error the draft is required\n"
-        "export const noDraft: HelperChatProps<HelperMessage> = { ...chat, draft: undefined };\n"
-        "// @ts-expect-error send reports a string\n"
-        "export const wrongSend: HelperChatProps<HelperMessage> = { ...chat, onSend: (text: number) => void text };\n"
-    )
 
 
 MARKED_PAGE = """<script lang="ts">

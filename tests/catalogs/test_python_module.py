@@ -170,23 +170,21 @@ def write_module(module_text, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "texts",
-    [SHORT_TEXTS, LONG_TEXTS, FAMILY_TEXTS, MESSAGE_TEXTS, {}],
-    ids=["short", "long", "with a family", "with message gaps", "without entries"],
+    ("command", "texts"),
+    [
+        pytest.param(["format", "--check"], SHORT_TEXTS, id="format of short texts"),
+        pytest.param(["format", "--check"], LONG_TEXTS, id="format of long texts"),
+        pytest.param(["format", "--check"], FAMILY_TEXTS, id="format with a family"),
+        pytest.param(["format", "--check"], MESSAGE_TEXTS, id="format with message gaps"),
+        pytest.param(["format", "--check"], {}, id="format without entries"),
+        pytest.param(["check", "--no-cache"], SHORT_TEXTS, id="check with texts"),
+        pytest.param(["check", "--no-cache"], FAMILY_TEXTS, id="check with a family"),
+        pytest.param(["check", "--no-cache"], MESSAGE_TEXTS, id="check with message gaps"),
+        pytest.param(["check", "--no-cache"], {}, id="check without entries"),
+    ],
 )
-def test_ruff_format_leaves_the_module_unchanged_whatever_the_texts_and_their_length(write_module, texts):
-    result = run_ruff(["format", "--check"], write_module(texts))
-
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-@pytest.mark.parametrize(
-    "texts",
-    [SHORT_TEXTS, FAMILY_TEXTS, MESSAGE_TEXTS, {}],
-    ids=["with texts", "with a family", "with message gaps", "without entries"],
-)
-def test_ruff_check_finds_nothing_in_the_module(write_module, texts):
-    result = run_ruff(["check", "--no-cache"], write_module(texts))
+def test_ruff_format_and_check_find_nothing_in_the_module_whatever_the_texts(write_module, command, texts):
+    result = run_ruff(command, write_module(texts))
 
     assert result.returncode == 0, result.stdout + result.stderr
 
@@ -279,20 +277,33 @@ def test_text_of_a_family_falls_back_to_other_for_a_category_the_family_lacks(mo
     assert module.text("fr", "table.seats", count=1_000_000) == "1000000 Plätze"
 
 
-def test_text_of_a_family_returns_a_category_sentence_that_leaves_out_the_count_without_it(module_text, load):
-    module = load(
-        module_text(("de", {"table_seats_one": "Ein Platz frei", "table_seats_other": "{count} Plätze frei"}))
-    )
+@pytest.mark.parametrize(
+    ("family", "calls", "expected"),
+    [
+        pytest.param(
+            {"table_seats_one": "Ein Platz frei", "table_seats_other": "{count} Plätze frei"},
+            [{"count": 1}, {"count": 3}],
+            ["Ein Platz frei", "3 Plätze frei"],
+            id="a category sentence that leaves out the count",
+        ),
+        pytest.param(
+            {"table_seats_one": "{name}: {count} Platz", "table_seats_other": "{name}: {count} Plätze"},
+            [{"count": 2, "name": "Eva"}],
+            ["Eva: 2 Plätze"],
+            id="the gaps beside the count",
+        ),
+        pytest.param(
+            {"table_seats_one": "{#b}{count}{/b} Platz {{x}}", "table_seats_other": "{#b}{count}{/b} Plätze {{x}}"},
+            [{"count": 1}, {"count": 2}],
+            ["1 Platz {x}", "2 Plätze {x}"],
+            id="a marked sentence without its markers",
+        ),
+    ],
+)
+def test_text_of_a_family_returns_the_sentence_of_the_category_of_the_count(module_text, load, family, calls, expected):
+    module = load(module_text(("de", family)))
 
-    assert [module.text("de", "table.seats", count=count) for count in (1, 3)] == ["Ein Platz frei", "3 Plätze frei"]
-
-
-def test_text_of_a_family_fills_the_gaps_beside_the_count(module_text, load):
-    module = load(
-        module_text(("de", {"table_seats_one": "{name}: {count} Platz", "table_seats_other": "{name}: {count} Plätze"}))
-    )
-
-    assert module.text("de", "table.seats", count=2, name="Eva") == "Eva: 2 Plätze"
+    assert [module.text("de", "table.seats", **call) for call in calls] == expected
 
 
 @pytest.mark.parametrize(
@@ -418,19 +429,6 @@ def test_text_returns_a_marked_sentence_without_its_markers(module_text, load):
     assert module.text("de", "retention.archiveConfirm", count=3, deleted="2") == (
         "Archive 3 takes and permanently delete 2. Not undone."
     )
-
-
-def test_text_returns_the_marked_sentence_of_a_family_without_its_markers(module_text, load):
-    module = load(
-        module_text(
-            (
-                "de",
-                {"table_seats_one": "{#b}{count}{/b} Platz {{x}}", "table_seats_other": "{#b}{count}{/b} Plätze {{x}}"},
-            )
-        )
-    )
-
-    assert [module.text("de", "table.seats", count=count) for count in (1, 2)] == ["1 Platz {x}", "2 Plätze {x}"]
 
 
 def test_the_words_of_a_marked_text_hold_the_sentence_without_its_markers(module_text, load):
