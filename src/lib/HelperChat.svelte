@@ -28,9 +28,9 @@
 	const listId = `${id}-pick`;
 	const optionId = (key: string): string => `${id}-pick-${encodeURIComponent(key)}`;
 
-	let composerBox: HTMLDivElement | undefined = $state();
+	let composerBox: HTMLDivElement | null | undefined = $state();
 	let field: HTMLTextAreaElement | undefined = $state();
-	let pickList: HTMLDivElement | undefined = $state();
+	let pickList: HTMLDivElement | null | undefined = $state();
 
 	const lastMessage = $derived(messages.at(-1));
 	const historyReady = $derived(history.state === 'ready');
@@ -76,7 +76,7 @@
 
 	// The field keeps the focus, so the browser never scrolls the active option into view; the part does.
 	$effect(() => {
-		if (activeKey !== undefined) pickList!.children[pick!.keys.indexOf(activeKey)].scrollIntoView({ block: 'nearest' });
+		if (activeKey !== undefined) pickList?.children[pick!.keys.indexOf(activeKey)].scrollIntoView({ block: 'nearest' });
 	});
 
 	// While the conversation is scrolled to its end, the pick list opening, resizing and closing shrinks and grows it; the newest message stays in view.
@@ -94,7 +94,8 @@
 
 	// Pressing anywhere in the composer's box but the field keeps the focus in the field: the keyboard stays open, a tap on Send lands and a press on the pick list does not close it.
 	$effect(() => {
-		const box = composerBox!;
+		const box = composerBox;
+		if (!box) return;
 		function keepFocusInField(event: MouseEvent): void {
 			if (event.target !== field) event.preventDefault();
 		}
@@ -104,7 +105,7 @@
 
 	// A press on an option picks it; the field takes the keys, so the pick list listens once for every option.
 	$effect(() => {
-		if (pickList === undefined) return;
+		if (!pickList) return;
 		const options = pickList;
 		function pickPressedOption(event: MouseEvent): void {
 			const children = Array.from(options.children);

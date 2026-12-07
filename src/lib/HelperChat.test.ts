@@ -268,6 +268,31 @@ describe('the composer', () => {
 		field(root).dispatchEvent(down);
 		expect(down.defaultPrevented).toBe(false);
 	});
+
+	it.each([
+		['loading', { state: 'loading' }],
+		['failed', { state: 'failed', failure: 'Gone' }]
+	] as const)('throws nothing when the history goes ready, %s, ready, and still keeps the focus in the field', async (_case, between) => {
+		const unhandled = vi.fn();
+		process.on('uncaughtException', unhandled);
+		const held = new SvelteMap<string, unknown>([['history', { state: 'ready' }]]);
+		const history = () => held.get('history') as HelperChatProps<HelperMessage>['history'];
+		const props = Object.defineProperties(baseProps(), {
+			history: { enumerable: true, get: history },
+			composerPick: { enumerable: true, get: () => (history().state === 'ready' ? pickOf({ active: undefined }) : undefined) }
+		});
+		const root = await mountInDocument((into) => mount(HelperChat, { target: into, props }));
+		for (const state of [between, { state: 'ready' }]) {
+			held.set('history', state);
+			await tick();
+		}
+		await new Promise((resolve) => setTimeout(resolve));
+		process.off('uncaughtException', unhandled);
+		expect(unhandled).not.toHaveBeenCalled();
+		const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+		field(root).parentElement!.dispatchEvent(down);
+		expect(down.defaultPrevented).toBe(true);
+	});
 });
 
 describe('sending', () => {
