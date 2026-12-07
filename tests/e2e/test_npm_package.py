@@ -228,7 +228,7 @@ def test_package_has_only_svelte_as_a_peer_and_no_install_scripts(tarball):
     assert not INSTALL_SCRIPTS & manifest.get("scripts", {}).keys()
 
 
-def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte(archive, tmp_path):
+def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte_and_loads_it(archive, tmp_path):
     (tmp_path / "package.json").write_text(
         json.dumps({"private": True, "dependencies": {"overnightworks-design": f"file:{archive}"}})
     )
@@ -236,12 +236,7 @@ def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte(archive, tmp_
     installed = {path.name for path in (tmp_path / "node_modules/.pnpm").iterdir()}
     assert not {name for name in installed if name.startswith("svelte@")}
     assert not re.search(r"^  svelte@", (tmp_path / "pnpm-lock.yaml").read_text(), re.MULTILINE)
-    subprocess.run(
-        ["node", "--input-type=module", "-e", "await import('overnightworks-design/testing')"],
-        cwd=tmp_path,
-        check=True,
-        capture_output=True,
-    )
+    Consumer("overnightworks-design", tmp_path).run_node("await import('overnightworks-design/testing')")
 
 
 def test_shipped_components_use_no_light_dark_inline_style_or_style_directives_a_linked_stylesheet_cannot_serve(
