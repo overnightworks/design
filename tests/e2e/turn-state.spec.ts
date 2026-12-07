@@ -9,7 +9,7 @@ const longName = 'Leonardo da Vinci, the long-named painter and inventor';
 /** The part has no role: it is found by the kit's word for any of its four outcomes. */
 function turnStatesIn(scope: Page | Locator, words: KitWords): Locator {
 	return (['turnState.notEnabled', 'turnState.busy', 'turnState.budgetSpent', 'turnState.unavailable'] as const)
-		.map((key) => scope.getByText(en[key], { exact: true }))
+		.map((key) => scope.getByText(words[key], { exact: true }))
 		.reduce((found, next) => found.or(next));
 }
 
