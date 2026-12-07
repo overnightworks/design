@@ -1,8 +1,0 @@
-claim_id = "bbcdfe7248e54b249bdfc5c009f00c37"
-agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
-role = "builder"
-base = "bde0ce874fee2e1502d36e16ba14874bbe90a82e"
-branch = "claude/issue-463-audit-row-463"
-scope = ["src/lib/HearingSwitch.test.ts", "tests/e2e/ear-mark.spec.ts", "tests/e2e/hearing-switch.spec.ts"]
-opened_commit = "6c13eb4aa22165aeac504e02a842c7db10460a70"
-whole_reason = "One audit row: its test files change together."
