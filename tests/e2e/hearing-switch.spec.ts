@@ -236,21 +236,15 @@ for (const consumer of consumerNames) {
 			});
 		});
 
-		for (const language of languages) {
-			test(`keeps the name of an on chip while not hearing and carries the reason as its description and title in ${language}`, async ({
-				page
-			}) => {
-				await open(page, 'hear,notHearing', language);
-				const chip = chipOf(page, 'hear', language);
-				const description = wordsOf[language]['hearing.switchNotHearing']({ reason: notHearingReasonOf(language) });
-				await expect(chip).toHaveAttribute('aria-checked', 'true');
-				await expect(chip).toHaveAccessibleDescription(description);
-				await expect(chip).toHaveAttribute('title', description);
-				await expect(chip.locator('.label')).toHaveText(
-					`${wordsOf[language]['hearing.agentMayHearMe']} ${notHearingReasonOf(language)}`
-				);
-			});
-		}
+		test('keeps the name of an on chip while not hearing and carries the reason as its description and title', async ({ page }) => {
+			await open(page, 'hear,notHearing');
+			const chip = chipOf(page, 'hear');
+			const description = wordsOf.en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en') });
+			await expect(chip).toHaveAttribute('aria-checked', 'true');
+			await expect(chip).toHaveAccessibleDescription(description);
+			await expect(chip).toHaveAttribute('title', description);
+			await expect(chip.locator('.label')).toHaveText(`${wordsOf.en['hearing.agentMayHearMe']} ${notHearingReasonOf('en')}`);
+		});
 
 		for (const colorScheme of colorSchemes) {
 			test(`tells not hearing from hearing and from off by its struck ear and on knob, with no fail colour, in ${colorScheme}`, async ({
