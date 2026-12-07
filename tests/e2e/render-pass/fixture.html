@@ -79,6 +79,20 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<div id="marks" style="width: 100px; overflow-x: clip;"><div style="width: 300px; text-align: right;"><i class="mark"></i> <i class="mark"></i></div></div>
 </section>
 
+<section hidden data-case="nested-overflow-by-design">
+	<div id="holds-ellipsis" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p></div>
+	<div id="holds-scroll" style="width: 100px; overflow-x: clip;"><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
+	<div id="holds-ellipsis-and-allowed" style="width: 100px;"><div class="allowed" style="width: 50px;"><div class="wide"></div></div><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p></div>
+</section>
+
+<section hidden data-case="clipped-text-beside-nested-ellipsis">
+	<div id="cut-beside" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
+</section>
+
+<section hidden data-case="clipped-text-in-a-wider-box">
+	<div id="holds-wide" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</span></div>
+</section>
+
 <section hidden data-case="clipped-text">
 	<div id="cut" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
 </section>
