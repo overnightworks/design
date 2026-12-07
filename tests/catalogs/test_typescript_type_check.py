@@ -296,7 +296,9 @@ def test_a_target_module_whose_family_gaps_differ_from_the_sources_fails_tsc_str
 
 
 def test_a_target_module_without_the_family_fails_tsc_strict(tmp_path, source_catalog, target_of):
-    catalog = source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Plätze", app_name="Skat")
+    catalog = source_catalog(
+        table_seats_one="{name} hat {count} Platz", table_seats_other="{name} hat {count} Plätze", app_name="Skat"
+    )
     target = target_of("app.name")
 
     result = type_check(tmp_path, seats('3, { name: "Eva" }', "pl"), target, catalog=catalog)
