@@ -238,18 +238,29 @@ def render_translation(catalog: TranslationCatalog, source: LanguageTag) -> str:
     )
 
 
-def render_loader(source: SourceCatalog, translations: Sequence[LanguageTag]) -> str:
-    """The module naming the languages, the source first, loading the words of one on demand and giving the type and
-    the renderer of the server's message.
+def message_section(source: SourceCatalog) -> str:
+    """The loader's type of the server's message and its renderer."""
+    families = ", ".join(quoted(word.key.value) for word in words_of(source.entries) if isinstance(word, Family))
+    return (
+        f"{MESSAGE_TYPES}"
+        f"{PRETTIER_IGNORE}\n"
+        f"const families: ReadonlySet<string> = new Set([{families}]);\n"
+        f"{MESSAGE_RENDERER}"
+    )
+
+
+def render_loader(source: SourceCatalog, translations: Sequence[LanguageTag], *, messages: bool) -> str:
+    """The module naming the languages, the source first, loading the words of one on demand and, with `messages`,
+    giving the type and the renderer of the server's message.
 
     A dynamic import gives each language its own chunk, so a person's page loads one language only.
     """
     languages = [source.language, *translations]
     imports = "".join(f"    {quoted(tag.value)}: () => import({module_specifier(tag)}),\n" for tag in languages)
-    families = ", ".join(quoted(word.key.value) for word in words_of(source.entries) if isinstance(word, Family))
+    imported = "Key, Words" if messages else "Words"
     return (
         "// Generated from the catalogs by design-catalogs. Do not edit.\n\n"
-        f"import type {{ Key, Words }} from {module_specifier(source.language)};\n\n"
+        f"import type {{ {imported} }} from {module_specifier(source.language)};\n\n"
         f"export const languages = [{', '.join(quoted(tag.value) for tag in languages)}] as const;\n"
         "export type Language = (typeof languages)[number];\n"
         f"export const sourceLanguage: Language = {quoted(source.language.value)};\n"
@@ -257,8 +268,5 @@ def render_loader(source: SourceCatalog, translations: Sequence[LanguageTag]) ->
         "const modules: Record<Language, () => Promise<{ readonly words: Words }>> = {\n"
         f"{imports}}};\n"
         "export const loadWords = async (language: Language): Promise<Words> => (await modules[language]()).words;\n"
-        f"{MESSAGE_TYPES}"
-        f"{PRETTIER_IGNORE}\n"
-        f"const families: ReadonlySet<string> = new Set([{families}]);\n"
-        f"{MESSAGE_RENDERER}"
+        f"{message_section(source) if messages else ''}"
     )

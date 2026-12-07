@@ -1,7 +1,6 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
-import type { KitLanguage } from 'overnightworks-design';
-import { colorSchemes, consumerNames, consumerTitle, languages, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
 import { notHearingReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
@@ -10,10 +9,10 @@ const discOf = (mark: Locator) => mark.locator('span').first();
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the ear mark', consumer), () => {
-		const { wordsOf, open: openAt } = useConsumer(consumer);
+		const { en, open: openAt } = useConsumer(consumer);
 
-		async function open(page: Page, variant: string, language: KitLanguage = 'en'): Promise<void> {
-			await openAt(page, `ear=${variant}`, language);
+		async function open(page: Page, variant: string): Promise<void> {
+			await openAt(page, `ear=${variant}`);
 			await expect(page.getByRole('img').first()).toBeVisible();
 		}
 
@@ -73,18 +72,16 @@ for (const consumer of consumerNames) {
 			}
 		}
 
-		for (const language of languages) {
-			test(`names the mark on one's own tile and on another person's tile in the ${language} words`, async ({ page }) => {
-				await open(page, 'one', language);
-				await expect(page.locator('html')).toHaveAttribute('lang', language);
-				const own = wordsOf[language]['hearing.agentHearsYou']({ agent: 'Mozart' });
-				await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
+		test(`names the mark on one's own tile and on another person's tile`, async ({ page }) => {
+			await open(page, 'one');
+			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+			const own = en['hearing.agentHearsYou']({ agent: 'Mozart' });
+			await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
 
-				await open(page, 'two', language);
-				const other = wordsOf[language]['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' });
-				await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
-			});
-		}
+			await open(page, 'two');
+			const other = en['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' });
+			await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
+		});
 
 		for (const width of widths) {
 			test(`stacks the marks of two agents in one column without overlap at ${width} px`, async ({ page }) => {
@@ -116,13 +113,13 @@ for (const consumer of consumerNames) {
 		test(`names and titles a not hearing mark with its reason on one's own tile and on another person's`, async ({ page }) => {
 			const reason = notHearingReasonOf('en');
 			await open(page, 'one,notHearing');
-			const own = wordsOf.en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
+			const own = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
 			await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
 
 			await open(page, 'two,notHearing');
-			const other = wordsOf.en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+			const other = en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
 			await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
-			await expect(page.getByRole('img', { name: wordsOf.en['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
+			await expect(page.getByRole('img', { name: en['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
 		});
 
 		for (const colorScheme of colorSchemes) {
@@ -166,7 +163,7 @@ for (const consumer of consumerNames) {
 				const stage = (await page.locator('.ear-stage').boundingBox())!;
 				const box = (await mark.boundingBox())!;
 				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
-				const full = wordsOf.en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
+				const full = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
 				await expect(mark).toHaveAttribute('title', full);
 				await expect(mark).toHaveAccessibleName(full);
 			});

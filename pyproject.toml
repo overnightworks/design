@@ -1,6 +1,6 @@
 [project]
 name = "overnightworks-design"
-version = "0.48.0"
+version = "0.49.0"
 description = "Family design tokens and fonts shared by overnightworks products"
 readme = "README.md"
 license = "MIT"
@@ -90,6 +90,6 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-include = ["src/design", "scripts"]
+include = ["src/design", "scripts", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"

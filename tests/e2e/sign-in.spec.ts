@@ -1,11 +1,11 @@
 import { expect, test } from './coverage.ts';
 import type { Locator } from '@playwright/test';
-import { colorSchemes, consumerNames, consumerTitle, languages, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
 import { expectFocusRing, reportsOf, resolveStyle } from './probe.ts';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the sign-in page', consumer), () => {
-		const { en, wordsOf, route } = useConsumer(consumer);
+		const { en, route } = useConsumer(consumer);
 
 		for (const colorScheme of colorSchemes) {
 			test(`paints the sign-in grid, glows and legal row in ${colorScheme}`, async ({ page }) => {
@@ -109,39 +109,34 @@ for (const consumer of consumerNames) {
 			await expect(dot).toHaveCSS('animation-name', 'none');
 		});
 
-		for (const language of languages) {
-			for (const width of widths) {
-				test(`shows every state in the ${language} words at ${width} px and keeps the page within the viewport`, async ({
-					page
-				}) => {
-					await page.setViewportSize({ width, height: 800 });
-					await route(page);
-					const kit = wordsOf[language];
-					for (const [variant, heading, action, alert] of [
-						['', kit['signIn.loggedOut'], kit['signIn.logIn'], undefined],
-						['unfinished', kit['signIn.loggedOut'], kit['signIn.logIn'], kit['signIn.signInUnfinished']],
-						['signing-in', kit['signIn.signingIn'], kit['signIn.openInTab'], undefined],
-						['window-blocked', kit['signIn.windowBlocked'], kit['signIn.openInTab'], undefined],
-						['login-failed', kit['signIn.loginFailed'], kit['signIn.tryAgain'], kit['signIn.loginFailedBanner']],
-						['no-access', kit['signIn.noAccess'], kit['signIn.logOut'], undefined]
-					] as const) {
-						await page.goto(`${origin}/?${variant}&lang=${language}`);
-						await expect(page.locator('html')).toHaveAttribute('lang', language);
-						const card = page.getByRole('main');
-						await expect(card.getByRole('heading')).toHaveText(heading);
-						await expect(card.getByRole('link').or(card.getByRole('button'))).toHaveText(action);
-						if (alert) await expect(card.getByRole('alert')).toHaveText(alert);
-						else await expect(card.getByRole('alert')).toHaveCount(0);
-						await expect(page.getByRole('navigation', { name: kit['legalLinks.name'] })).toBeVisible();
-						if (variant === 'no-access') {
-							await expect(card.getByText(kit['signIn.noAccessSentence']({ appName: 'Probe' }))).toBeVisible();
-						}
-						expect(
-							await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-						).toBe(true);
+		for (const width of widths) {
+			test(`shows every state at ${width} px and keeps the page within the viewport`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 800 });
+				await route(page);
+				for (const [variant, heading, action, alert] of [
+					['', en['signIn.loggedOut'], en['signIn.logIn'], undefined],
+					['unfinished', en['signIn.loggedOut'], en['signIn.logIn'], en['signIn.signInUnfinished']],
+					['signing-in', en['signIn.signingIn'], en['signIn.openInTab'], undefined],
+					['window-blocked', en['signIn.windowBlocked'], en['signIn.openInTab'], undefined],
+					['login-failed', en['signIn.loginFailed'], en['signIn.tryAgain'], en['signIn.loginFailedBanner']],
+					['no-access', en['signIn.noAccess'], en['signIn.logOut'], undefined]
+				] as const) {
+					await page.goto(`${origin}/?${variant}`);
+					await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+					const card = page.getByRole('main');
+					await expect(card.getByRole('heading')).toHaveText(heading);
+					await expect(card.getByRole('link').or(card.getByRole('button'))).toHaveText(action);
+					if (alert) await expect(card.getByRole('alert')).toHaveText(alert);
+					else await expect(card.getByRole('alert')).toHaveCount(0);
+					await expect(page.getByRole('navigation', { name: en['legalLinks.name'] })).toBeVisible();
+					if (variant === 'no-access') {
+						await expect(card.getByText(en['signIn.noAccessSentence']({ appName: 'Probe' }))).toBeVisible();
 					}
-				});
-			}
+					expect(
+						await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+					).toBe(true);
+				}
+			});
 		}
 
 		for (const width of widths) {

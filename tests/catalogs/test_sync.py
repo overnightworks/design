@@ -1,21 +1,24 @@
-import pytest
-from support.builders import entry
+from typing import TYPE_CHECKING
 
-from design.catalogs.catalog import Finding, PluralCategory
+import pytest
+from support.builders import GERMAN, JAPANESE, POLISH, entry
+
+from design.catalogs.catalog import Finding
 from design.catalogs.sync import structural_findings, sync_translation
 
-GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
-POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
-JAPANESE = frozenset({PluralCategory.OTHER})
+if TYPE_CHECKING:
+    from support.builders import SourceCatalogBuilder
+
+    from design.catalogs.catalog import RawEntry, SourceCatalog
 
 
 @pytest.fixture
-def seats(source_catalog):
+def seats(source_catalog: SourceCatalogBuilder) -> SourceCatalog:
     """The source with the family `table.seats` in the categories of German, and a plain key after it."""
     return source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Plätze", app_name="Skat")
 
 
-def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is(source_catalog):
+def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is(source_catalog: SourceCatalogBuilder) -> None:
     source = source_catalog(table_seatFree="Frei", app_name="Skat")
     translation = (
         entry("table.seatFree", "Frei", "Wolne"),
@@ -25,7 +28,9 @@ def test_sync_leaves_a_catalog_that_follows_its_source_as_it_is(source_catalog):
     assert sync_translation(source, frozenset(), translation) == translation
 
 
-def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgstr(source_catalog):
+def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgstr(
+    source_catalog: SourceCatalogBuilder,
+) -> None:
     source = source_catalog(table_seatFree="Frei", app_name="Skat")
 
     assert sync_translation(source, frozenset(), (entry("table.seatFree", "Frei", "Wolne"),)) == (
@@ -35,7 +40,9 @@ def test_sync_adds_a_missing_key_with_the_source_text_as_msgid_and_an_empty_msgs
 
 
 @pytest.mark.parametrize("translation", ["Wolne", ""], ids=["translated", "empty"])
-def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_entry_fuzzy(translation, source_catalog):
+def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_entry_fuzzy(
+    translation: str, source_catalog: SourceCatalogBuilder
+) -> None:
     """LANG-22."""
     source = source_catalog(table_seatFree="Frei oder besetzt")
 
@@ -44,7 +51,7 @@ def test_sync_sets_the_new_source_text_as_msgid_keeps_the_msgstr_and_marks_the_e
     )
 
 
-def test_sync_removes_a_key_the_source_dropped(source_catalog):
+def test_sync_removes_a_key_the_source_dropped(source_catalog: SourceCatalogBuilder) -> None:
     """LANG-22."""
     source = source_catalog(app_name="Skat")
 
@@ -64,8 +71,8 @@ def test_sync_removes_a_key_the_source_dropped(source_catalog):
     ],
 )
 def test_sync_keeps_the_order_of_existing_entries_and_puts_a_new_key_after_its_predecessor_in_the_source(
-    present, expected, source_catalog
-):
+    present: list[str], expected: list[str], source_catalog: SourceCatalogBuilder
+) -> None:
     source = source_catalog(x_a="A", x_b="B", x_c="C")
 
     synced = sync_translation(source, frozenset(), tuple(entry(f"x.{name}", name.upper(), "t") for name in present))
@@ -73,7 +80,7 @@ def test_sync_keeps_the_order_of_existing_entries_and_puts_a_new_key_after_its_p
     assert [item.context for item in synced] == [f"x.{name}" for name in expected]
 
 
-def test_sync_gives_a_family_exactly_the_categories_of_its_language(seats):
+def test_sync_gives_a_family_exactly_the_categories_of_its_language(seats: SourceCatalog) -> None:
     """LANG-22."""
     translation = (
         entry("table.seats.one", "{count} Platz", "{count} miejsce"),
@@ -90,7 +97,7 @@ def test_sync_gives_a_family_exactly_the_categories_of_its_language(seats):
     )
 
 
-def test_sync_removes_a_category_the_language_does_not_take(seats):
+def test_sync_removes_a_category_the_language_does_not_take(seats: SourceCatalog) -> None:
     translation = (
         entry("table.seats.one", "{count} Platz", "{count} Sitz"),
         entry("table.seats.few", "{count} Plätze", "{count} Sitze"),
@@ -105,7 +112,9 @@ def test_sync_removes_a_category_the_language_does_not_take(seats):
     ]
 
 
-def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_follows_its_change(source_catalog):
+def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_follows_its_change(
+    source_catalog: SourceCatalogBuilder,
+) -> None:
     source = source_catalog(table_seats_one="{count} Platz", table_seats_other="{count} Sitzplätze")
     translation = (
         entry("table.seats.one", "{count} Platz", "{count} miejsce"),
@@ -122,7 +131,9 @@ def test_sync_takes_the_source_other_text_for_a_category_the_source_lacks_and_fo
     )
 
 
-def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_key_and_back(source_catalog):
+def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_key_and_back(
+    source_catalog: SourceCatalogBuilder,
+) -> None:
     plain = source_catalog(table_seats="Plätze")
     family = source_catalog(table_seats_other="{count} Plätze")
 
@@ -150,5 +161,7 @@ def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_k
         pytest.param([entry("app.name", "Skat"), entry("table.gone", "Weg", fuzzy=True)], [], id="sound"),
     ],
 )
-def test_structural_findings_name_an_entry_the_sync_could_not_follow_without_losing_a_translation(entries, problems):
+def test_structural_findings_name_an_entry_the_sync_could_not_follow_without_losing_a_translation(
+    entries: list[RawEntry], problems: list[tuple[str, str]]
+) -> None:
     assert structural_findings("pl.po", tuple(entries)) == tuple(Finding("pl.po", key, text) for key, text in problems)

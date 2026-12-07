@@ -231,6 +231,7 @@ webauth's host contract holds "A person's language" and "The page shell" for the
   ```
 - LANG-26: The Python module's `message` and `message_of` give the token as `{"key": key, "values": values}`, `count` a number and every other gap a string, and refuse a marked key or misfitting values; the loader's `Message` type accepts exactly that JSON.
 - LANG-27: The loader's `messageText(words, message)` gives a token's sentence in the language of the given words, as `text` and those words give its key and values, and `undefined` for a key the words lack.
+- LANG-26 and LANG-27 hold for a module whose declaration sets `messages = true`.
 
 ### Proposed: rules held by review
 
@@ -341,12 +342,16 @@ One question governs this section: what does a further language add that a test 
     key followed by a sentence period is a finding, a key inside a longer token is not;
   - an `<html lang>` that is missing or differs from the language;
   - an element whose scroll width exceeds its client width, unless it scrolls by design:
-    scroll regions, ellipsis text, elements no wider than 1 px and regions that clip their own
+    scroll regions, ellipsis text on a clipping box, elements no wider than 1 px and regions that clip their own
     overflow (`overflow-x: hidden` or `clip`) with no word cut at their edge skip by themselves,
     and the app names the other regions that may overflow; an element's overflow is named once,
     on the innermost overflowing element, and an allowed region holds it with the elements it
     contains: an allowed child's overflow never reports its parent, while a parent that
-    overflows for its own reason, measured without its allowed regions, is still reported; the
+    overflows for its own reason, measured without its allowed regions, is still reported; a
+    descendant that clips or scrolls its own overflow (`overflow-x` hidden, clip,
+    auto or scroll) is judged by itself, and what lies below it never counts against a region
+    around it, while its own box still does; an ellipsis on a box that does not clip is no
+    exemption, because it draws none; the
     rows and row groups of a table with collapsed borders are measured against the table's border box, because Firefox sizes them
     half a border narrower than their content, while cells and every other element keep their
     own client width; and a document whose scroll width exceeds its client width;
@@ -430,6 +435,7 @@ source = "de"                           # the source language
 catalogs = "frontend/src/lib/catalogs"  # <tag>.po per language
 typescript = "frontend/src/lib/words"   # <tag>.ts per language
 python = "src/app/words.py"             # no default: without it, no Python module
+messages = true                         # default false: the message section of both modules (LANG-26, LANG-27)
 ```
 
 ### The generated modules
@@ -454,7 +460,8 @@ same time, so it may await at its top level. A module that two chunks import nev
 at its top level: some Safari versions reject it.
 
 The Python module holds `Key` and `Language`, `SOURCE_LANGUAGE`, `LANGUAGES`, `WORDS`,
-`plural_category(language, count)` and `text`, for the app's Python tests and server. It
+`plural_category(language, count)` and `text`, for the app's Python tests and server; the
+unknown-language error of `text` names the languages from `LANGUAGES`. It
 needs no Babel at run time. A text names its gaps as `{name}`; a plural family is one key
 whose entries are the CLDR categories of each language. `text("de", "chat.greeting",
 name="Eva")` fills the gaps and raises on a missing or an unknown one, and on an unknown
@@ -463,12 +470,14 @@ key, chooses the sentence by the count and fills `count` as plain digits. The pa
 the same from the TypeScript module, a family as `words["table.seats"](3, { name })`.
 
 A message is the server's token for a text a person reads: `{"key": key, "values": values}`.
-The Python module builds it with `message("chat.greeting", name="Eva")`, which a type checker
+The modules of an app whose server sends messages carry the message section: the app says so
+with `messages = true` in its declaration, and without that key neither module has it. With
+it, the Python module builds it with `message("chat.greeting", name="Eva")`, which a type checker
 holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
 both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
 no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
 refused, as the page writes `3`. A catalog without an unmarked key, empty or with every key
-marked, gets no message members in the Python module. The loader gives the page the
+marked, gets no message members in the Python module. With the key, the loader gives the page the
 `Message` type, derived from `Words`, and `messageText(words, message)`, which fills the
 key's entry, a family by its `count`, and gives `undefined` for a key the words lack:
 
@@ -558,7 +567,9 @@ test("the sign-in page offers the kit's log-in text", async ({ page }) => {
 ```
 
 The wheel's `design.words` is the same words in Python, for an app's tests and not for its
-server; it needs no Babel and no extra.
+server; it needs no Babel and no extra. It is a test kit in quality's sense: other
+repositories' tests are its accepted users, only `design.testing` imports it, and the kit
+does not turn `messages` on, so it has no message section.
 
 An app loads the kit's words for the page's language as it loads its own (LANG-19). A
 prerendering `load` serves each language once; an app-owned module beside the generated
@@ -601,7 +612,7 @@ Two kit words state why a host refuses a person a seat where an agent sits, unde
 `seatRefusal`, so every app with places shows one wording. `seatRefusal.agentsUnavailable` is a
 plain sentence for a seat under no valid list. `seatRefusal.notKnownYes` is the kit's first
 marked word: its part `switch` is the link to the person's sharing switch, and the host
-supplies the target and renders the parts with `Marked`. The Python `message()` refuses the
+supplies the target and renders the parts with `Marked`. The Python `message()` of an app that turns on `messages` refuses the
 marked key (LANG-26), so a Python host sends its own reason code and the page picks the word.
 
 ## Deviations

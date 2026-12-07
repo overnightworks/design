@@ -10,18 +10,32 @@ def declared(**table: object) -> Declaration:
     return declaration_from({"tool": {"design-catalogs": table}})
 
 
-def test_declaration_without_the_table_is_the_default():
+def test_declaration_without_the_table_is_the_default() -> None:
     assert declaration_from({"project": {"name": "skat"}}) == DEFAULT
     assert declaration_from({}) == DEFAULT
     assert declaration_from({"tool": {"ruff": {}}}) == DEFAULT
     assert declaration_from({"tool": "ruff"}) == DEFAULT
 
 
-def test_default_declares_no_python_module():
+def test_default_declares_no_python_module() -> None:
     assert DEFAULT.python is None
 
 
-def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_default():
+@pytest.mark.parametrize(
+    ("keys", "section"),
+    [
+        pytest.param({}, False, id="without the key the section is off"),
+        pytest.param({"messages": False}, False, id="false turns it off"),
+        pytest.param({"messages": True}, True, id="true turns it on"),
+    ],
+)
+def test_declaration_turns_the_message_section_on_by_messages_and_off_without_it(
+    keys: dict[str, bool], section: bool
+) -> None:
+    assert declared(**keys).messages is section
+
+
+def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_default() -> None:
     declaration = declared(source="en", python="src/app/words.py")
 
     assert declaration == Declaration(
@@ -29,6 +43,7 @@ def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_defaul
         catalogs=DEFAULT.catalogs,
         typescript=DEFAULT.typescript,
         python=Path("src/app/words.py"),
+        messages=False,
     )
     assert declared(catalogs="locales", typescript="web/words").catalogs == Path("locales")
     assert declared(catalogs="locales", typescript="web/words").typescript == Path("web/words")
@@ -37,7 +52,7 @@ def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_defaul
 @pytest.mark.parametrize(
     ("value", "path"), [("frontend/../src/words", "src/words"), ("./words", "words"), ("words/", "words")]
 )
-def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value, path):
+def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value: str, path: str) -> None:
     assert declared(typescript=value).typescript == Path(path)
 
 
@@ -49,6 +64,8 @@ def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value
         pytest.param({"catalogs": ["a"]}, "catalogs", id="catalogs of the wrong type"),
         pytest.param({"typescript": True}, "typescript", id="typescript of the wrong type"),
         pytest.param({"python": 3.5}, "python", id="python of the wrong type"),
+        pytest.param({"messages": "true"}, "messages", id="messages as a string"),
+        pytest.param({"messages": 1}, "messages", id="messages as a number"),
         pytest.param({"source": "DE"}, "source", id="source that is no language tag"),
         pytest.param({"catalogs": "/etc/catalogs"}, "catalogs", id="absolute path"),
         pytest.param({"typescript": "../words"}, "typescript", id="path above the repository"),
@@ -69,7 +86,7 @@ def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value
         ),
     ],
 )
-def test_declaration_fails_in_one_sentence_naming_the_table_and_the_key(table, named):
+def test_declaration_fails_in_one_sentence_naming_the_table_and_the_key(table: dict[str, object], named: str) -> None:
     with pytest.raises(DeclarationError) as error:
         declared(**table)
 
@@ -79,22 +96,22 @@ def test_declaration_fails_in_one_sentence_naming_the_table_and_the_key(table, n
     assert "\n" not in message
 
 
-def test_declaration_fails_naming_the_table_when_it_is_no_table():
+def test_declaration_fails_naming_the_table_when_it_is_no_table() -> None:
     with pytest.raises(DeclarationError, match=r"tool\.design-catalogs must be a table"):
         declaration_from({"tool": {"design-catalogs": "words"}})
 
 
-def test_read_declaration_reads_the_table_of_the_root_pyproject(tmp_path):
+def test_read_declaration_reads_the_table_of_the_root_pyproject(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text('[tool.design-catalogs]\nsource = "en"\n', encoding="utf-8")
 
     assert read_declaration(tmp_path).source == LanguageTag("en")
 
 
-def test_read_declaration_without_a_pyproject_is_the_default(tmp_path):
+def test_read_declaration_without_a_pyproject_is_the_default(tmp_path: Path) -> None:
     assert read_declaration(tmp_path) == DEFAULT
 
 
-def test_read_declaration_fails_naming_a_pyproject_that_is_no_toml(tmp_path):
+def test_read_declaration_fails_naming_a_pyproject_that_is_no_toml(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text("[tool\n", encoding="utf-8")
 
     with pytest.raises(DeclarationError, match=r"pyproject\.toml"):
@@ -111,8 +128,12 @@ def test_read_declaration_fails_naming_a_pyproject_that_is_no_toml(tmp_path):
     ],
 )
 def test_read_declaration_fails_in_one_sentence_naming_the_table_and_the_key_of_a_path_the_filesystem_refuses(
-    tmp_path, table, existing_file, existing_directory, named
-):
+    tmp_path: Path,
+    table: dict[str, str],
+    existing_file: str | None,
+    existing_directory: str | None,
+    named: str,
+) -> None:
     (tmp_path / "pyproject.toml").write_text(
         "[tool.design-catalogs]\n" + "".join(f'{key} = "{value}"\n' for key, value in table.items()), encoding="utf-8"
     )
@@ -129,7 +150,7 @@ def test_read_declaration_fails_in_one_sentence_naming_the_table_and_the_key_of_
     assert "\n" not in message
 
 
-def test_read_declaration_takes_declared_paths_that_do_not_exist_yet(tmp_path):
+def test_read_declaration_takes_declared_paths_that_do_not_exist_yet(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text('[tool.design-catalogs]\npython = "src/app/words.py"\n', encoding="utf-8")
 
     assert read_declaration(tmp_path).python == Path("src/app/words.py")

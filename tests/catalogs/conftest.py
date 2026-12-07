@@ -1,7 +1,7 @@
 import importlib.util
 import json
 import subprocess
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -13,9 +13,23 @@ from design.catalogs.typescript import render as render_typescript
 from design.catalogs.typescript import render_loader, render_translation
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
-    from types import ModuleType
+
+    from support.builders import (
+        BlockBuilder,
+        CatalogBuilder,
+        CatalogSpec,
+        CatalogTextBuilder,
+        DeclareWriter,
+        EveryKind,
+        MessagesProbe,
+        MessageToken,
+        ModuleTextBuilder,
+        RunLoader,
+        SourceCatalogBuilder,
+        WordsModule,
+    )
 
 SOURCE_LANGUAGE = DEFAULT.source.value
 
@@ -25,10 +39,10 @@ def header(language: str) -> str:
 
 
 @pytest.fixture
-def catalog():
+def catalog() -> CatalogBuilder:
     """A catalog of the given kind, from a language and its `surface_name: text` pairs."""
 
-    def build(kind, language, texts):
+    def build[T: (SourceCatalog, TranslationCatalog)](kind: type[T], language: str, texts: Mapping[str, str]) -> T:
         return kind(
             language=LanguageTag(language),
             entries=tuple(Entry(key=Key(key.replace("_", ".")), text=text) for key, text in texts.items()),
@@ -38,27 +52,33 @@ def catalog():
 
 
 @pytest.fixture
-def source_catalog(catalog):
+def source_catalog(catalog: CatalogBuilder) -> SourceCatalogBuilder:
     """The German source catalog of `surface_name=text` pairs."""
-    return lambda **texts: catalog(SourceCatalog, "de", texts)
+
+    def build(**texts: str) -> SourceCatalog:
+        return catalog(SourceCatalog, "de", texts)
+
+    return build
 
 
 @pytest.fixture
-def module_text(catalog):
-    """The module of a source and its translations, each given as a language and its `surface_name: text` pairs."""
+def module_text(catalog: CatalogBuilder) -> ModuleTextBuilder:
+    """The module of a source and its translations, each given as a language and its `surface_name: text` pairs, with
+    the message section unless `messages` is off."""
 
-    def build(source, *translations):
+    def build(source: CatalogSpec, *translations: CatalogSpec, messages: bool = True) -> str:
         return render(
             catalog(SourceCatalog, *source),
             tuple(catalog(TranslationCatalog, *translation) for translation in translations),
             plural_rule,
+            messages=messages,
         )
 
     return build
 
 
 @pytest.fixture
-def block() -> Callable[..., str]:
+def block() -> BlockBuilder:
     """One catalog entry as gettext writes it; `context=None` leaves the msgctxt out."""
 
     def build(context: str | None, text: str, translation: str = "", *, fuzzy: bool = False) -> str:
@@ -72,8 +92,11 @@ def block() -> Callable[..., str]:
 
 
 @pytest.fixture
-def catalog_text() -> Callable[..., str]:
-    return lambda *blocks, language=SOURCE_LANGUAGE: "\n".join((header(language), *blocks))
+def catalog_text() -> CatalogTextBuilder:
+    def build(*blocks: str, language: str = SOURCE_LANGUAGE) -> str:
+        return "\n".join((header(language), *blocks))
+
+    return build
 
 
 @pytest.fixture
@@ -89,10 +112,10 @@ def source_path(project: Path) -> Path:
 
 
 @pytest.fixture
-def declare(project: Path) -> Callable[..., None]:
+def declare(project: Path) -> DeclareWriter:
     """Writes the app's root pyproject.toml with a `[tool.design-catalogs]` table of the given keys."""
 
-    def write(**table: str) -> None:
+    def write(**table: str | bool) -> None:
         lines = ["[tool.design-catalogs]", *(f"{key} = {json.dumps(value)}" for key, value in table.items())]
         (project / "pyproject.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -100,14 +123,16 @@ def declare(project: Path) -> Callable[..., None]:
 
 
 @pytest.fixture
-def import_module() -> Callable[[Path], ModuleType]:
+def import_module() -> Callable[[Path], WordsModule]:
     """Imports a Python file the way an app does."""
 
-    def load(path: Path) -> ModuleType:
+    def load(path: Path) -> WordsModule:
         spec = importlib.util.spec_from_file_location(path.stem, path)
+        assert spec is not None
+        assert spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        return module
+        return cast("WordsModule", module)
 
     return load
 
@@ -127,12 +152,18 @@ def write_catalog(project: Path) -> Callable[[str, str | bytes], Path]:
 
 @pytest.fixture
 def write_source(write_catalog: Callable[[str, str | bytes], Path]) -> Callable[[str | bytes], Path]:
-    return lambda content: write_catalog(SOURCE_LANGUAGE, content)
+    def write(content: str | bytes) -> Path:
+        return write_catalog(SOURCE_LANGUAGE, content)
+
+    return write
 
 
 @pytest.fixture
 def module_for(project: Path) -> Callable[[str], Path]:
-    return lambda language: project / DEFAULT.typescript / f"{language}.ts"
+    def path_for(language: str) -> Path:
+        return project / DEFAULT.typescript / f"{language}.ts"
+
+    return path_for
 
 
 @pytest.fixture
@@ -156,10 +187,10 @@ def evaluate(tmp_path: Path) -> Callable[[dict[str, str], str], object]:
 
 
 @pytest.fixture
-def load(tmp_path, import_module):
+def load(tmp_path: Path, import_module: Callable[[Path], WordsModule]) -> Callable[[str], WordsModule]:
     """Imports module text the way an app does: as a file on disk."""
 
-    def import_text(text):
+    def import_text(text: str) -> WordsModule:
         path = tmp_path / "words.py"
         path.write_text(text, encoding="utf-8")
         return import_module(path)
@@ -168,21 +199,22 @@ def load(tmp_path, import_module):
 
 
 @pytest.fixture
-def run_loader(catalog, evaluate):
+def run_loader(catalog: CatalogBuilder, evaluate: Callable[[dict[str, str], str], object]) -> RunLoader:
     """Runs a probe over the loader and the modules of the given catalogs, each a language and its texts, the first
-    the source (by default `de` and `pl` with one plain text), in Node.
+    the source (by default `de` and `pl` with one plain text), in Node; the loader has the message section unless
+    `messages` is off.
 
     The modules import each other by their `.js` ending, which a bundler maps to the `.ts` file; the hook does the
     same for Node.
     """
 
-    def run(probe: str, *catalogs):
-        source, *translations = [
-            catalog(SourceCatalog if index == 0 else TranslationCatalog, *texts)
-            for index, texts in enumerate(
-                catalogs or (("de", {"table_seatFree": "Frei"}), ("pl", {"table_seatFree": "Wolne"}))
-            )
-        ]
+    def run(probe: str, *catalogs: CatalogSpec, messages: bool = True) -> object:
+        specs: Sequence[CatalogSpec] = catalogs or (
+            ("de", {"table_seatFree": "Frei"}),
+            ("pl", {"table_seatFree": "Wolne"}),
+        )
+        source = catalog(SourceCatalog, *specs[0])
+        translations = [catalog(TranslationCatalog, *texts) for texts in specs[1:]]
         hook = (
             "export async function resolve(specifier, context, next) {"
             " try { return await next(specifier, context); }"
@@ -194,7 +226,9 @@ def run_loader(catalog, evaluate):
                 f"{translation.language.value}.ts": render_translation(translation, source.language)
                 for translation in translations
             },
-            "index.ts": render_loader(source, tuple(translation.language for translation in translations)),
+            "index.ts": render_loader(
+                source, tuple(translation.language for translation in translations), messages=messages
+            ),
         }
         return evaluate(
             modules,
@@ -207,11 +241,11 @@ def run_loader(catalog, evaluate):
 
 
 @pytest.fixture
-def messages_probe():
+def messages_probe() -> MessagesProbe:
     """The probe for `run_loader` that renders each token with `messageText` of every language's words and writes
     `{language: [sentence, ...]}`; `after` is more script that sets further keys of `result` before it writes."""
 
-    def probe(tokens: list[dict], after: str = "") -> str:
+    def probe(tokens: Sequence[MessageToken], after: str = "") -> str:
         return (
             f"const tokens = {json.dumps(tokens)}; const result = {{}};"
             "for (const language of loader.languages) {"
@@ -224,7 +258,7 @@ def messages_probe():
 
 
 @pytest.fixture
-def every_kind():
+def every_kind() -> EveryKind:
     """The scratch catalogs holding every kind of key (a plain text, a gap, a plain text with a count, two plural
     families and a marked text) in German, English and Polish, each a language and its texts, the source first."""
     return (
@@ -275,7 +309,9 @@ def every_kind():
 
 
 @pytest.fixture
-def written_messages(module_text, load, every_kind):
+def written_messages(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], every_kind: EveryKind
+) -> tuple[list[MessageToken], dict[str, list[str]]]:
     """The tokens the Python module of `every_kind` writes for one text of each kind that can be sent, and the
     sentence of each in every language."""
     module = load(module_text(*every_kind))

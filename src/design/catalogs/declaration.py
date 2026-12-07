@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 TABLE = "tool.design-catalogs"
 PYPROJECT = "pyproject.toml"
-KEYS = ("source", "catalogs", "typescript", "python")
+KEYS = ("source", "catalogs", "typescript", "python", "messages")
 
 
 class DeclarationError(Exception):
@@ -22,12 +22,14 @@ class DeclarationError(Exception):
 
 @dataclass(frozen=True)
 class Declaration:
-    """The source language and the paths the command works with, relative to the directory of the declaration."""
+    """The source language, the paths the command works with, relative to the directory of the declaration, and
+    whether the modules carry the message section."""
 
     source: LanguageTag
     catalogs: Path
     typescript: Path
     python: Path | None
+    messages: bool
 
 
 DEFAULT = Declaration(
@@ -35,6 +37,7 @@ DEFAULT = Declaration(
     catalogs=Path("frontend/src/lib/catalogs"),
     typescript=Path("frontend/src/lib/words"),
     python=None,
+    messages=False,
 )
 
 
@@ -42,6 +45,13 @@ def _string(table: Mapping[str, object], key: str) -> str | None:
     value = table.get(key)
     if value is not None and not isinstance(value, str):
         raise DeclarationError(f"{TABLE} {key} must be a string")
+    return value
+
+
+def _messages(table: Mapping[str, object]) -> bool:
+    value = table.get("messages", DEFAULT.messages)
+    if not isinstance(value, bool):
+        raise DeclarationError(f"{TABLE} messages must be true or false")
     return value
 
 
@@ -83,6 +93,7 @@ def declaration_from(pyproject: Mapping[str, object]) -> Declaration:
         catalogs=_path(table, "catalogs") or DEFAULT.catalogs,
         typescript=_path(table, "typescript") or DEFAULT.typescript,
         python=_path(table, "python"),
+        messages=_messages(table),
     )
     if declaration.typescript == declaration.catalogs:
         raise DeclarationError(f"{TABLE} typescript must not be the catalogs directory {str(declaration.catalogs)!r}")

@@ -1,5 +1,7 @@
+from typing import TYPE_CHECKING
+
 import pytest
-from support.builders import entry, family
+from support.builders import FILE, GERMAN, JAPANESE, POLISH, TRANSLATION_FILE, entry, family
 
 from design.catalogs.catalog import (
     Entry,
@@ -18,17 +20,14 @@ from design.catalogs.catalog import (
     read_translation,
 )
 
-FILE = "frontend/src/lib/catalogs/de.po"
-TRANSLATION_FILE = "frontend/src/lib/catalogs/pl.po"
-GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
-POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
-JAPANESE = frozenset({PluralCategory.OTHER})
+if TYPE_CHECKING:
+    from design.catalogs.catalog import PluralCategories, RawEntry
 
 
 @pytest.mark.parametrize(
     "value", ["table.seatFree", "app.name", "login.title2", "table.few", "table.seats.one", "table.seats.other"]
 )
-def test_key_accepts_a_surface_a_camel_case_name_and_an_optional_plural_category(value):
+def test_key_accepts_a_surface_a_camel_case_name_and_an_optional_plural_category(value: str) -> None:
     assert Key(value).value == value
 
 
@@ -40,7 +39,9 @@ def test_key_accepts_a_surface_a_camel_case_name_and_an_optional_plural_category
         pytest.param("table.seats.few", PluralCategory.FEW, "table.seats", id="family entry"),
     ],
 )
-def test_key_names_its_plural_category_and_the_key_of_its_family(value, category, family):
+def test_key_names_its_plural_category_and_the_key_of_its_family(
+    value: str, category: PluralCategory | None, family: str
+) -> None:
     assert (Key(value).category, Key(value).family) == (category, Key(family))
 
 
@@ -61,14 +62,14 @@ def test_key_names_its_plural_category_and_the_key_of_its_family(value, category
         "tablé.seatFree",
     ],
 )
-def test_key_rejects_anything_but_surface_dot_camel_case(value):
+def test_key_rejects_anything_but_surface_dot_camel_case(value: str) -> None:
     """LANG-9."""
     with pytest.raises(ValueError, match=r"surface\.camelCase"):
         Key(value)
 
 
 @pytest.mark.parametrize("value", ["de", "pl", "pt-BR", "zh-Hant", "zh-Hant-TW", "es-419", "sl-rozaj", "de-CH-1996"])
-def test_language_tag_accepts_a_language_with_optional_script_region_and_variants(value):
+def test_language_tag_accepts_a_language_with_optional_script_region_and_variants(value: str) -> None:
     assert LanguageTag(value).value == value
 
 
@@ -76,7 +77,7 @@ def test_language_tag_accepts_a_language_with_optional_script_region_and_variant
     "value",
     ["", "DE", "d", "deutsch", "de_DE", "de-", "de-de", "pt-br", "de-DEU", "de-AAAAAAAAA", "de-CH-abc", "x-private"],
 )
-def test_language_tag_rejects_anything_else(value):
+def test_language_tag_rejects_anything_else(value: str) -> None:
     with pytest.raises(ValueError, match="language tag"):
         LanguageTag(value)
 
@@ -110,11 +111,13 @@ def test_language_tag_rejects_anything_else(value):
         ),
     ],
 )
-def test_pieces_of_splits_a_text_into_literals_gaps_and_markers(text, pieces):
+def test_pieces_of_splits_a_text_into_literals_gaps_and_markers(
+    text: str, pieces: tuple[str | Gap | Marker, ...]
+) -> None:
     assert pieces_of(text) == pieces
 
 
-def test_gap_names_are_the_set_of_names_in_a_text():
+def test_gap_names_are_the_set_of_names_in_a_text() -> None:
     assert gap_names(pieces_of("{b} {a} {b}")) == frozenset({"a", "b"})
 
 
@@ -132,14 +135,14 @@ def test_gap_names_are_the_set_of_names_in_a_text():
         pytest.param("Hallo { name }", "{ name }", id="padded name"),
     ],
 )
-def test_pieces_of_refuses_a_gap_that_is_not_a_plain_name_and_names_it(text, piece):
+def test_pieces_of_refuses_a_gap_that_is_not_a_plain_name_and_names_it(text: str, piece: str) -> None:
     with pytest.raises(ValueError, match="not a plain name") as error:
         pieces_of(text)
 
     assert piece in str(error.value)
 
 
-def test_pieces_of_refuses_a_gap_named_proto_and_says_why():
+def test_pieces_of_refuses_a_gap_named_proto_and_says_why() -> None:
     with pytest.raises(ValueError, match="__proto__") as error:
         pieces_of("Hallo {__proto__}")
 
@@ -147,12 +150,12 @@ def test_pieces_of_refuses_a_gap_named_proto_and_says_why():
 
 
 @pytest.mark.parametrize("text", ["Hallo {name", "Hallo name}", "Hallo {", "Hallo }", "Hallo {name!}"])
-def test_pieces_of_refuses_an_unbalanced_brace(text):
+def test_pieces_of_refuses_an_unbalanced_brace(text: str) -> None:
     with pytest.raises(ValueError, match="unbalanced brace"):
         pieces_of(text)
 
 
-def test_read_source_turns_clean_entries_into_a_catalog_in_file_order():
+def test_read_source_turns_clean_entries_into_a_catalog_in_file_order() -> None:
     catalog, findings = read_source(
         FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", "Frei"), entry("app.name", "Skat"))
     )
@@ -181,51 +184,53 @@ def test_read_source_turns_clean_entries_into_a_catalog_in_file_order():
         ),
     ],
 )
-def test_read_source_names_file_and_key_of_every_broken_entry(raw, key):
+def test_read_source_names_file_and_key_of_every_broken_entry(raw: tuple[RawEntry, ...], key: str) -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, raw)
 
     assert [(finding.file, finding.key) for finding in findings] == [(FILE, key)]
 
 
-def test_read_source_reports_every_problem_of_an_entry():
+def test_read_source_reports_every_problem_of_an_entry() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", "", "x", fuzzy=True),))
 
     assert len(findings) == 3
     assert {finding.key for finding in findings} == {"table.seatFree"}
 
 
-def test_read_source_names_the_offending_piece_of_a_malformed_gap():
+def test_read_source_names_the_offending_piece_of_a_malformed_gap() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", "Hallo {user.name}"),))
 
     assert [finding.problem for finding in findings] == ["is malformed: gap {user.name} is not a plain name"]
 
 
-def test_read_source_keeps_a_text_with_gaps_and_doubled_braces_as_the_catalog_wrote_it():
+def test_read_source_keeps_a_text_with_gaps_and_doubled_braces_as_the_catalog_wrote_it() -> None:
     catalog, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", "{{Hallo}} {name}"),))
 
     assert findings == ()
     assert [item.text for item in catalog.entries] == ["{{Hallo}} {name}"]
 
 
-def test_finding_reads_as_file_key_and_problem():
+def test_finding_reads_as_file_key_and_problem() -> None:
     assert str(Finding(file=FILE, key="table.seatFree", problem="is fuzzy")) == f"{FILE}: table.seatFree is fuzzy"
 
 
-def test_read_source_refuses_a_plural_entry_saying_that_plural_forms_are_not_used():
+def test_read_source_refuses_a_plural_entry_saying_that_plural_forms_are_not_used() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seatFree", "Frei", plural=True),))
 
     assert [finding.problem for finding in findings] == ["uses msgid_plural; gettext plural forms are not used"]
 
 
 @pytest.fixture
-def source():
+def source() -> SourceCatalog:
     return SourceCatalog(
         language=LanguageTag("de"),
         entries=(Entry(Key("table.seatFree"), "Frei"), Entry(Key("app.name"), "Skat")),
     )
 
 
-def test_read_translation_turns_a_current_translation_into_a_catalog_in_the_sources_order(source):
+def test_read_translation_turns_a_current_translation_into_a_catalog_in_the_sources_order(
+    source: SourceCatalog,
+) -> None:
     catalog, findings = read_translation(
         TRANSLATION_FILE,
         LanguageTag("pl"),
@@ -242,9 +247,9 @@ def test_read_translation_turns_a_current_translation_into_a_catalog_in_the_sour
     ]
 
 
-def translated(*changes):
+def translated(*changes: RawEntry) -> tuple[RawEntry, ...]:
     """The two translated entries of `source`, with each given entry replacing the one of its key."""
-    entries = {
+    entries: dict[str | None, RawEntry] = {
         "table.seatFree": entry("table.seatFree", "Frei", "Wolne"),
         "app.name": entry("app.name", "Skat", "Skat"),
     }
@@ -298,14 +303,18 @@ def translated(*changes):
         ),
     ],
 )
-def test_read_translation_names_file_and_key_of_every_broken_entry(source, raw, key, problem):
+def test_read_translation_names_file_and_key_of_every_broken_entry(
+    source: SourceCatalog, raw: tuple[RawEntry, ...], key: str, problem: str
+) -> None:
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, raw, source)
 
     assert [(finding.file, finding.key) for finding in findings] == [(TRANSLATION_FILE, key)]
     assert problem in findings[0].problem
 
 
-def test_read_translation_reports_the_duplicate_of_a_fuzzy_plural_entry_before_its_fuzzy_and_plural_findings(source):
+def test_read_translation_reports_the_duplicate_of_a_fuzzy_plural_entry_before_its_fuzzy_and_plural_findings(
+    source: SourceCatalog,
+) -> None:
     _, findings = read_translation(
         TRANSLATION_FILE,
         LanguageTag("pl"),
@@ -321,7 +330,9 @@ def test_read_translation_reports_the_duplicate_of_a_fuzzy_plural_entry_before_i
     ]
 
 
-def test_read_translation_names_the_key_the_text_it_was_made_from_and_the_sources_current_text(source):
+def test_read_translation_names_the_key_the_text_it_was_made_from_and_the_sources_current_text(
+    source: SourceCatalog,
+) -> None:
     """LANG-6, LANG-22."""
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, translated(entry("table.seatFree", "Platz frei", "Wolne")), source
@@ -333,7 +344,7 @@ def test_read_translation_names_the_key_the_text_it_was_made_from_and_the_source
     assert "Frei" in findings[0].problem
 
 
-def test_read_translation_leaves_a_broken_entry_out_of_the_catalog(source):
+def test_read_translation_leaves_a_broken_entry_out_of_the_catalog(source: SourceCatalog) -> None:
     catalog, _ = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, translated(entry("table.seatFree", "Frei", "")), source
     )
@@ -342,18 +353,18 @@ def test_read_translation_leaves_a_broken_entry_out_of_the_catalog(source):
 
 
 @pytest.fixture
-def gap_source():
+def gap_source() -> SourceCatalog:
     return SourceCatalog(
         language=LanguageTag("de"),
         entries=(Entry(Key("chat.greeting"), "Hallo {name}, du hast {count} Nachrichten"),),
     )
 
 
-def greeting(translation):
+def greeting(translation: str) -> tuple[RawEntry, ...]:
     return (entry("chat.greeting", "Hallo {name}, du hast {count} Nachrichten", translation),)
 
 
-def test_read_translation_accepts_a_translation_with_the_same_gaps_in_another_order(gap_source):
+def test_read_translation_accepts_a_translation_with_the_same_gaps_in_another_order(gap_source: SourceCatalog) -> None:
     catalog, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, greeting("{count} wiadomosci dla {name}"), gap_source
     )
@@ -372,8 +383,8 @@ def test_read_translation_accepts_a_translation_with_the_same_gaps_in_another_or
     ],
 )
 def test_read_translation_names_the_key_and_both_gap_sets_of_a_translation_whose_gaps_differ(
-    gap_source, translation, translated_gaps
-):
+    gap_source: SourceCatalog, translation: str, translated_gaps: str
+) -> None:
     catalog, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, greeting(translation), gap_source)
 
     assert [(finding.file, finding.key) for finding in findings] == [(TRANSLATION_FILE, "chat.greeting")]
@@ -382,7 +393,7 @@ def test_read_translation_names_the_key_and_both_gap_sets_of_a_translation_whose
     assert catalog.entries == ()
 
 
-def test_read_translation_names_the_offending_piece_of_a_malformed_gap(gap_source):
+def test_read_translation_names_the_offending_piece_of_a_malformed_gap(gap_source: SourceCatalog) -> None:
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, greeting("Czesc {name:>5} {count}"), gap_source
     )
@@ -391,7 +402,7 @@ def test_read_translation_names_the_offending_piece_of_a_malformed_gap(gap_sourc
     assert "{name:>5}" in findings[0].problem
 
 
-def test_read_translation_names_an_empty_msgstr_alone_without_a_gap_mismatch(gap_source):
+def test_read_translation_names_an_empty_msgstr_alone_without_a_gap_mismatch(gap_source: SourceCatalog) -> None:
     """LANG-22."""
     _, findings = read_translation(TRANSLATION_FILE, LanguageTag("pl"), POLISH, greeting(""), gap_source)
 
@@ -409,17 +420,19 @@ def test_read_translation_names_an_empty_msgstr_alone_without_a_gap_mismatch(gap
         pytest.param("pl_PL", "pl_PL", None, "language tag", id="stem is no language tag"),
     ],
 )
-def test_read_language_takes_the_tag_from_the_file_stem_and_requires_the_header_to_equal_it(stem, header, tag, problem):
+def test_read_language_takes_the_tag_from_the_file_stem_and_requires_the_header_to_equal_it(
+    stem: str, header: str | None, tag: str | None, problem: str | None
+) -> None:
     """LANG-22."""
     language, findings = read_language(TRANSLATION_FILE, stem, header)
 
     assert language == (LanguageTag(tag) if tag else None)
-    assert [(finding.file, problem in finding.problem) for finding in findings] == (
+    assert [(finding.file, problem is not None and problem in finding.problem) for finding in findings] == (
         [(TRANSLATION_FILE, True)] if problem else []
     )
 
 
-def test_read_translation_says_so_when_the_source_has_no_gaps(source):
+def test_read_translation_says_so_when_the_source_has_no_gaps(source: SourceCatalog) -> None:
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, translated(entry("table.seatFree", "Frei", "Wolne {name}")), source
     )
@@ -438,7 +451,9 @@ SEATS = {"one": "{count} Platz", "other": "{count} Plätze"}
         pytest.param(JAPANESE, {"other": "a"}, id="other only"),
     ],
 )
-def test_read_source_takes_a_family_holding_exactly_the_categories_of_its_language(categories, texts):
+def test_read_source_takes_a_family_holding_exactly_the_categories_of_its_language(
+    categories: PluralCategories, texts: dict[str, str]
+) -> None:
     """LANG-11."""
     catalog, findings = read_source(FILE, LanguageTag("de"), categories, family("table.seats", **texts))
 
@@ -456,21 +471,23 @@ def test_read_source_takes_a_family_holding_exactly_the_categories_of_its_langua
         ),
     ],
 )
-def test_read_source_names_the_key_and_the_category_a_family_lacks_or_has_too_many_of(categories, texts, key, problem):
+def test_read_source_names_the_key_and_the_category_a_family_lacks_or_has_too_many_of(
+    categories: PluralCategories, texts: dict[str, str], key: str, problem: str
+) -> None:
     _, findings = read_source(FILE, LanguageTag("de"), categories, family("table.seats", **texts))
 
     assert [(finding.file, finding.key) for finding in findings] == [(FILE, key)]
     assert problem in findings[0].problem
 
 
-def test_read_source_names_the_language_and_the_categories_it_needs_in_the_finding_of_a_missing_category():
+def test_read_source_names_the_language_and_the_categories_it_needs_in_the_finding_of_a_missing_category() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), POLISH, family("table.seats", one="a", few="b", other="d"))
 
     assert "de" in findings[0].problem
     assert "many" in findings[0].problem
 
 
-def test_read_source_refuses_a_plain_key_equal_to_the_key_of_a_family():
+def test_read_source_refuses_a_plain_key_equal_to_the_key_of_a_family() -> None:
     """LANG-9."""
     _, findings = read_source(
         FILE, LanguageTag("de"), GERMAN, (entry("table.seats", "Plätze"), *family("table.seats", **SEATS))
@@ -480,7 +497,7 @@ def test_read_source_refuses_a_plain_key_equal_to_the_key_of_a_family():
     assert "plural family" in findings[0].problem
 
 
-def test_read_source_refuses_a_family_whose_entries_carry_different_gaps_and_names_each_gap_set():
+def test_read_source_refuses_a_family_whose_entries_carry_different_gaps_and_names_each_gap_set() -> None:
     _, findings = read_source(
         FILE, LanguageTag("de"), GERMAN, family("table.seats", one="{name}: ein Platz", other="{count} Plätze")
     )
@@ -498,13 +515,13 @@ def test_read_source_refuses_a_family_whose_entries_carry_different_gaps_and_nam
         pytest.param({"one": "{count} Platz", "other": "Plätze"}, id="other leaves out the count"),
     ],
 )
-def test_read_source_takes_a_family_whose_entries_differ_only_in_leaving_out_the_count(texts):
+def test_read_source_takes_a_family_whose_entries_differ_only_in_leaving_out_the_count(texts: dict[str, str]) -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, family("table.seats", **texts))
 
     assert findings == ()
 
 
-def test_read_source_names_the_plural_categories_for_a_three_part_key_whose_last_part_is_none():
+def test_read_source_names_the_plural_categories_for_a_three_part_key_whose_last_part_is_none() -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry("table.seats.ones", "Platz"),))
 
     assert [(finding.file, finding.key) for finding in findings] == [(FILE, "table.seats.ones")]
@@ -513,13 +530,13 @@ def test_read_source_names_the_plural_categories_for_a_three_part_key_whose_last
 
 
 @pytest.mark.parametrize("context", ["seats", "table.seats.one.other", "Table.seats.ones"])
-def test_read_source_gives_no_category_hint_for_a_key_that_is_no_surface_name_category(context):
+def test_read_source_gives_no_category_hint_for_a_key_that_is_no_surface_name_category(context: str) -> None:
     _, findings = read_source(FILE, LanguageTag("de"), GERMAN, (entry(context, "Platz"),))
 
     assert "categories" not in findings[0].problem
 
 
-def test_read_source_reports_the_same_family_once_however_many_entries_it_has():
+def test_read_source_reports_the_same_family_once_however_many_entries_it_has() -> None:
     _, findings = read_source(
         FILE,
         LanguageTag("de"),
@@ -531,7 +548,7 @@ def test_read_source_reports_the_same_family_once_however_many_entries_it_has():
 
 
 @pytest.fixture
-def family_source():
+def family_source() -> SourceCatalog:
     return SourceCatalog(
         language=LanguageTag("de"),
         entries=(
@@ -542,7 +559,7 @@ def family_source():
     )
 
 
-def seats_translation(**texts):
+def seats_translation(**texts: str) -> tuple[RawEntry, ...]:
     """The Polish entries of the seats family, each with the source text it was translated from (the source's
     `one` for `one`, its `other` for every other category) and the translation `texts`, plus the plain entry."""
     return (
@@ -562,7 +579,9 @@ POLISH_SEATS = {
 }
 
 
-def test_read_translation_takes_a_family_with_the_categories_of_its_own_language_in_the_sources_order(family_source):
+def test_read_translation_takes_a_family_with_the_categories_of_its_own_language_in_the_sources_order(
+    family_source: SourceCatalog,
+) -> None:
     catalog, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, seats_translation(**POLISH_SEATS), family_source
     )
@@ -577,7 +596,9 @@ def test_read_translation_takes_a_family_with_the_categories_of_its_own_language
     ]
 
 
-def test_read_translation_names_the_key_and_the_text_of_the_source_for_a_missing_category(family_source):
+def test_read_translation_names_the_key_and_the_text_of_the_source_for_a_missing_category(
+    family_source: SourceCatalog,
+) -> None:
     texts = {category: text for category, text in POLISH_SEATS.items() if category != "many"}
 
     _, findings = read_translation(
@@ -589,7 +610,7 @@ def test_read_translation_names_the_key_and_the_text_of_the_source_for_a_missing
     assert "{count} Plätze" in findings[0].problem
 
 
-def test_read_translation_refuses_a_category_its_language_does_not_need(family_source):
+def test_read_translation_refuses_a_category_its_language_does_not_need(family_source: SourceCatalog) -> None:
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("en"), GERMAN, seats_translation(**POLISH_SEATS), family_source
     )
@@ -598,7 +619,9 @@ def test_read_translation_refuses_a_category_its_language_does_not_need(family_s
     assert all("is not a plural category" in finding.problem for finding in findings)
 
 
-def test_read_translation_reports_every_category_of_a_family_the_translation_lacks_altogether(family_source):
+def test_read_translation_reports_every_category_of_a_family_the_translation_lacks_altogether(
+    family_source: SourceCatalog,
+) -> None:
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, (entry("app.name", "Skat", "Skat"),), family_source
     )
@@ -615,8 +638,8 @@ def test_read_translation_reports_every_category_of_a_family_the_translation_lac
     ],
 )
 def test_read_translation_compares_the_msgid_with_the_source_text_of_the_same_category_or_its_other(
-    family_source, category, text
-):
+    family_source: SourceCatalog, category: str, text: str
+) -> None:
     raw = tuple(
         entry(item.context, text, item.translation) if item.context == f"table.seats.{category}" else item
         for item in seats_translation(**POLISH_SEATS)
@@ -628,7 +651,9 @@ def test_read_translation_compares_the_msgid_with_the_source_text_of_the_same_ca
     assert "was translated from" in findings[0].problem
 
 
-def test_read_translation_compares_the_gaps_with_the_source_text_of_the_same_category(family_source):
+def test_read_translation_compares_the_gaps_with_the_source_text_of_the_same_category(
+    family_source: SourceCatalog,
+) -> None:
     texts = {**POLISH_SEATS, "few": "{count} miejsca {extra}"}
 
     _, findings = read_translation(
@@ -646,7 +671,9 @@ def test_read_translation_compares_the_gaps_with_the_source_text_of_the_same_cat
         pytest.param("table.chairs.one", id="family the source lacks"),
     ],
 )
-def test_read_translation_refuses_a_key_whose_family_or_plain_key_the_source_lacks(family_source, key):
+def test_read_translation_refuses_a_key_whose_family_or_plain_key_the_source_lacks(
+    family_source: SourceCatalog, key: str
+) -> None:
     """LANG-22."""
     raw = (*seats_translation(**POLISH_SEATS), entry(key, "{count} Platz", "x"))
 
@@ -655,7 +682,7 @@ def test_read_translation_refuses_a_key_whose_family_or_plain_key_the_source_lac
     assert [(finding.key, finding.problem) for finding in findings] == [(key, "is not a key of the source")]
 
 
-def test_read_translation_names_the_missing_plain_key_beside_a_family(family_source):
+def test_read_translation_names_the_missing_plain_key_beside_a_family(family_source: SourceCatalog) -> None:
     """LANG-10."""
     _, findings = read_translation(
         TRANSLATION_FILE, LanguageTag("pl"), POLISH, seats_translation(**POLISH_SEATS)[:-1], family_source
@@ -672,8 +699,8 @@ def test_read_translation_names_the_missing_plain_key_beside_a_family(family_sou
     ],
 )
 def test_read_translation_takes_a_family_entry_that_leaves_out_the_count_or_keeps_it(
-    family_source, category, translation
-):
+    family_source: SourceCatalog, category: str, translation: str
+) -> None:
     texts = {**POLISH_SEATS, category: translation}
 
     _, findings = read_translation(
@@ -683,7 +710,7 @@ def test_read_translation_takes_a_family_entry_that_leaves_out_the_count_or_keep
     assert findings == ()
 
 
-def test_read_translation_takes_a_family_entry_with_the_count_where_the_source_text_has_none():
+def test_read_translation_takes_a_family_entry_with_the_count_where_the_source_text_has_none() -> None:
     source = SourceCatalog(
         language=LanguageTag("de"),
         entries=(Entry(Key("table.seats.one"), "Ein Platz"), Entry(Key("table.seats.other"), "{count} Plätze")),
@@ -706,7 +733,7 @@ def test_read_translation_takes_a_family_entry_with_the_count_where_the_source_t
         pytest.param((), False, id="no entry"),
     ],
 )
-def test_a_catalog_says_whether_it_holds_a_plural_family(contexts, holds):
+def test_a_catalog_says_whether_it_holds_a_plural_family(contexts: tuple[str | None, ...], holds: bool) -> None:
     raw = RawCatalog(None, tuple(entry(context, "x") for context in contexts))
     source = SourceCatalog(
         LanguageTag("de"), tuple(Entry(Key(context), "x") for context in contexts if context and "ones" not in context)

@@ -6,6 +6,7 @@
 <style>
 body { margin: 0; font: 16px/1.2 sans-serif; }
 .wide { height: 10px; width: 300px; }
+.generated::after { content: ''; display: inline-block; width: 300px; }
 .mark { display: inline-block; height: 10px; width: 10px; }
 .grid { border-collapse: collapse; border: 1px solid #000; }
 .grid td { border: 1px solid #000; padding: 4px; }
@@ -77,6 +78,27 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<div id="hidden" style="width: 100px; overflow-x: hidden;"><p>Fits</p><div class="wide"></div></div>
 	<div id="invisible-word" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; text-align: right; visibility: hidden;">Hidden</span></div>
 	<div id="marks" style="width: 100px; overflow-x: clip;"><div style="width: 300px; text-align: right;"><i class="mark"></i> <i class="mark"></i></div></div>
+</section>
+
+<section hidden data-case="nested-overflow-by-design">
+	<div id="clipped-holds-nested" style="width: 100px; overflow-x: clip;"><div class="wide"></div><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
+	<div id="holds-nested-and-allowed" style="width: 100px;"><div class="allowed" style="width: 50px;"><div class="wide"></div></div><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
+</section>
+
+<section hidden data-case="ellipsis-without-clip">
+	<div style="width: 100px;"><p id="spill" style="width: 100px; margin: 0; white-space: nowrap; text-overflow: ellipsis;"><span style="display: inline-block; width: 300px; text-align: right;">Spill</span></p></div>
+</section>
+
+<section hidden data-case="generated-content-beside-clipping-descendant">
+	<div id="generated" class="generated" style="width: 100px;"><div style="width: 10px; overflow: hidden;"></div></div>
+</section>
+
+<section hidden data-case="clipped-text-beside-nested-ellipsis">
+	<div id="cut-beside" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
+</section>
+
+<section hidden data-case="clipped-text-in-a-wider-box">
+	<div id="holds-wide" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</span></div>
 </section>
 
 <section hidden data-case="clipped-text">

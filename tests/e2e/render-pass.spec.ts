@@ -54,16 +54,7 @@ function pageRunningTheInstrumentedScript(page: Page): RenderPassPage {
 	};
 }
 
-test.describe('the render pass of overnightworks-design/testing, from the packed tarball', () => {
-	for (const testCase of cases) {
-		test(`finds ${testCase.name}`, async ({ page }) => {
-			await openFixture(page, testCase.show);
-			await expectOutcome(assertRenderPass(page, testCase.options), testCase);
-		});
-	}
-});
-
-test.describe('the render pass script of the checkout, which the tarball ships byte for byte, counted in the browser', () => {
+test.describe('the render pass of overnightworks-design/testing, from the packed tarball, running the checkout script it ships byte for byte, counted in the browser', () => {
 	for (const testCase of cases) {
 		test(`finds ${testCase.name}`, async ({ page }) => {
 			await openFixture(page, testCase.show);

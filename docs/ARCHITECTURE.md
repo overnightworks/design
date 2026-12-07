@@ -166,7 +166,7 @@ starts, wording of failures, legal link targets, the app colour and loading
 
 **Proof strategy.** CI runs `svelte-check` and vitest for the components, pytest
 for the wheel, the tarball and the generator, with 100 % branch coverage of
-`src/design`, ruff, and pyright in strict mode over `src/design` and `scripts`.
+`src/design`, ruff, and pyright in strict mode over `src/design`, `scripts`, and `tests`.
 The generated TypeScript is run in Node and type-checked, the generated Python
 is imported and passed through ruff, and the pin by hash is proven by installing
 the built wheel through a URL with a wrong sha256, which fails. The release
@@ -200,9 +200,10 @@ measured by Vitest alone, because the tarball ships it transpiled without a
 source map; `testing.ts` is the one that has branches. The render-pass script
 `src/design/render-pass.js`, which both `testing` wrappers send to the page, is
 a `.js` file counted in the browser layer: `tests/e2e/render-pass.spec.ts`
-sends the Istanbul-instrumented text of the file in place of the wrapper's copy
-to its fixture page and asserts the findings the wrapper runs assert, and `coverage:merge` counts `.js` beside
-`.svelte` and `.ts`. The wrapper runs and the parts-page run carry no counters.
+runs each fixture case once, through the tarball's wrapper, which it hands the
+Istanbul-instrumented text of the file in place of its own copy (and fails if
+the wrapper does not send the file whole); `coverage:merge` counts `.js` beside
+`.svelte` and `.ts`. The parts-page run carries no counters.
 `tests/test_testing.py` holds only the Python branches no drive reaches. The
 script is named by `package.json` `imports` under a conditional entry, because
 `svelte-package` rewrites a plain one into a path of the source tree. The generated loader has branches, in the
