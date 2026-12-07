@@ -65,7 +65,7 @@
     "@playwright/test": "^1.65.1",
     "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "5.1.2",
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "31.0.1",
