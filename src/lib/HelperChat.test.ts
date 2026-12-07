@@ -274,24 +274,31 @@ describe('the composer', () => {
 		['failed', { state: 'failed', failure: 'Gone' }]
 	] as const)('throws nothing when the history goes ready, %s, ready, and still keeps the focus in the field', async (_case, between) => {
 		const unhandled = vi.fn();
-		process.on('uncaughtException', unhandled);
+		const onPick = vi.fn();
+		const pick = pickOf({ active: undefined, onPick });
 		const held = new SvelteMap<string, unknown>([['history', { state: 'ready' }]]);
 		const history = () => held.get('history') as HelperChatProps<HelperMessage>['history'];
 		const props = Object.defineProperties(baseProps(), {
 			history: { enumerable: true, get: history },
-			composerPick: { enumerable: true, get: () => (history().state === 'ready' ? pickOf({ active: undefined }) : undefined) }
+			composerPick: { enumerable: true, get: () => (history().state === 'ready' ? pick : undefined) }
 		});
-		const root = await mountInDocument((into) => mount(HelperChat, { target: into, props }));
-		for (const state of [between, { state: 'ready' }]) {
-			held.set('history', state);
-			await tick();
+		process.on('uncaughtException', unhandled);
+		try {
+			const root = await mountInDocument((into) => mount(HelperChat, { target: into, props }));
+			for (const state of [between, { state: 'ready' }]) {
+				held.set('history', state);
+				await tick();
+			}
+			await new Promise((resolve) => setTimeout(resolve));
+			expect(unhandled).not.toHaveBeenCalled();
+			const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+			field(root).parentElement!.dispatchEvent(down);
+			expect(down.defaultPrevented).toBe(true);
+			optionNamed(root, 'Clara Wieck').click();
+			expect(onPick).toHaveBeenCalledWith('clara');
+		} finally {
+			process.off('uncaughtException', unhandled);
 		}
-		await new Promise((resolve) => setTimeout(resolve));
-		process.off('uncaughtException', unhandled);
-		expect(unhandled).not.toHaveBeenCalled();
-		const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-		field(root).parentElement!.dispatchEvent(down);
-		expect(down.defaultPrevented).toBe(true);
 	});
 });
 

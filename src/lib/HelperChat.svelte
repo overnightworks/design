@@ -95,12 +95,11 @@
 	// Pressing anywhere in the composer's box but the field keeps the focus in the field: the keyboard stays open, a tap on Send lands and a press on the pick list does not close it.
 	$effect(() => {
 		const box = composerBox;
-		if (!box) return;
 		function keepFocusInField(event: MouseEvent): void {
 			if (event.target !== field) event.preventDefault();
 		}
-		box.addEventListener('mousedown', keepFocusInField);
-		return () => box.removeEventListener('mousedown', keepFocusInField);
+		box?.addEventListener('mousedown', keepFocusInField);
+		return () => box?.removeEventListener('mousedown', keepFocusInField);
 	});
 
 	// A press on an option picks it; the field takes the keys, so the pick list listens once for every option.
