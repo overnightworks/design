@@ -1,0 +1,8 @@
+claim_id = "eb062596bfab480aac01a35b4bd09a3d"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "05f9dd401613475502176d3ad585bd686c0983a7"
+branch = "claude/issue-464-audit-row-464"
+scope = ["docs/ARCHITECTURE.md", "tests/e2e/render-pass.spec.ts"]
+opened_commit = "ccfea139a4f06f7af2c8961f6bc0db002f836f18"
+whole_reason = "One audit row: its test files and the one document that describes them change together."
