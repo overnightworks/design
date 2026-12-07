@@ -92,21 +92,37 @@ function pastBox(element, rects) {
 	return rects.some(({ left, right }) => left < start - subpixel || right > end + subpixel);
 }
 
+/** @param {Element} element */
+function hidesOverflow(element) {
+	return ['hidden', 'clip'].includes(getComputedStyle(element).overflowX);
+}
+
 /**
- * The boxes and the texts inside an element, without the subtrees of the allowed regions.
+ * Whether an element hides or scrolls what lies past its edge, so that its content never reaches the region around it.
+ * @param {Element} element
+ */
+function clipsOwnOverflow(element) {
+	const { overflowX, textOverflow } = getComputedStyle(element);
+	return hidesOverflow(element) || ['auto', 'scroll'].includes(overflowX) || textOverflow === 'ellipsis';
+}
+
+/**
+ * The boxes and the texts inside an element, without the subtrees of the allowed regions and without the content
+ * of a descendant that clips its own overflow, which still counts with its own box.
  * @param {Element} element
  * @param {(inner: Element) => boolean} isAllowed
+ * @returns {Node[]}
  */
 function contentNodes(element, isAllowed) {
-	const nodes = [];
-	const walker = document.createTreeWalker(element, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-		acceptNode: (node) =>
-			node instanceof Element && isAllowed(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+	return [...element.childNodes].flatMap((node) => {
+		if (node instanceof Text) {
+			return [node];
+		}
+		if (!(node instanceof Element) || isAllowed(node)) {
+			return [];
+		}
+		return clipsOwnOverflow(node) ? [node] : [node, ...contentNodes(node, isAllowed)];
 	});
-	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		nodes.push(node);
-	}
-	return nodes;
 }
 
 /**
@@ -123,17 +139,20 @@ function rectsOf(node) {
 }
 
 /**
- * Whether the element's own content, without the allowed regions in it, reaches past its box. A region that
- * clips its own overflow hides what lies past its edge, which is a finding only where a word of it is cut.
+ * Whether the element's own content, without the allowed regions in it and without the content of the descendants
+ * that clip their own overflow, reaches past its box. A region that clips its own overflow hides what lies past its
+ * edge, which is a finding only where a word of it is cut.
  * @param {Element} element
  * @param {(inner: Element) => boolean} isAllowed
  */
 function overflowsByItself(element, isAllowed) {
-	const clips = ['hidden', 'clip'].includes(getComputedStyle(element).overflowX);
-	if (!clips && ![...element.querySelectorAll('*')].some(isAllowed)) {
+	const clips = hidesOverflow(element);
+	if (!clips && ![...element.querySelectorAll('*')].some((inner) => isAllowed(inner) || clipsOwnOverflow(inner))) {
 		return true;
 	}
-	const nodes = contentNodes(element, isAllowed).filter((node) => !clips || node instanceof Text);
+	const nodes = contentNodes(element, isAllowed).filter(
+		(node) => !clips || node instanceof Text || clipsOwnOverflow(/** @type {Element} */ (node))
+	);
 	return pastBox(element, nodes.flatMap(rectsOf));
 }
 

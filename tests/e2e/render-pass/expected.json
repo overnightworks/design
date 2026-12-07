@@ -113,7 +113,7 @@
 		"name": "a clipped region cutting an ellipsis box wider than itself is a finding, because the box still counts",
 		"show": ["clipped-text-in-a-wider-box"],
 		"options": { "language": "en" },
-		"error": "Render pass findings (en):\n- scroll width 357 above client width 100: div#holds-wide"
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#holds-wide"
 	},
 	{
 		"name": "the half border a collapsed-border table's rows reach beyond their box is no finding",

@@ -346,7 +346,10 @@ One question governs this section: what does a further language add that a test 
     and the app names the other regions that may overflow; an element's overflow is named once,
     on the innermost overflowing element, and an allowed region holds it with the elements it
     contains: an allowed child's overflow never reports its parent, while a parent that
-    overflows for its own reason, measured without its allowed regions, is still reported; the
+    overflows for its own reason, measured without its allowed regions, is still reported; a
+    descendant that clips or scrolls its own overflow (ellipsis text, `overflow-x` hidden, clip,
+    auto or scroll) is judged by itself, and what lies below it never counts against a region
+    around it, while its own box still does; the
     rows and row groups of a table with collapsed borders are measured against the table's border box, because Firefox sizes them
     half a border narrower than their content, while cells and every other element keep their
     own client width; and a document whose scroll width exceeds its client width;

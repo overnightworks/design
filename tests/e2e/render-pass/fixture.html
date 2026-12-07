@@ -86,11 +86,11 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 </section>
 
 <section hidden data-case="clipped-text-beside-nested-ellipsis">
-	<div id="cut-beside" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
+	<div id="cut-beside" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
 </section>
 
 <section hidden data-case="clipped-text-in-a-wider-box">
-	<div id="holds-wide" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</span></div>
+	<div id="holds-wide" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</span></div>
 </section>
 
 <section hidden data-case="clipped-text">
