@@ -122,19 +122,19 @@ def render_modules(
     declaration: Declaration, source: SourceCatalog, translations: tuple[TranslationCatalog, ...]
 ) -> dict[Path, str]:
     """The text of every module by its path: one TypeScript module per language, their loader and the Python module
-    if declared."""
+    if declared; the loader and the Python module carry the message section if the declaration turns it on."""
     modules = {declaration.typescript / f"{source.language.value}.ts": render(source)}
     modules.update(
         (declaration.typescript / f"{catalog.language.value}.ts", render_translation(catalog, source.language))
         for catalog in translations
     )
     modules[declaration.typescript / LOADER] = render_loader(
-        source, tuple(catalog.language for catalog in translations)
+        source, tuple(catalog.language for catalog in translations), messages=declaration.messages
     )
     if declaration.python is not None:
         from design.catalogs.po_file import plural_rule
 
-        modules[declaration.python] = render_python(source, translations, plural_rule)
+        modules[declaration.python] = render_python(source, translations, plural_rule, messages=declaration.messages)
     return modules
 
 

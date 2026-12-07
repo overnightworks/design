@@ -461,6 +461,16 @@ def test_text_raises_saying_whether_the_language_or_the_key_is_unknown(laid_out,
         module.text(*arguments, count=1)
 
 
+@pytest.mark.parametrize("name", ["message", "message_of", "Message", "MessageKey"])
+def test_a_module_without_the_message_section_has_none_of_its_members_and_still_gives_the_text(
+    module_text, load, every_kind, name
+):
+    module = load(module_text(*every_kind, messages=False))
+
+    assert not hasattr(module, name)
+    assert module.text("en", "chat.greeting", name="Eva") == "Hello Eva"
+
+
 @pytest.fixture
 def message_module(module_text, load, every_kind):
     return load(module_text(*every_kind))

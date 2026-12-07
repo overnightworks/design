@@ -39,7 +39,7 @@ def _check_count(key: Key, name: str, count: object, /) -> int:
 
 def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) -> str:
     if language not in WORDS:
-        raise KeyError(f'unknown language {language!r}; the languages are {list(WORDS)}')
+        raise KeyError(f'unknown language {language!r}; the languages are {list(LANGUAGES)}')
     if key not in WORDS[language]:
         family = key.rpartition('.')[0]
         is_family = any(name == family and not isinstance(entry, str) for name, entry in WORDS[language].items())
@@ -198,11 +198,13 @@ class _MessageSection(NamedTuple):
     guarded_import: str
 
 
-def _message_section(message_words: list[Entry | Family], marked_words: list[Entry | Family]) -> _MessageSection:
+def _message_section(
+    message_words: list[Entry | Family], marked_words: list[Entry | Family], *, messages: bool
+) -> _MessageSection:
     """The members of the module that build and check the server's message, the `typing` names they use and
     the import of `Mapping`: at run time where the message check (`_check_shape`) tests against it, else under
-    `TYPE_CHECKING` for the annotations alone."""
-    if not message_words:
+    `TYPE_CHECKING` for the annotations alone. A module without `messages` has none."""
+    if not messages or not message_words:
         guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
         return _MessageSection("", "", frozenset({"TYPE_CHECKING"}), "", guarded)
     groups: dict[frozenset[str], list[str]] = {}
@@ -231,12 +233,17 @@ def _message_section(message_words: list[Entry | Family], marked_words: list[Ent
 
 
 def render(
-    source: SourceCatalog, translations: Sequence[TranslationCatalog], rule_of: Callable[[LanguageTag], PluralRule]
+    source: SourceCatalog,
+    translations: Sequence[TranslationCatalog],
+    rule_of: Callable[[LanguageTag], PluralRule],
+    *,
+    messages: bool,
 ) -> str:
     """The module of the source and its translations, in this order, every text `repr`-quoted and
     without its markers.
 
-    A plural family is one key; `rule_of` gives the plural rule of a language, which the module holds as code.
+    A plural family is one key; `rule_of` gives the plural rule of a language, which the module holds as code. The
+    server's message section is written only with `messages`.
     """
     catalogs = (source, *translations)
     words = words_of(source.entries)
@@ -245,7 +252,7 @@ def render(
     key_type = f"Literal[\n{_lines(map(repr, keys))}]" if keys else "Never"
     categories = _lines(repr(category.value) for category in PluralCategory)
     message_words, marked_words = _split_marked(words)
-    message = _message_section(message_words, marked_words)
+    message = _message_section(message_words, marked_words, messages=messages)
     imported = {
         "Final",
         "Literal",
