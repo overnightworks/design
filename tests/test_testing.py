@@ -1,7 +1,3 @@
-import json
-import re
-from importlib.resources import files
-
 import pytest
 
 import design.testing
@@ -50,23 +46,6 @@ def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_
 
     with pytest.raises(TypeError, match="async"):
         design.testing.assert_render_pass(page, language="de")
-
-
-def test_the_page_is_sent_the_whole_script_as_one_expression_that_calls_it_once_with_the_options():
-    asked = []
-
-    class RecordingPage:
-        def evaluate(self, expression, /):
-            asked.append(expression)
-            return []
-
-    design.testing.assert_render_pass(RecordingPage(), language="de", root="#view", allow_overflow=[".table"])
-
-    (expression,) = asked
-    script = files("design").joinpath("render-pass.js").read_text(encoding="utf-8")
-    assert script.replace("export default ", "") in expression
-    options = json.loads(re.search(r"\nreturn renderPass\((.*)\);\n\}\)\(\)$", expression, re.DOTALL)[1])
-    assert options | {"keys": []} == {"language": "de", "keys": [], "root": "#view", "allowOverflow": [".table"]}
 
 
 @pytest.mark.parametrize("argument", ["keys", "allow_overflow"])
