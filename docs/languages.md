@@ -341,9 +341,13 @@ One question governs this section: what does a further language add that a test 
     key followed by a sentence period is a finding, a key inside a longer token is not;
   - an `<html lang>` that is missing or differs from the language;
   - an element whose scroll width exceeds its client width, unless it scrolls by design:
-    scroll regions, ellipsis text and elements no wider than 1 px skip by themselves, and the
-    app names the other regions that may overflow; the rows and row groups of a table with
-    collapsed borders are measured against the table's border box, because Firefox sizes them
+    scroll regions, ellipsis text, elements no wider than 1 px and regions that clip their own
+    overflow (`overflow-x: hidden` or `clip`) with no word cut at their edge skip by themselves,
+    and the app names the other regions that may overflow; an element's overflow is named once,
+    on the innermost overflowing element, and an allowed region holds it with the elements it
+    contains: an allowed child's overflow never reports its parent, while a parent that
+    overflows for its own reason, measured without its allowed regions, is still reported; the
+    rows and row groups of a table with collapsed borders are measured against the table's border box, because Firefox sizes them
     half a border narrower than their content, while cells and every other element keep their
     own client width; and a document whose scroll width exceeds its client width;
   - `[object Object]` or a function's source in text.

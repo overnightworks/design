@@ -48,14 +48,6 @@ def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_
         design.testing.assert_render_pass(page, language="de")
 
 
-def test_a_script_that_is_not_one_exported_function_is_refused(monkeypatch, tmp_path):
-    (tmp_path / "render-pass.js").write_text("export const renderPass = () => [];", encoding="utf-8")
-    monkeypatch.setattr(design.testing, "files", lambda _package: tmp_path)
-
-    with pytest.raises(ValueError, match="renderPass"):
-        design.testing.assert_render_pass(None, language="de")
-
-
 @pytest.mark.parametrize("argument", ["keys", "allow_overflow"])
 def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_into_characters(argument):
     with pytest.raises(TypeError, match=argument):

@@ -1,8 +1,165 @@
 /**
  * The render pass of docs/languages.md, run in the page by `overnightworks-design/testing` and `design.testing`.
- * It returns one finished line per finding, each with its place; the wrappers join the lines into one error.
- * The function carries everything it needs, because the wrappers send its source text to the page.
- *
+ * The wrappers send this whole script to the page, drop the keyword that exports the function and call it once,
+ * so the helpers beside it stay inside that call and nothing is left on the page.
+ * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
+ */
+
+const textProblems = [
+	{ name: '[object Object]', pattern: /\[object Object\]/ },
+	{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
+];
+const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
+const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
+const subpixel = 0.5;
+
+/** @param {Element} element */
+function place(element) {
+	const classes = [...element.classList].map((name) => '.' + name).join('');
+	return `${element.localName}${element.id.replace(/^(?=.)/, '#')}${classes}`;
+}
+
+/**
+ * A key's token is bounded by any character a sentence puts around a word, and by periods at either end.
+ * @param {string} text
+ * @param {ReadonlySet<string>} keySet
+ */
+function keysIn(text, keySet) {
+	const tokens = [...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token);
+	return [...new Set(tokens.filter((token) => keySet.has(token)))];
+}
+
+/** @param {Element | null | undefined} element */
+function isRendered(element) {
+	return element?.checkVisibility({ visibilityProperty: true });
+}
+
+/**
+ * Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
+ * @param {Element} element
+ */
+function showsText(element) {
+	return (
+		isRendered(element) ||
+		(element instanceof HTMLOptionElement && element.selected && isRendered(element.closest('select')))
+	);
+}
+
+/**
+ * The catalog keys and unrendered values in the text and the text attributes of a region.
+ * @param {Element} region
+ * @param {ReadonlySet<string>} keySet
+ */
+function textFindings(region, keySet) {
+	const findings = [];
+	for (const element of [region, ...region.querySelectorAll('*')].filter(showsText)) {
+		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
+			findings.push(
+				...keysIn(data, keySet).map((key) => `catalog key ${key}: ${place(element)}`),
+				...textProblems
+					.filter(({ pattern }) => pattern.test(data))
+					.map(({ name }) => `${name}: ${place(element)}`)
+			);
+		}
+		const isTextAttribute = (/** @type {Attr} */ { name }) =>
+			textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
+		for (const { name, value } of isRendered(element) ? [...element.attributes].filter(isTextAttribute) : []) {
+			findings.push(...keysIn(value, keySet).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
+		}
+	}
+	return findings;
+}
+
+/**
+ * Firefox sizes the rows of a collapsed-border table half a border narrower than their content:
+ * they are measured against the table, a cell is not.
+ * @param {Element} element
+ */
+function fittingWidth(element) {
+	const table = element.matches('tr, thead, tbody, tfoot') ? element.closest('table') : null;
+	const collapsed = table && getComputedStyle(table).borderCollapse === 'collapse';
+	return collapsed ? Math.max(element.clientWidth, table.offsetWidth) : element.clientWidth;
+}
+
+/**
+ * Whether one of the rects lies past an edge of the element's box.
+ * @param {Element} element
+ * @param {readonly DOMRect[]} rects
+ */
+function pastBox(element, rects) {
+	const start = element.getBoundingClientRect().left + element.clientLeft;
+	const end = start + fittingWidth(element);
+	return rects.some(({ left, right }) => left < start - subpixel || right > end + subpixel);
+}
+
+/**
+ * The boxes and the texts inside an element, without the subtrees of the allowed regions.
+ * @param {Element} element
+ * @param {(inner: Element) => boolean} isAllowed
+ */
+function contentNodes(element, isAllowed) {
+	const nodes = [];
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+		acceptNode: (node) =>
+			node instanceof Element && isAllowed(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+	});
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		nodes.push(node);
+	}
+	return nodes;
+}
+
+/**
+ * The rects of a box or word; an element without a box, a blank text and the text of a hidden element take none.
+ * @param {Node} node
+ */
+function rectsOf(node) {
+	if (node instanceof Element) {
+		return [...node.getClientRects()];
+	}
+	const range = document.createRange();
+	range.selectNodeContents(node);
+	return node.textContent?.trim() && isRendered(node.parentElement) ? [...range.getClientRects()] : [];
+}
+
+/**
+ * Whether the element's own content, without the allowed regions in it, reaches past its box. A region that
+ * clips its own overflow hides what lies past its edge, which is a finding only where a word of it is cut.
+ * @param {Element} element
+ * @param {(inner: Element) => boolean} isAllowed
+ */
+function overflowsByItself(element, isAllowed) {
+	const clips = ['hidden', 'clip'].includes(getComputedStyle(element).overflowX);
+	if (!clips && ![...element.querySelectorAll('*')].some(isAllowed)) {
+		return true;
+	}
+	const nodes = contentNodes(element, isAllowed).filter((node) => !clips || node instanceof Text);
+	return pastBox(element, nodes.flatMap(rectsOf));
+}
+
+/**
+ * An element holds the overflow of its descendants, so only the innermost one names the cause. An allowed region
+ * and what it holds never count, and an element is measured without them: an allowed child never reports its parent,
+ * and the parent's own overflow is still reported.
+ * @param {Element} region
+ * @param {readonly string[]} allowOverflow
+ */
+function overflowFindings(region, allowOverflow) {
+	const isAllowed = (/** @type {Element} */ element) =>
+		allowOverflow.some((selector) => element.closest(selector) !== null);
+	const overflowing = [region, ...region.querySelectorAll('*')]
+		.filter((element) => isRendered(element) && !isAllowed(element))
+		.filter((element) => element !== document.documentElement && element.clientWidth > 1)
+		.filter((element) => element.scrollWidth > fittingWidth(element))
+		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
+		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
+		.filter((element) => overflowsByItself(element, isAllowed));
+	return overflowing
+		.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))
+		.map((element) => `scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
+}
+
+/**
  * @param {{
  *   language: string,
  *   keys: readonly string[],
@@ -11,59 +168,19 @@
  * }} options `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass(options) {
-	const { language, keys, root, allowOverflow } = options;
+export default async function renderPass({ language, keys, root, allowOverflow }) {
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
 	}
 	const [region] = regions;
-	const keySet = new Set(keys);
 	const findings = [];
-	const place = (/** @type {Element} */ element) => `${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
-	// A key's token is bounded by any character a sentence puts around a word, and by periods at either end.
-	const keysIn = (/** @type {string} */ text) => [
-		...new Set([...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token).filter((token) => keySet.has(token)))
-	];
-	const textProblems = [{ name: '[object Object]', pattern: /\[object Object\]/ }, { name: 'function source', pattern: /=>|\bfunction\s*\(/ }];
-	const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
-	const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
-	// Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
-	const isRendered = (/** @type {Element | null | undefined} */ element) => element?.checkVisibility({ visibilityProperty: true });
-	const showsText = (/** @type {Element} */ element) =>
-		isRendered(element) || (element instanceof HTMLOptionElement && element.selected && isRendered(element.closest('select')));
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {
 		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
-	const allElements = [region, ...region.querySelectorAll('*')];
-	const elements = allElements.filter(isRendered);
-	for (const element of allElements.filter(showsText)) {
-		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
-			findings.push(
-				...keysIn(data).map((key) => `catalog key ${key}: ${place(element)}`),
-				...textProblems.filter(({ pattern }) => pattern.test(data)).map(({ name }) => `${name}: ${place(element)}`)
-			);
-		}
-		const isTextAttribute = (/** @type {Attr} */ { name }) => textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
-		for (const { name, value } of isRendered(element) ? [...element.attributes].filter(isTextAttribute) : []) {
-			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
-		}
-	}
-	// Firefox sizes the rows of a collapsed-border table half a border narrower than their content: they are measured against the table, a cell is not.
-	const fittingWidth = (/** @type {Element} */ element) => {
-		const table = element.matches('tr, thead, tbody, tfoot') ? element.closest('table') : null;
-		return table && getComputedStyle(table).borderCollapse === 'collapse' ? Math.max(element.clientWidth, table.offsetWidth) : element.clientWidth;
-	};
-	const overflowing = elements
-		.filter((element) => element !== document.documentElement && element.clientWidth > 1 && element.scrollWidth > fittingWidth(element))
-		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX) && getComputedStyle(element).textOverflow !== 'ellipsis')
-		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
-	// An element holds the overflow of its descendants, so only the innermost one names the cause.
-	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
-		findings.push(`scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
-	}
+	findings.push(...textFindings(region, new Set(keys)), ...overflowFindings(region, allowOverflow));
 	const page = document.documentElement;
 	if (page.scrollWidth > page.clientWidth) {
 		findings.push(`the page scrolls sideways, scroll width ${page.scrollWidth} above client width ${page.clientWidth}`);

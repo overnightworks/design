@@ -585,19 +585,19 @@ def test_the_testing_export_runs_the_packed_script_through_the_private_import_th
     manifest = json.loads((tarball / "package.json").read_text())
     (name,) = manifest["imports"]
     shipped = (tarball / "svelte-dist" / "testing.js").read_text()
-    assert f"from '{name}'" in shipped
+    assert f"import.meta.resolve('{name}')" in shipped
     assert (tarball / RENDER_PASS_SCRIPT).read_bytes() == (REPOSITORY / RENDER_PASS_SCRIPT).read_bytes()
     assert "render-pass" not in (tarball / "svelte-dist" / "testing.d.ts").read_text()
 
     output = consumer.run_node(
         f"import {{ assertRenderPass }} from '{consumer.name}/testing';"
         "const asked = [];"
-        "const page = { evaluate: async (script, options) => {"
-        "  asked.push([typeof script, script.name, options.language]); return []; } };"
+        "const page = { evaluate: async (expression) => { asked.push(expression); return []; } };"
         "await assertRenderPass(page, { language: 'de' });"
         "process.stdout.write(JSON.stringify(asked));"
     )
-    assert json.loads(output) == [["function", "renderPass", "de"]]
+    (expression,) = json.loads(output)
+    assert (REPOSITORY / RENDER_PASS_SCRIPT).read_text().replace("export default ", "") in expression
 
 
 def test_the_standard_sizes_of_the_two_packages_are_equal(consumer):

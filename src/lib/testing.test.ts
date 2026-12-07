@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { assertRenderPass, type RenderPassPage } from './testing.ts';
 
+/** The options the expression hands to the script it carries, the one thing in it that varies with the call. */
+function optionsOf(expression: string) {
+	const [, options] = /\nreturn renderPass\((.*)\);\n\}\)\(\)$/s.exec(expression) ?? [];
+	return JSON.parse(options);
+}
+
 /** A page that answers the check with the findings it is given and records what the check asked. */
 function pageFinding(findings: string[]) {
-	const asked: Parameters<RenderPassPage['evaluate']>[1][] = [];
+	const asked: ReturnType<typeof optionsOf>[] = [];
 	const page: RenderPassPage = {
-		evaluate: async (_function, options) => {
-			asked.push(options);
+		evaluate: async (expression) => {
+			asked.push(optionsOf(expression));
 			return findings;
 		}
 	};

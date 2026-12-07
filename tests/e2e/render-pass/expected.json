@@ -76,6 +76,29 @@
 		"options": { "language": "en", "allowOverflow": [".region"] }
 	},
 	{
+		"name": "an allowed child's overflow does not report its parent, but a parent's own overflow is still reported, also beside an overflowing allowed child",
+		"show": ["allowed-child"],
+		"options": { "language": "en", "allowOverflow": [".allowed"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 200: div#own\n- scroll width 300 above client width 200: div#own-and-allowed"
+	},
+	{
+		"name": "a clipped region with only decoration, a hidden word or spaced marks past its edge is no finding",
+		"show": ["clipped-decoration"],
+		"options": { "language": "en" }
+	},
+	{
+		"name": "a clipped region whose text is cut on the left edge is a finding",
+		"show": ["clipped-text-on-the-left"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#cut-left"
+	},
+	{
+		"name": "a clipped region whose text is cut is a finding",
+		"show": ["clipped-text"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#cut"
+	},
+	{
 		"name": "the half border a collapsed-border table's rows reach beyond their box is no finding",
 		"show": ["collapsed-border"],
 		"options": { "language": "en" }

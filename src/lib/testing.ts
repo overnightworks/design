@@ -1,21 +1,12 @@
-import renderPass from '#render-pass';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { loadWords, sourceLanguage } from './words/index.js';
 
 export { standardSizes } from './standardSizes.js';
 
 /** What the check asks of the page and its options: a Playwright `Page` or `Frame` fits. */
 export interface RenderPassPage {
-	evaluate(
-		pageFunction: (options: RenderPassPageOptions) => Promise<string[]>,
-		options: RenderPassPageOptions
-	): Promise<string[]>;
-}
-
-interface RenderPassPageOptions {
-	language: string;
-	keys: readonly string[];
-	root: string | null;
-	allowOverflow: readonly string[];
+	evaluate(expression: string): Promise<string[]>;
 }
 
 export interface RenderPassOptions {
@@ -38,7 +29,12 @@ export async function assertRenderPass(
 	{ language, keys = [], root, allowOverflow = [] }: RenderPassOptions
 ): Promise<void> {
 	const kitKeys = Object.keys(await loadWords(sourceLanguage));
-	const findings = await page.evaluate(renderPass, { language, keys: [...kitKeys, ...keys], root: root ?? null, allowOverflow });
+	const options = { language, keys: [...kitKeys, ...keys], root: root ?? null, allowOverflow };
+	const script = await readFile(fileURLToPath(import.meta.resolve('#render-pass')), 'utf8');
+	// The script is one exported function beside its helpers, so the page runs it as the body of one expression, without a module loader.
+	const findings = await page.evaluate(
+		`(async () => {\n${script.replace(/^export default /m, '')}\nreturn renderPass(${JSON.stringify(options)});\n})()`
+	);
 	if (findings.length > 0) {
 		throw new Error(`Render pass findings (${language}):\n- ${findings.join('\n- ')}`);
 	}
