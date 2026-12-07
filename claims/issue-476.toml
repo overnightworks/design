@@ -1,8 +1,0 @@
-claim_id = "7d635a469d5046e69a3cec656a51d5ee"
-agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
-role = "builder"
-base = "eaac940a2aa1179cb63cc57c3209f4ba3228feb3"
-branch = "claude/issue-476-nested-clip-descendant"
-scope = ["docs/languages.md", "src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts"]
-opened_commit = "0486165a5fecf7a4f6f1031efa8d254ec10c16d6"
-whole_reason = "One shipped script, its fixture and the document that states its findings change together."
