@@ -342,8 +342,10 @@ One question governs this section: what does a further language add that a test 
   - an `<html lang>` that is missing or differs from the language;
   - an element whose scroll width exceeds its client width, unless it scrolls by design:
     scroll regions, ellipsis text and elements no wider than 1 px skip by themselves, and the
-    app names the other regions that may overflow; and a document whose scroll width exceeds
-    its client width;
+    app names the other regions that may overflow; the rows and row groups of a table with
+    collapsed borders are measured against the table's border box, because Firefox sizes them
+    half a border narrower than their content, while cells and every other element keep their
+    own client width; and a document whose scroll width exceeds its client width;
   - `[object Object]` or a function's source in text.
 
   Elements without a box and elements with `visibility: hidden` are skipped, except the
