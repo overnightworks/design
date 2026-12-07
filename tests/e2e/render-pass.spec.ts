@@ -36,14 +36,21 @@ async function expectOutcome(run: Promise<void>, { error, usageError }: Case): P
 	}
 }
 
-/** The page the check runs on with the whole script file served as an Istanbul-instrumented module, so its counters reach the merge. */
-async function pageRunningTheInstrumentedScript(page: Page): Promise<RenderPassPage> {
-	const instrumented = createInstrumenter({ esModules: true, coverageGlobalScope: 'globalThis', coverageGlobalScopeFunc: false, preserveComments: true })
-		.instrumentSync(readFileSync(scriptPath, 'utf8'), scriptPath);
-	await page.route(`${origin}/render-pass.js`, (route) => route.fulfill({ contentType: 'text/javascript', body: instrumented }));
+/** The page the check runs on, asked for the Istanbul-instrumented text of the script file in place of the text the wrapper sends, so its counters reach the merge. */
+function pageRunningTheInstrumentedScript(page: Page): RenderPassPage {
+	const instrument = (text: string) =>
+		createInstrumenter({ esModules: true, coverageGlobalScope: 'globalThis', coverageGlobalScopeFunc: false, preserveComments: true })
+			.instrumentSync(text, scriptPath);
+	const shipped = readFileSync(scriptPath, 'utf8');
+	// The counters sit in front of the exported function on its line, so the keyword is dropped wherever it stands.
+	const withoutExport = (text: string) => text.replace('export default ', '');
 	return {
-		evaluate: (_function, options) =>
-			page.evaluate(async ([url, given]) => (await import(url)).default(given), [`${origin}/render-pass.js`, options] as const)
+		evaluate: (expression) => {
+			if (!expression.includes(withoutExport(shipped))) {
+				throw new Error('The wrapper did not send the script file whole.');
+			}
+			return page.evaluate(expression.replace(withoutExport(shipped), () => withoutExport(instrument(shipped))));
+		}
 	};
 }
 
@@ -60,7 +67,7 @@ test.describe('the render pass script of the checkout, which the tarball ships b
 	for (const testCase of cases) {
 		test(`finds ${testCase.name}`, async ({ page }) => {
 			await openFixture(page, testCase.show);
-			await expectOutcome(assertRenderPass(await pageRunningTheInstrumentedScript(page), testCase.options), testCase);
+			await expectOutcome(assertRenderPass(pageRunningTheInstrumentedScript(page), testCase.options), testCase);
 		});
 	}
 });

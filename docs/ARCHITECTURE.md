@@ -86,8 +86,8 @@ flowchart TB
 - **Render pass** ([`languages.md`](languages.md#tests-and-checks)): the one test
   helper the kit ships, `overnightworks-design/testing` (`assertRenderPass`,
   `standardSizes`) in the tarball and `design.testing` (`assert_render_pass`,
-  `STANDARD_SIZES`) in the wheel. Both wrappers send the one script
-  `src/design/render-pass.js` to a Playwright page or frame, which needs only
+  `STANDARD_SIZES`) in the wheel. Both wrappers send the whole script
+  `src/design/render-pass.js` as one expression to a Playwright page or frame, which needs only
   its `evaluate`, and raise the same text; neither package depends on
   Playwright. The script holds no key: each wrapper adds the kit's catalog keys
   from its package's own words. Its spec alone also runs in Firefox, because
@@ -200,8 +200,8 @@ measured by Vitest alone, because the tarball ships it transpiled without a
 source map; `testing.ts` is the one that has branches. The render-pass script
 `src/design/render-pass.js`, which both `testing` wrappers send to the page, is
 a `.js` file counted in the browser layer: `tests/e2e/render-pass.spec.ts`
-loads the Istanbul-instrumented file into its fixture page and asserts the
-findings the wrapper runs assert, and `coverage:merge` counts `.js` beside
+sends the Istanbul-instrumented text of the file in place of the wrapper's copy
+to its fixture page and asserts the findings the wrapper runs assert, and `coverage:merge` counts `.js` beside
 `.svelte` and `.ts`. The wrapper runs and the parts-page run carry no counters.
 `tests/test_testing.py` holds only the Python branches no drive reaches. The
 script is named by `package.json` `imports` under a conditional entry, because
