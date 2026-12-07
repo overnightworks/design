@@ -355,7 +355,17 @@ One question governs this section: what does a further language add that a test 
     rows and row groups of a table with collapsed borders are measured against the table's border box, because Firefox sizes them
     half a border narrower than their content, while cells and every other element keep their
     own client width; and a document whose scroll width exceeds its client width;
-  - `[object Object]` or a function's source in text.
+  - `[object Object]` or a function's source in text;
+  - a text left in another language: a visible text, or one of the five attributes above, that
+    equals after trimming and folding white space a value of another language's words, unless
+    the page's own language's words hold an equal value; texts without a letter are skipped, a
+    value with gaps matches with each gap as any text, and the finding reads
+    `text of "<language>": <place>` and prints the place, never the text. The wrappers read the
+    kit's own words of every language; the app passes its own as a map of language to values
+    (`words`, a language the kit does not offer is a usage error) and names the regions that
+    hold user content (`userContent`, `user_content`), whose text is not compared, as it names
+    the regions that may overflow. Only a whole text is compared: English inside a longer text
+    is not found, and the list of findings has no cap.
 
   Elements without a box and elements with `visibility: hidden` are skipped, except the
   selected option of a visible select, which is its label; attributes are read on visible

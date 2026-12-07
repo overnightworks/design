@@ -46,28 +46,93 @@ function showsText(element) {
 }
 
 /**
- * The catalog keys and unrendered values in the text and the text attributes of a region.
+ * The visible texts of a region: each element's own texts and its text attributes, the attribute named or null.
  * @param {Element} region
- * @param {ReadonlySet<string>} keySet
+ * @returns {{ element: Element, attribute: string | null, text: string }[]}
  */
-function textFindings(region, keySet) {
-	const findings = [];
+function visibleTexts(region) {
+	const texts = [];
 	for (const element of [region, ...region.querySelectorAll('*')].filter(showsText)) {
 		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
-			findings.push(
-				...keysIn(data, keySet).map((key) => `catalog key ${key}: ${place(element)}`),
-				...textProblems
-					.filter(({ pattern }) => pattern.test(data))
-					.map(({ name }) => `${name}: ${place(element)}`)
-			);
+			texts.push({ element, attribute: null, text: data });
 		}
 		const isTextAttribute = (/** @type {Attr} */ { name }) =>
 			textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
 		for (const { name, value } of isRendered(element) ? [...element.attributes].filter(isTextAttribute) : []) {
-			findings.push(...keysIn(value, keySet).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
+			texts.push({ element, attribute: name, text: value });
 		}
 	}
-	return findings;
+	return texts;
+}
+
+/** @param {string | null} attribute */
+function inAttribute(attribute) {
+	return attribute === null ? '' : ` in ${attribute}`;
+}
+
+/**
+ * The catalog keys and unrendered values in the visible texts.
+ * @param {ReturnType<typeof visibleTexts>} texts
+ * @param {ReadonlySet<string>} keySet
+ */
+function textFindings(texts, keySet) {
+	return texts.flatMap(({ element, attribute, text }) => [
+		...keysIn(text, keySet).map((key) => `catalog key ${key}${inAttribute(attribute)}: ${place(element)}`),
+		...textProblems
+			.filter(({ pattern }) => attribute === null && pattern.test(text))
+			.map(({ name }) => `${name}: ${place(element)}`)
+	]);
+}
+
+/** @param {string} text */
+function foldWhitespace(text) {
+	return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Whether a folded text equals a value of the words: a value without gaps by lookup, a value with gaps by a pattern
+ * that takes each gap as any text.
+ * @param {readonly string[]} values
+ * @returns {(text: string) => boolean}
+ */
+function wordsMatcher(values) {
+	/** @type {Set<string>} */
+	const exact = new Set();
+	/** @type {RegExp[]} */
+	const patterns = [];
+	for (const parts of values.map((value) => foldWhitespace(value).split(/\{[^{}]*\}/))) {
+		if (parts.length === 1) {
+			exact.add(parts[0]);
+		} else {
+			patterns.push(new RegExp(`^${parts.map((part) => part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('.*')}$`, 'u'));
+		}
+	}
+	return (text) => exact.has(text) || patterns.some((pattern) => pattern.test(text));
+}
+
+/**
+ * The texts that equal a value of another language's words, unless the page's own language's words hold an equal one.
+ * A text without a letter and a text inside a region of user content are not compared.
+ * @param {ReturnType<typeof visibleTexts>} texts
+ * @param {string} language
+ * @param {Readonly<Record<string, readonly string[]>>} words
+ * @param {readonly string[]} userContent
+ */
+function languageFindings(texts, language, words, userContent) {
+	const matchers = Object.entries(words).map(([name, values]) => ({ name, matches: wordsMatcher(values) }));
+	return texts.flatMap(({ element, attribute, text }) => {
+		const folded = foldWhitespace(text);
+		if (
+			!/\p{L}/u.test(folded) ||
+			userContent.some((selector) => element.closest(selector) !== null) ||
+			matchers.some(({ name, matches }) => name === language && matches(folded))
+		) {
+			return [];
+		}
+		return matchers
+			.filter(({ name, matches }) => name !== language && matches(folded))
+			.map(({ name }) => `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}`);
+	});
 }
 
 /**
@@ -190,12 +255,14 @@ function overflowFindings(region, allowOverflow) {
  * @param {{
  *   language: string,
  *   keys: readonly string[],
+ *   words: Readonly<Record<string, readonly string[]>>,
  *   root: string | null,
- *   allowOverflow: readonly string[]
- * }} options `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow.
+ *   allowOverflow: readonly string[],
+ *   userContent: readonly string[]
+ * }} options `words` holds the values of each language's words, a gap written as `{name}`. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow, `userContent` those of regions whose text is not compared with the words.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass({ language, keys, root, allowOverflow }) {
+export default async function renderPass({ language, keys, words, root, allowOverflow, userContent }) {
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
@@ -207,7 +274,12 @@ export default async function renderPass({ language, keys, root, allowOverflow }
 	if (actualLanguage !== language) {
 		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
-	findings.push(...textFindings(region, new Set(keys)), ...overflowFindings(region, allowOverflow));
+	const texts = visibleTexts(region);
+	findings.push(
+		...textFindings(texts, new Set(keys)),
+		...languageFindings(texts, language, words, userContent),
+		...overflowFindings(region, allowOverflow)
+	);
 	const page = document.documentElement;
 	if (page.scrollWidth > page.clientWidth) {
 		findings.push(`the page scrolls sideways, scroll width ${page.scrollWidth} above client width ${page.clientWidth}`);
