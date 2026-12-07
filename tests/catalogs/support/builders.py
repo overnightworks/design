@@ -1,4 +1,10 @@
-from design.catalogs.catalog import RawEntry
+from design.catalogs.catalog import PluralCategory, RawEntry
+
+FILE = "frontend/src/lib/catalogs/de.po"
+TRANSLATION_FILE = "frontend/src/lib/catalogs/pl.po"
+GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
+POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
+JAPANESE = frozenset({PluralCategory.OTHER})
 
 
 def entry(context, text, translation="", *, fuzzy=False, plural=False):

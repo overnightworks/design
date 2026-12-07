@@ -1,12 +1,8 @@
 import pytest
-from support.builders import entry
+from support.builders import GERMAN, JAPANESE, POLISH, entry
 
-from design.catalogs.catalog import Finding, PluralCategory
+from design.catalogs.catalog import Finding
 from design.catalogs.sync import structural_findings, sync_translation
-
-GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
-POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
-JAPANESE = frozenset({PluralCategory.OTHER})
 
 
 @pytest.fixture

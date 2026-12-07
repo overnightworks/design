@@ -1,21 +1,15 @@
 import pytest
-from support.builders import entry, family
+from support.builders import FILE, GERMAN, POLISH, TRANSLATION_FILE, entry, family
 
 from design.catalogs.catalog import (
     Entry,
     Key,
     LanguageTag,
-    PluralCategory,
     SourceCatalog,
     read_source,
     read_translation,
     without_markers,
 )
-
-FILE = "frontend/src/lib/catalogs/de.po"
-TRANSLATION_FILE = "frontend/src/lib/catalogs/pl.po"
-GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
-POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
 
 
 @pytest.mark.parametrize(
