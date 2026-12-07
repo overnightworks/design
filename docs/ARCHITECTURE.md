@@ -90,7 +90,9 @@ flowchart TB
   `src/design/render-pass.js` to a Playwright page or frame, which needs only
   its `evaluate`, and raise the same text; neither package depends on
   Playwright. The script holds no key: each wrapper adds the kit's catalog keys
-  from its package's own words. The helper is versioned with the kit, and every
+  from its package's own words. Its spec alone also runs in Firefox, because
+  Firefox sizes the rows of a collapsed-border table differently from Chromium
+  and apps run the pass there too. The helper is versioned with the kit, and every
   new kind of finding is a breaking release whose notes give the upgrade steps.
   The proof strategy in section 5 says how its coverage is measured.
 - **Wheel**: the stylesheet and fonts for consumers without a JavaScript bundler,

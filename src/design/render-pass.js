@@ -56,12 +56,27 @@ export default async function renderPass(options) {
 		const table = element.matches('tr, thead, tbody, tfoot') ? element.closest('table') : null;
 		return table && getComputedStyle(table).borderCollapse === 'collapse' ? Math.max(element.clientWidth, table.offsetWidth) : element.clientWidth;
 	};
+	// A region that clips its own overflow hides what lies past its edge, which is a finding only where a word of it is cut.
+	const cutsText = (/** @type {Element} */ element) => {
+		const start = element.getBoundingClientRect().left + element.clientLeft;
+		const end = start + element.clientWidth;
+		const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		for (let node = words.nextNode(); node; node = words.nextNode()) {
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			if (node.textContent?.trim() && isRendered(node.parentElement) && [...range.getClientRects()].some(({ left, right }) => left < start - 0.5 || right > end + 0.5)) {
+				return true;
+			}
+		}
+		return false;
+	};
 	const overflowing = elements
 		.filter((element) => element !== document.documentElement && element.clientWidth > 1 && element.scrollWidth > fittingWidth(element))
 		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX) && getComputedStyle(element).textOverflow !== 'ellipsis')
-		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
-	// An element holds the overflow of its descendants, so only the innermost one names the cause.
-	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
+		.filter((element) => !['hidden', 'clip'].includes(getComputedStyle(element).overflowX) || cutsText(element));
+	// An element holds the overflow of its descendants, so only the innermost one names the cause, and an allowed region holds its own.
+	const innermost = overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)));
+	for (const element of innermost.filter((cause) => !allowOverflow.some((selector) => cause.closest(selector)))) {
 		findings.push(`scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
 	}
 	const page = document.documentElement;
