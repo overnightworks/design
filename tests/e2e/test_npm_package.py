@@ -58,8 +58,8 @@ TSC_WITHOUT_TS_ENDINGS = [argument for argument in TSC_ARGUMENTS if argument != 
 
 
 @pytest.fixture(scope="module")
-def tarball(tmp_path_factory):
-    """The package as a consumer gets it: packed by pnpm, read back from the tarball."""
+def archive(tmp_path_factory):
+    """The package as pnpm packs it, before any consumer installs it."""
     root = tmp_path_factory.mktemp("npm")
     subprocess.run(
         ["pnpm", "pack", "--pack-destination", str(root)],
@@ -67,8 +67,14 @@ def tarball(tmp_path_factory):
         check=True,
         capture_output=True,
     )
-    (archive,) = root.glob("*.tgz")
-    unpacked = root / "unpacked"
+    (packed,) = root.glob("*.tgz")
+    return packed
+
+
+@pytest.fixture(scope="module")
+def tarball(archive):
+    """The package as a consumer gets it, read back from the tarball."""
+    unpacked = archive.parent / "unpacked"
     with tarfile.open(archive) as opened:
         opened.extractall(unpacked, filter="data")
     return unpacked / "package"
@@ -215,11 +221,22 @@ def test_package_version_equals_the_python_package_version(tarball):
     assert json.loads((tarball / "package.json").read_text())["version"] == python_version
 
 
-def test_package_has_only_svelte_as_a_peer_and_no_install_scripts(tarball):
+def test_package_has_only_svelte_as_an_optional_peer_and_no_install_scripts(tarball):
     manifest = json.loads((tarball / "package.json").read_text())
     assert not {"dependencies", "optionalDependencies"} & manifest.keys()
     assert manifest["peerDependencies"].keys() == {"svelte"}
+    assert manifest["peerDependenciesMeta"] == {"svelte": {"optional": True}}
     assert not INSTALL_SCRIPTS & manifest.get("scripts", {}).keys()
+
+
+def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte(archive, tmp_path):
+    (tmp_path / "package.json").write_text(
+        json.dumps({"private": True, "dependencies": {"overnightworks-design": f"file:{archive}"}})
+    )
+    subprocess.run(["pnpm", "install"], cwd=tmp_path, check=True, capture_output=True)
+    installed = {path.name for path in (tmp_path / "node_modules/.pnpm").iterdir()}
+    assert not {name for name in installed if name.startswith("svelte@")}
+    assert not re.search(r"^  svelte@", (tmp_path / "pnpm-lock.yaml").read_text(), re.MULTILINE)
 
 
 def test_shipped_components_use_no_light_dark_inline_style_or_style_directives_a_linked_stylesheet_cannot_serve(

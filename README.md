@@ -13,7 +13,9 @@ Distribution is a GitHub release. It carries:
   (PEP 561, `design/py.typed`);
 - `overnightworks-design-<version>.tgz`: the same stylesheet and fonts, plus the
   [components](#components) and the kit's words per language. It is the only npm
-  distribution, and `svelte` ^5.20 is its only, peer, dependency;
+  distribution, and `svelte` ^5.20 is its only, optional peer dependency: an app
+  that takes only `overnightworks-design/testing` installs no Svelte, while a
+  Svelte app is warned when its `svelte` is out of range;
 - `design-<version>-tokens.txt`: the sorted custom-property names `design.css`
   defines.
 
