@@ -1,0 +1,8 @@
+claim_id = "f7f17a2bc6654b009ed251065c170b5f"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "4bfdc9622b4b6181568070dde2ebacedc2770159"
+branch = "claude/issue-454-collapsed-table-border"
+scope = ["src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts"]
+opened_commit = "c23aaf74d28431971622771bca7a1a20e8cfb323"
+whole_reason = "One shipped script, its fixture directory and its spec change together."
