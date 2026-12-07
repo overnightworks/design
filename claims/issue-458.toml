@@ -1,0 +1,8 @@
+claim_id = "4da2b01605dc4189b28819dcaaf40870"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "9affc8f7c261f98f7a3f9b89d8bd3b414358d8ea"
+branch = "claude/issue-458-allowed-child-clipped-region"
+scope = ["AGENTS.md", "docs/ARCHITECTURE.md", "src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts"]
+opened_commit = "699dcb1d2d8ec5e5d7845e5c89a7a97a78303923"
+whole_reason = "One shipped script, its fixture directory and its spec change together."
