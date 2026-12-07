@@ -76,6 +76,17 @@
 		"options": { "language": "en", "allowOverflow": [".region"] }
 	},
 	{
+		"name": "the half border a collapsed-border table's rows reach beyond their box is no finding",
+		"show": ["collapsed-border"],
+		"options": { "language": "en" }
+	},
+	{
+		"name": "a cell one pixel wider than its column in a collapsed-border table, but not the table or its rows",
+		"show": ["collapsed-border-overflow"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- scroll width 99 above client width 98: td#cell"
+	},
+	{
 		"name": "a document wider than its window",
 		"show": ["page-scroll"],
 		"options": { "language": "en" },

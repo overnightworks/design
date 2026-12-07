@@ -21,16 +21,12 @@ export default async function renderPass(options) {
 	const [region] = regions;
 	const keySet = new Set(keys);
 	const findings = [];
-	const place = (/** @type {Element} */ element) =>
-		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
+	const place = (/** @type {Element} */ element) => `${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
 	// A key's token is bounded by any character a sentence puts around a word, and by periods at either end.
 	const keysIn = (/** @type {string} */ text) => [
 		...new Set([...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token).filter((token) => keySet.has(token)))
 	];
-	const textProblems = [
-		{ name: '[object Object]', pattern: /\[object Object\]/ },
-		{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
-	];
+	const textProblems = [{ name: '[object Object]', pattern: /\[object Object\]/ }, { name: 'function source', pattern: /=>|\bfunction\s*\(/ }];
 	const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 	const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
 	// Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
@@ -55,10 +51,14 @@ export default async function renderPass(options) {
 			findings.push(...keysIn(value).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
 		}
 	}
+	// Firefox sizes the rows of a collapsed-border table half a border narrower than their content: they are measured against the table, a cell is not.
+	const fittingWidth = (/** @type {Element} */ element) => {
+		const table = element.matches('tr, thead, tbody, tfoot') ? element.closest('table') : null;
+		return table && getComputedStyle(table).borderCollapse === 'collapse' ? Math.max(element.clientWidth, table.offsetWidth) : element.clientWidth;
+	};
 	const overflowing = elements
-		.filter((element) => element !== document.documentElement && element.clientWidth > 1 && element.scrollWidth > element.clientWidth)
-		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
-		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
+		.filter((element) => element !== document.documentElement && element.clientWidth > 1 && element.scrollWidth > fittingWidth(element))
+		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX) && getComputedStyle(element).textOverflow !== 'ellipsis')
 		.filter((element) => !allowOverflow.some((selector) => element.closest(selector)));
 	// An element holds the overflow of its descendants, so only the innermost one names the cause.
 	for (const element of overflowing.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))) {
