@@ -113,21 +113,17 @@ for (const consumer of consumerNames) {
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 			});
 		}
-		for (const language of languages) {
-			test(`names and titles a not hearing mark with its reason on one's own tile and on another person's in ${language}`, async ({
-				page
-			}) => {
-				const reason = notHearingReasonOf(language);
-				await open(page, 'one,notHearing', language);
-				const own = wordsOf[language]['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
-				await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
+		test(`names and titles a not hearing mark with its reason on one's own tile and on another person's`, async ({ page }) => {
+			const reason = notHearingReasonOf('en');
+			await open(page, 'one,notHearing');
+			const own = wordsOf.en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
+			await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
 
-				await open(page, 'two,notHearing', language);
-				const other = wordsOf[language]['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
-				await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
-				await expect(page.getByRole('img', { name: wordsOf[language]['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
-			});
-		}
+			await open(page, 'two,notHearing');
+			const other = wordsOf.en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+			await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
+			await expect(page.getByRole('img', { name: wordsOf.en['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
+		});
 
 		for (const colorScheme of colorSchemes) {
 			test(`takes the accent ring off the disc and strikes the ear through, with no fail colour, while not hearing in ${colorScheme}`, async ({

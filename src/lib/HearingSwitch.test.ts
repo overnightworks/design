@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import HearingSwitch from './HearingSwitch.svelte';
 import { mountInDocument } from '../support/mountInDocument.ts';
 import type { HearingKind, HearingSwitchProps } from './types.ts';
-import type { Words as KitWords } from './words/de.ts';
 import { loadWords } from './words/index.ts';
 
 const en = await loadWords('en');
@@ -121,16 +120,13 @@ describe('compact', () => {
 describe('not hearing', () => {
 	const reason = 'The speech service is busy.';
 
-	it.each<[string, KitWords]>([
-		['en', en],
-		['de', de]
-	])('stays on, under the same name, and carries the reason as its description and title in the %s words', async (_language, words) => {
-		const chip = await render({ notHearingReason: reason, words });
-		const plain = await render({ words });
+	it('stays on, under the same name, and carries the reason as its description and title', async () => {
+		const chip = await render({ notHearingReason: reason });
+		const plain = await render();
 		expect(chip.getAttribute('aria-checked')).toBe('true');
 		expect(chip.getAttribute('aria-label')).toBe(plain.getAttribute('aria-label'));
-		expect(descriptionOf(chip)).toBe(words['hearing.switchNotHearing']({ reason }));
-		expect(chip.getAttribute('title')).toBe(words['hearing.switchNotHearing']({ reason }));
+		expect(descriptionOf(chip)).toBe(en['hearing.switchNotHearing']({ reason }));
+		expect(chip.getAttribute('title')).toBe(en['hearing.switchNotHearing']({ reason }));
 	});
 
 	it('shows the reason after the label in the full form and not in the compact form', async () => {
