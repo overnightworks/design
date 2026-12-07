@@ -11,7 +11,8 @@
  * }} options `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass({ language, keys, root, allowOverflow }) {
+export default async function renderPass(options) {
+	const { language, keys, root, allowOverflow } = options;
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
@@ -20,8 +21,7 @@ export default async function renderPass({ language, keys, root, allowOverflow }
 	const [region] = regions;
 	const keySet = new Set(keys);
 	const findings = [];
-	const place = (/** @type {Element} */ element) =>
-		`${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
+	const place = (/** @type {Element} */ element) => `${element.localName}${element.id.replace(/^(?=.)/, '#')}${[...element.classList].map((name) => '.' + name).join('')}`;
 	// A key's token is bounded by any character a sentence puts around a word, and by periods at either end.
 	const keysIn = (/** @type {string} */ text) => [
 		...new Set([...text.matchAll(/[\p{L}\p{N}_-]+(?:\.+[\p{L}\p{N}_-]+)*/gu)].map(([token]) => token).filter((token) => keySet.has(token)))
