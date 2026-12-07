@@ -1,5 +1,5 @@
 import pytest
-from support.builders import entry, family
+from support.builders import FILE, GERMAN, JAPANESE, POLISH, TRANSLATION_FILE, entry, family
 
 from design.catalogs.catalog import (
     Entry,
@@ -17,12 +17,6 @@ from design.catalogs.catalog import (
     read_source,
     read_translation,
 )
-
-FILE = "frontend/src/lib/catalogs/de.po"
-TRANSLATION_FILE = "frontend/src/lib/catalogs/pl.po"
-GERMAN = frozenset({PluralCategory.ONE, PluralCategory.OTHER})
-POLISH = frozenset({PluralCategory.ONE, PluralCategory.FEW, PluralCategory.MANY, PluralCategory.OTHER})
-JAPANESE = frozenset({PluralCategory.OTHER})
 
 
 @pytest.mark.parametrize(
