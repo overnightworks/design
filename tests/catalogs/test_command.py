@@ -224,6 +224,20 @@ def test_main_writes_the_python_module_of_every_language_where_the_declaration_n
     assert words.text("pl", "table.seatFree") == "Wolne"
 
 
+@pytest.mark.parametrize("messages", [True, False], ids=["declared", "not declared"])
+def test_main_writes_the_message_section_of_both_modules_only_where_the_declaration_turns_it_on(
+    clean_translation, python_module, module_for, import_module, declare, messages
+):
+    """LANG-26, LANG-27."""
+    declare(python="src/app/words.py", **({"messages": True} if messages else {}))
+
+    assert main([]) == 0
+    assert main(["--check"]) == 0
+
+    assert hasattr(import_module(python_module), "message_of") is messages
+    assert ("export const messageText" in module_for("index").read_text(encoding="utf-8")) is messages
+
+
 def test_main_writes_no_python_module_where_the_declaration_names_none(clean_translation, project):
     assert main([]) == 0
 

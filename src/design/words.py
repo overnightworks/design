@@ -1,8 +1,10 @@
 # Generated from the catalogs by design-catalogs. Do not edit.
 # fmt: off
-from collections.abc import Mapping
 from string import Formatter
-from typing import Final, Literal, TypedDict, Unpack, cast, overload
+from typing import TYPE_CHECKING, Final, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 type Key = Literal[
     'signIn.loggedOut',
@@ -63,66 +65,6 @@ type Key = Literal[
     'turnState.unavailable',
     'aiMark.label',
     'seatRefusal.notKnownYes',
-    'seatRefusal.agentsUnavailable',
-]
-type MessageKey = Literal[
-    'signIn.loggedOut',
-    'signIn.logIn',
-    'signIn.loginFailed',
-    'signIn.loginFailedBanner',
-    'signIn.tryAgain',
-    'signIn.noAccess',
-    'signIn.noAccessSentence',
-    'signIn.logOut',
-    'signIn.signingIn',
-    'signIn.inOtherWindow',
-    'signIn.openInTab',
-    'signIn.windowBlocked',
-    'signIn.windowBlockedSentence',
-    'signIn.signInUnfinished',
-    'account.theme',
-    'account.followSystem',
-    'account.light',
-    'account.dark',
-    'account.logOut',
-    'agent.call',
-    'agent.calling',
-    'agent.noAnswer',
-    'agent.busy',
-    'agent.askToLeave',
-    'agent.callLabel',
-    'agent.askToLeaveLabel',
-    'agent.empty',
-    'agent.notAllowed',
-    'agent.ownerAbsent',
-    'agent.placeFull',
-    'agent.agentUnavailable',
-    'agent.tryAgain',
-    'hearing.agentMayHearMe',
-    'hearing.iWantToHearAgent',
-    'hearing.seeShort',
-    'hearing.agentHearsYou',
-    'hearing.agentHearsPerson',
-    'hearing.hearSwitchName',
-    'hearing.listenSwitchName',
-    'hearing.seeSwitchName',
-    'hearing.switchNotHearing',
-    'hearing.agentNotHearingYou',
-    'hearing.agentNotHearingPerson',
-    'helperChat.send',
-    'helperChat.thinking',
-    'helperChat.ranTool',
-    'helperChat.loading',
-    'helperChat.composerLabel',
-    'helperChat.listLabel',
-    'helperChat.speaker',
-    'helperChat.you',
-    'legalLinks.name',
-    'turnState.notEnabled',
-    'turnState.busy',
-    'turnState.budgetSpent',
-    'turnState.unavailable',
-    'aiMark.label',
     'seatRefusal.agentsUnavailable',
 ]
 type Language = Literal[
@@ -290,7 +232,7 @@ def _check_count(key: Key, name: str, count: object, /) -> int:
 
 def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) -> str:
     if language not in WORDS:
-        raise KeyError(f'unknown language {language!r}; the languages are {list(WORDS)}')
+        raise KeyError(f'unknown language {language!r}; the languages are {list(LANGUAGES)}')
     if key not in WORDS[language]:
         family = key.rpartition('.')[0]
         is_family = any(name == family and not isinstance(entry, str) for name, entry in WORDS[language].items())
@@ -318,199 +260,3 @@ def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) 
 
 def text(language: Language, key: Key, /, *, count: int | None = None, **gaps: str) -> str:
     return _sentence(language, key, gaps if count is None else {**gaps, 'count': count})
-
-
-_MARKED_KEYS: Final[frozenset[str]] = frozenset({
-    'seatRefusal.notKnownYes',
-})
-
-
-class Message(TypedDict):
-    """The token of a text for a person: a catalog key and its values."""
-
-    key: MessageKey
-    values: dict[str, str | int]
-
-
-def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
-    for name, value in values.items():
-        if not isinstance(cast('object', name), str):
-            raise TypeError(f'{key!r}: the gap name {name!r} is no string')
-        if name == 'count':
-            _check_count(key, name, value)
-        elif not isinstance(value, str):
-            raise TypeError(f'{key!r}: the gap {name!r} takes a string, not {value!r}')
-
-
-class _Values1(TypedDict):
-    appName: str
-
-
-class _Values2(TypedDict):
-    name: str
-
-
-class _Values3(TypedDict):
-    agent: str
-
-
-class _Values4(TypedDict):
-    agent: str
-    name: str
-
-
-class _Values5(TypedDict):
-    reason: str
-
-
-class _Values6(TypedDict):
-    agent: str
-    reason: str
-
-
-class _Values7(TypedDict):
-    agent: str
-    name: str
-    reason: str
-
-
-class _Values8(TypedDict):
-    tool: str
-
-
-@overload
-def message(
-    key: Literal[
-        'signIn.loggedOut',
-        'signIn.logIn',
-        'signIn.loginFailed',
-        'signIn.loginFailedBanner',
-        'signIn.tryAgain',
-        'signIn.noAccess',
-        'signIn.logOut',
-        'signIn.signingIn',
-        'signIn.inOtherWindow',
-        'signIn.openInTab',
-        'signIn.windowBlocked',
-        'signIn.windowBlockedSentence',
-        'signIn.signInUnfinished',
-        'account.theme',
-        'account.followSystem',
-        'account.light',
-        'account.dark',
-        'account.logOut',
-        'agent.call',
-        'agent.calling',
-        'agent.noAnswer',
-        'agent.busy',
-        'agent.askToLeave',
-        'agent.empty',
-        'agent.notAllowed',
-        'agent.ownerAbsent',
-        'agent.placeFull',
-        'agent.agentUnavailable',
-        'agent.tryAgain',
-        'hearing.agentMayHearMe',
-        'hearing.iWantToHearAgent',
-        'hearing.seeShort',
-        'helperChat.send',
-        'helperChat.loading',
-        'helperChat.you',
-        'legalLinks.name',
-        'turnState.notEnabled',
-        'turnState.busy',
-        'turnState.budgetSpent',
-        'turnState.unavailable',
-        'aiMark.label',
-        'seatRefusal.agentsUnavailable',
-    ],
-    /,
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'signIn.noAccessSentence',
-    ],
-    /,
-    **values: Unpack[_Values1],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'agent.callLabel',
-        'agent.askToLeaveLabel',
-        'helperChat.thinking',
-        'helperChat.composerLabel',
-        'helperChat.listLabel',
-        'helperChat.speaker',
-    ],
-    /,
-    **values: Unpack[_Values2],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'hearing.agentHearsYou',
-        'hearing.hearSwitchName',
-        'hearing.listenSwitchName',
-        'hearing.seeSwitchName',
-    ],
-    /,
-    **values: Unpack[_Values3],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'hearing.agentHearsPerson',
-    ],
-    /,
-    **values: Unpack[_Values4],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'hearing.switchNotHearing',
-    ],
-    /,
-    **values: Unpack[_Values5],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'hearing.agentNotHearingYou',
-    ],
-    /,
-    **values: Unpack[_Values6],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'hearing.agentNotHearingPerson',
-    ],
-    /,
-    **values: Unpack[_Values7],
-) -> Message: ...
-@overload
-def message(
-    key: Literal[
-        'helperChat.ranTool',
-    ],
-    /,
-    **values: Unpack[_Values8],
-) -> Message: ...
-def message(key: MessageKey, /, **values: str | int) -> Message:
-    return message_of(key, values)
-
-
-def _check_shape(key: object, values: object, /) -> None:
-    if not isinstance(key, str) or not isinstance(values, Mapping):
-        raise TypeError(f'a message is a key and its values, not {(key, values)!r}')
-
-
-def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
-    _check_shape(key, values)
-    if key in _MARKED_KEYS:
-        raise TypeError(f'{key!r} has a marked part, which a message does not carry')
-    _check_values(key, values)
-    _sentence(SOURCE_LANGUAGE, key, values)
-    return {'key': key, 'values': dict(values)}
