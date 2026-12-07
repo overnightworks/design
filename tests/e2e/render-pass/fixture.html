@@ -64,6 +64,20 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<div class="region" style="width: 100px;"><div class="wide"></div></div>
 </section>
 
+<section hidden data-case="allowed-child">
+	<div id="parent" style="width: 200px;"><div class="allowed" style="width: 100px;"><div class="wide"></div></div></div>
+	<div id="own" style="width: 200px;"><div class="allowed" style="width: 100px;"></div><div style="width: 300px; height: 10px;"></div></div>
+</section>
+
+<section hidden data-case="clipped-decoration">
+	<div id="clip" style="width: 100px; overflow-x: clip;"><p>Fits</p><div class="wide"></div></div>
+	<div id="hidden" style="width: 100px; overflow-x: hidden;"><p>Fits</p><div class="wide"></div></div>
+</section>
+
+<section hidden data-case="clipped-text">
+	<div id="cut" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div>
+</section>
+
 <section hidden data-case="collapsed-border">
 	<div style="width: 300px;">
 		<table class="grid" style="width: 100%;"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody><tfoot><tr><td>c</td><td>d</td></tr></tfoot></table>
