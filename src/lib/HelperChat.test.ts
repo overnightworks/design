@@ -291,6 +291,14 @@ describe('the composer', () => {
 			}
 			await new Promise((resolve) => setTimeout(resolve));
 			expect(unhandled).not.toHaveBeenCalled();
+			const region = root.querySelector<HTMLElement>('[role="region"]')!;
+			let top = 499;
+			Object.defineProperties(region, {
+				scrollHeight: { value: 500 },
+				scrollTop: { get: () => top, set: (next: number) => (top = next) }
+			});
+			resizeReports.at(-1)!([], {} as ResizeObserver);
+			expect(region.scrollTop).toBe(500);
 			const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
 			field(root).parentElement!.dispatchEvent(down);
 			expect(down.defaultPrevented).toBe(true);
