@@ -65,7 +65,7 @@ jobs:
         run: pnpm run build:parts-page
       - name: Prove production consumers of the tarball paint the parts and pass the accessibility check, and the parts page shows every state
         run: |
-          pnpm exec playwright install chromium
+          pnpm exec playwright install chromium firefox
           pnpm run test:consumer
       - name: Merge the unit and browser coverage of the components
         run: pnpm run coverage:merge
