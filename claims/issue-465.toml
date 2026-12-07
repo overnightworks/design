@@ -1,0 +1,8 @@
+claim_id = "dc15e2547a9d4ae496ec8f307c08332b"
+agent = "Claude 47e8e091-8375-47d2-86bf-8d5a1428db2e"
+role = "builder"
+base = "bde0ce874fee2e1502d36e16ba14874bbe90a82e"
+branch = "claude/issue-465-audit-row-465"
+scope = ["tests/catalogs"]
+opened_commit = "353e834cb41c3230fa1051be58dab7b29b848d53"
+whole_reason = "One audit row: its test files change together."
