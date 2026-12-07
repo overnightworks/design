@@ -1,0 +1,7 @@
+claim_id = "1232c98b9720403ca6c518ad84e32f22"
+agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+role = "builder"
+base = "27235a6ce3002556110d436900e74e7eac3526bd"
+branch = "fix/types-node-follow-oldest-runtime"
+scope = [".github/dependabot.yml"]
+opened_commit = "4a951a1041a759604e01fe7bca6e9136ba79277e"
