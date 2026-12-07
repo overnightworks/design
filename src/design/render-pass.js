@@ -102,8 +102,17 @@ function hidesOverflow(element) {
  * @param {Element} element
  */
 function clipsOwnOverflow(element) {
+	return getComputedStyle(element).overflowX !== 'visible';
+}
+
+/**
+ * Whether an element scrolls its overflow or ends it with an ellipsis, which an ellipsis only draws on a box that
+ * clips; such an element needs no finding for its own box.
+ * @param {Element} element
+ */
+function showsOwnOverflowByDesign(element) {
 	const { overflowX, textOverflow } = getComputedStyle(element);
-	return hidesOverflow(element) || ['auto', 'scroll'].includes(overflowX) || textOverflow === 'ellipsis';
+	return ['auto', 'scroll'].includes(overflowX) || (textOverflow === 'ellipsis' && clipsOwnOverflow(element));
 }
 
 /**
@@ -170,8 +179,7 @@ function overflowFindings(region, allowOverflow) {
 		.filter((element) => isRendered(element) && !isAllowed(element))
 		.filter((element) => element !== document.documentElement && element.clientWidth > 1)
 		.filter((element) => element.scrollWidth > fittingWidth(element))
-		.filter((element) => !['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
-		.filter((element) => getComputedStyle(element).textOverflow !== 'ellipsis')
+		.filter((element) => !showsOwnOverflowByDesign(element))
 		.filter((element) => overflowsByItself(element, isAllowed));
 	return overflowing
 		.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))

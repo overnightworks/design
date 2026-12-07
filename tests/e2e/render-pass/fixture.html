@@ -80,9 +80,12 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 </section>
 
 <section hidden data-case="nested-overflow-by-design">
-	<div id="holds-ellipsis" style="width: 100px; overflow-x: clip;"><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p></div>
-	<div id="holds-scroll" style="width: 100px; overflow-x: clip;"><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
-	<div id="holds-ellipsis-and-allowed" style="width: 100px;"><div class="allowed" style="width: 50px;"><div class="wide"></div></div><p style="margin: 0; white-space: nowrap; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p></div>
+	<div id="clipped-holds-nested" style="width: 100px; overflow-x: clip;"><div class="wide"></div><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
+	<div id="holds-nested-and-allowed" style="width: 100px;"><div class="allowed" style="width: 50px;"><div class="wide"></div></div><p style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">A sentence that is far wider than its hundred pixels</p><div style="width: 100px; overflow-x: auto; white-space: nowrap;">A sentence that is far wider than its hundred pixels</div></div>
+</section>
+
+<section hidden data-case="ellipsis-without-clip">
+	<div style="width: 100px;"><p id="spill" style="width: 100px; margin: 0; white-space: nowrap; text-overflow: ellipsis;"><span style="display: inline-block; width: 300px; text-align: right;">Spill</span></p></div>
 </section>
 
 <section hidden data-case="clipped-text-beside-nested-ellipsis">
