@@ -81,10 +81,10 @@
 		"options": { "language": "en" }
 	},
 	{
-		"name": "a cell wider than its column in a collapsed-border table, but not the table or its rows",
+		"name": "a cell one pixel wider than its column in a collapsed-border table, but not the table or its rows",
 		"show": ["collapsed-border-overflow"],
 		"options": { "language": "en" },
-		"error": "Render pass findings (en):\n- scroll width 300 above client width 98: td#cell"
+		"error": "Render pass findings (en):\n- scroll width 99 above client width 98: td#cell"
 	},
 	{
 		"name": "a document wider than its window",
