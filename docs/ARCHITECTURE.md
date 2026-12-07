@@ -100,7 +100,7 @@ flowchart TB
   checkers (PEP 561, `design/py.typed`). It holds no `.svelte`.
 - **Tarball**: the stylesheet, fonts, components, the kit's words, each
   language its own chunk, and the render pass; `svelte` is its only dependency,
-  as a peer.
+  as an optional peer, so a consumer of the render pass alone installs no Svelte.
 - **Token list**: the sorted custom-property names, from `scripts/list_tokens`.
 
 ## 3. Runtime View
