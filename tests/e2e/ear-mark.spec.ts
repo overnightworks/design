@@ -121,10 +121,26 @@ for (const consumer of consumerNames) {
 				const pill = pillOf(mark);
 				await expect(pill).toHaveCSS('text-overflow', 'ellipsis');
 				expect(await pill.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-				const stage = (await page.locator('.ear-stage').boundingBox())!;
-				const box = (await mark.boundingBox())!;
-				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
-				expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+				await expectInsideColumn(page, mark);
+			});
+
+			test(`ends a name that does not fit in an ellipsis on line one, with the reason below it and name and title whole, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'long,notHearing');
+				const mark = page.getByRole('img');
+				const name = mark.locator('.line').first();
+				await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+				await expectBelowName(mark);
+				await expectInsideColumn(page, mark);
+				const full = en['hearing.agentNotHearingYou']({
+					agent: 'Leonardo da Vinci, the long-named painter and inventor',
+					reason: notHearingReasonOf('en')
+				});
+				await expect(mark).toHaveAttribute('title', full);
+				await expect(mark).toHaveAccessibleName(full);
 			});
 		}
 		test(`names and titles a not hearing mark with its reason on one's own tile and on another person's`, async ({ page }) => {
@@ -190,6 +206,7 @@ for (const consumer of consumerNames) {
 				const mark = page.getByRole('img');
 				const reason = mark.locator('.reason');
 				await expect(reason).toHaveText(secondLineReasonOf('en'));
+				expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 				expect(await reason.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 				await expectBelowName(mark);
 				await expectInsideColumn(page, mark);
