@@ -1,0 +1,8 @@
+claim_id = "1ab1a4591ae94fc9a6fbf54d38e34b1f"
+agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+role = "builder"
+base = "0343ecfdc2e17a1faf348c1f271b857c19298f35"
+branch = "claude/issue-495-the-not-hearing-ear-mark-wraps-its-reaso"
+scope = ["docs/stylesheet.md", "src/lib/EarMark.ssr.test.ts", "src/lib/EarMark.svelte", "src/lib/EarMark.test.ts", "tests/e2e/ear-mark.spec.ts", "tests/e2e/main.ts", "tests/e2e/variants.ts"]
+opened_commit = "75a6a024aecc96b0736ea201c079cd5d0332a5cb"
+whole_reason = "One part's look, its parts-page variant, its proof and its one documented paragraph change together."
