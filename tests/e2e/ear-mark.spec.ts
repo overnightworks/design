@@ -248,7 +248,7 @@ for (const consumer of consumerNames) {
 				const full = page.getByRole('img').first();
 				const name = await full.getAttribute('aria-label');
 				const title = await full.getAttribute('title');
-				const fullDisc = (await discOf(full).boundingBox())!;
+				const fullBox = (await full.boundingBox())!;
 
 				await open(page, `${scenario},compact`);
 				const compact = page.getByRole('img').first();
@@ -258,8 +258,8 @@ for (const consumer of consumerNames) {
 				const box = (await compact.boundingBox())!;
 				expect(box.width).toBe(30);
 				expect(box.height).toBe(30);
-				expect(box.x).toBe(fullDisc.x);
-				expect(box.y).toBe(fullDisc.y);
+				expect(box.x).toBe(fullBox.x);
+				expect(box.y).toBe(fullBox.y);
 			});
 		}
 
