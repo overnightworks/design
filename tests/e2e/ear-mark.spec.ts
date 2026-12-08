@@ -1,11 +1,28 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
-import { notHearingReasonOf } from './not-hearing-reason.ts';
+import { notHearingReasonOf, secondLineReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
 const pillOf = (mark: Locator) => mark.locator('.pill');
 const discOf = (mark: Locator) => mark.locator('span').first();
+
+async function expectBelowName(mark: Locator): Promise<void> {
+	const pill = (await pillOf(mark).boundingBox())!;
+	const name = (await mark.locator('.line').first().boundingBox())!;
+	const reason = (await mark.locator('.reason').boundingBox())!;
+	expect(reason.y).toBeGreaterThanOrEqual(name.y + name.height);
+	expect(reason.y + reason.height).toBeLessThanOrEqual(pill.y + pill.height);
+	expect(reason.x).toBeGreaterThanOrEqual(pill.x);
+	expect(reason.x + reason.width).toBeLessThanOrEqual(pill.x + pill.width);
+}
+
+async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
+	const stage = (await page.locator('.ear-stage').boundingBox())!;
+	const box = (await mark.boundingBox())!;
+	expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the ear mark', consumer), () => {
@@ -151,21 +168,58 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`ends a reason that does not fit in an ellipsis inside its column, never cutting the name or title, at ${width} px`, async ({
+			test(`ends a reason wider than its own line in an ellipsis on the second line, inside its column, never cutting the name or title, at ${width} px`, async ({
 				page
 			}) => {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, 'one,notHearing,longReason');
 				const mark = page.getByRole('img');
-				const pill = pillOf(mark);
-				await expect(pill).toHaveCSS('text-overflow', 'ellipsis');
-				expect(await pill.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-				const stage = (await page.locator('.ear-stage').boundingBox())!;
-				const box = (await mark.boundingBox())!;
-				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+				const reason = mark.locator('.reason');
+				await expect(reason).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await reason.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+				await expectBelowName(mark);
+				await expectInsideColumn(page, mark);
 				const full = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
 				await expect(mark).toHaveAttribute('title', full);
 				await expect(mark).toHaveAccessibleName(full);
+			});
+
+			test(`puts a reason that fits its own line below the name, unclipped, at ${width} px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'one,notHearing,twoLines');
+				const mark = page.getByRole('img');
+				const reason = mark.locator('.reason');
+				await expect(reason).toHaveText(secondLineReasonOf('en'));
+				expect(await reason.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+				await expectBelowName(mark);
+				await expectInsideColumn(page, mark);
+			});
+
+			test(`keeps a short reason on one line beside the name at ${width} px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'one,notHearing,shortReason');
+				const mark = page.getByRole('img');
+				const name = (await mark.locator('.line').first().boundingBox())!;
+				const reason = (await mark.locator('.reason').boundingBox())!;
+				expect(reason.y).toBe(name.y);
+				expect(reason.x).toBeGreaterThanOrEqual(name.x + name.width);
+				await expectInsideColumn(page, mark);
+			});
+
+			test(`stacks a two line mark and a hearing mark in one column without overlap, discs at 30 px, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'two,notHearing,twoLines');
+				const first = page.getByRole('img', { name: /Mozart/ });
+				const second = page.getByRole('img', { name: /Bach/ });
+				const firstBox = (await first.boundingBox())!;
+				const secondBox = (await second.boundingBox())!;
+				expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height);
+				const firstDisc = (await discOf(first).boundingBox())!;
+				const secondDisc = (await discOf(second).boundingBox())!;
+				expect([firstDisc.width, firstDisc.height, secondDisc.width, secondDisc.height]).toEqual([30, 30, 30, 30]);
+				expect(secondDisc.x).toBe(firstDisc.x);
 			});
 		}
 
