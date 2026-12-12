@@ -1,0 +1,7 @@
+claim_id = "6c36a82a5f454994b1a93fc7d434bd77"
+agent = "Claude 17fafb71-410e-4cd3-9e31-1360e47052ed"
+role = "builder"
+base = "1c0a0d9650c0615f8b9fde72ba3618079ccf8783"
+branch = "claude/issue-506-the-coverage-merge-fails-when-the-render"
+scope = ["docs/ARCHITECTURE.md", "scripts/compare_coverage_merge.mjs"]
+opened_commit = "eae7fb45308f4237ad94c9845a85a1c87e3c832e"
