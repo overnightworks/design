@@ -1,5 +1,5 @@
 claim_id = "1e8ee92b4c1f4eea9bf7b469c56fcf24"
-agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+agent = "Claude 17fafb71-410e-4cd3-9e31-1360e47052ed"
 role = "builder"
 base = "d5cc70c0120ac472c3dab24af194989d3ddfdfee"
 branch = "claude/issue-449-the-render-pass-finds-text-left-in-anoth"
