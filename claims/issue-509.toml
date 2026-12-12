@@ -1,0 +1,8 @@
+claim_id = "aced368dad724c029694230493daa171"
+agent = "Claude 17fafb71-410e-4cd3-9e31-1360e47052ed"
+role = "builder"
+base = "2fe0a128e99957ca17881e67888a11b3fa982d4b"
+branch = "claude/issue-509-the-generated-python-indexes-a-family-s"
+scope = ["docs/languages.md", "src/design/catalogs/python_module.py", "src/design/words.py", "tests/catalogs/test_python_module.py"]
+opened_commit = "2d5eba35d95ea09c31aadbaaf7615f8e8028ec67"
+whole_reason = "One generator line, its regenerated output, the one test pinning the old line and its one documented sentence change together."
