@@ -24,7 +24,10 @@
 		</svg>
 	</span>
 	{#if !compact}
-		<span class="pill">{agent}{#if notHearing}<span class="reason">{' '}{notHearingReason}</span>{/if}</span>
+		<span class="pill" class:with-reason={notHearing}
+			>{#if notHearing}<span class="line">{agent}</span>{' '}<span class="line reason">{notHearingReason}</span
+				>{:else}{agent}{/if}</span
+		>
 	{/if}
 </span>
 
@@ -70,12 +73,26 @@
 		min-width: 0;
 		overflow: hidden;
 		padding: 0 10px;
-		border-radius: 999px;
+		/* Half the one-line height, so a pill of two lines keeps the same corners. */
+		border-radius: 11px;
 		color: var(--on-stage);
 		font-family: var(--font-body);
 		font-size: 12.5px;
 		font-weight: 600;
 		line-height: 22px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* A not hearing pill breaks between the name and the reason only where they do not fit one line; each part
+	   then ends in an ellipsis only where it alone is wider than the pill. */
+	.pill.with-reason {
+		white-space: normal;
+	}
+	.line {
+		display: inline-block;
+		vertical-align: top;
+		max-width: 100%;
+		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

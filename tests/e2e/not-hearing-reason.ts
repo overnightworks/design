@@ -8,3 +8,13 @@ export function notHearingReasonOf(language: KitLanguage, long = false): string 
 	const sentence = language === 'de' ? 'Der Sprachdienst ist gerade ausgelastet.' : 'The speech service is busy right now.';
 	return long ? Array.from({ length: 8 }, () => sentence).join(' ') : sentence;
 }
+
+/** A reason too wide to share a line with the agent's name on a tile, yet narrow enough for a line of its own. */
+export function secondLineReasonOf(language: KitLanguage): string {
+	return language === 'de' ? 'Sprachdienst belegt' : 'Speech service busy';
+}
+
+/** A reason short enough to share a line with the agent's name on a tile. */
+export function shortReasonOf(language: KitLanguage): string {
+	return language === 'de' ? 'Belegt' : 'Busy';
+}
