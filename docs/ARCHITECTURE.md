@@ -196,16 +196,17 @@ for `src/design/render-pass.js`, or one that counts no branches, and it prints
 that script's branch count with the totals. It compares numbers and cannot see
 one arm traded for another at equal counts. An `{#if}` whose test is a bare
 prop or derived value has no client entry in any report, because the compiler's
-source map has no segment for it. Only the consumer's copy of the kit carries counters; the
-tarball and the wheel are built without them. A `.ts` module of `src/lib` is
-measured by Vitest alone, because the tarball ships it transpiled without a
-source map; `testing.ts` is the one that has branches. The render-pass script
-`src/design/render-pass.js`, which both `testing` wrappers send to the page, is
-a `.js` file counted in the browser layer: `tests/e2e/render-pass.spec.ts`
-runs each fixture case once, through the tarball's wrapper, which it hands the
-Istanbul-instrumented text of the file in place of its own copy (and fails if
-the wrapper does not send the file whole); `coverage:merge` counts `.js` beside
-`.svelte` and `.ts`. The parts-page run carries no counters.
+source map has no segment for it. Only the consumer's copy of the kit carries
+counters; the tarball and the wheel are built without them. A `.ts` module of
+`src/lib` is measured by Vitest alone, because the tarball ships it transpiled
+without a source map; `testing.ts` is the one that has branches. The render-pass
+script `src/design/render-pass.js`, which both `testing` wrappers send to the
+page, is a `.js` file counted in the browser layer:
+`tests/e2e/render-pass.spec.ts` runs each fixture case once, through the
+tarball's wrapper, which it hands the Istanbul-instrumented text of the file in
+place of its own copy (and fails if the wrapper does not send the file whole);
+`coverage:merge` counts `.js` beside `.svelte` and `.ts`. The parts-page run
+carries no counters.
 `tests/test_testing.py` holds only the Python branches no drive reaches. The
 script is named by `package.json` `imports` under a conditional entry, because
 `svelte-package` rewrites a plain one into a path of the source tree. The generated loader has branches, in the
