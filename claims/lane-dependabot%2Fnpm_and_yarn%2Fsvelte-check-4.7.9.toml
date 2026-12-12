@@ -1,7 +1,0 @@
-claim_id = "15e202ac791146faaefc33d23ebc3bcf"
-agent = "Claude 17fafb71-410e-4cd3-9e31-1360e47052ed"
-role = "builder"
-base = "2ac01d9bdcf783588b588b0d2a3318d7dfd062d4"
-branch = "dependabot/npm_and_yarn/svelte-check-4.7.9"
-scope = ["package.json", "pnpm-lock.yaml"]
-opened_commit = "797daac618eb6bb7c5531e9f75275640a3398818"
