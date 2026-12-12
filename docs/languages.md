@@ -107,8 +107,8 @@ Ruled by the operator.
   In the Python module `text(language, key, /, **gaps)` fills the gaps of a plain key, reads
   `{{` and `}}` as single braces and raises on a missing or an unknown gap. A family is named
   by its family key, `text(language, "table.seats", count=3, **gaps)`:
-  `plural_category(language, count)` chooses the sentence, a category the family lacks falls
-  to `other`, and `count` fills the gap of that name, so the number that chooses is the
+  `plural_category(language, count)` chooses the sentence, the module always holds the category
+  it returns, and `count` fills the gap of that name, so the number that chooses is the
   number shown. The categories are no keys of the module. `plural_category` is written into
   the module at build time from Babel's CLDR rules, for whole counts, and equals
   `babel.plural.to_python` for every locale Babel ships; no server needs Babel at runtime.
