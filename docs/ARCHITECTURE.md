@@ -194,9 +194,9 @@ fewer covered branches, than the client report, or when the lockfile holds two
 source-map remappers. It fails as well when the merged report holds no entry
 for `src/design/render-pass.js`, or one that counts no branches, and it prints
 that script's branch count with the totals. It compares numbers and cannot see
-one arm traded for another at equal counts. An `{#if}` whose test is a bare prop or derived value
-has no client entry in any report, because the compiler's source map has no
-segment for it. Only the consumer's copy of the kit carries counters; the
+one arm traded for another at equal counts. An `{#if}` whose test is a bare
+prop or derived value has no client entry in any report, because the compiler's
+source map has no segment for it. Only the consumer's copy of the kit carries counters; the
 tarball and the wheel are built without them. A `.ts` module of `src/lib` is
 measured by Vitest alone, because the tarball ships it transpiled without a
 source map; `testing.ts` is the one that has branches. The render-pass script
