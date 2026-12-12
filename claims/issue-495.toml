@@ -1,5 +1,5 @@
 claim_id = "1ab1a4591ae94fc9a6fbf54d38e34b1f"
-agent = "Claude 58dde0a8-c7fb-4093-89c4-ea31aa6fa04c"
+agent = "Claude 17fafb71-410e-4cd3-9e31-1360e47052ed"
 role = "builder"
 base = "0343ecfdc2e17a1faf348c1f271b857c19298f35"
 branch = "claude/issue-495-the-not-hearing-ear-mark-wraps-its-reaso"
