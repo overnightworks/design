@@ -255,7 +255,8 @@ for (const consumer of consumerNames) {
 		test('draws the empty sentence in place of the only row once an outcome that cannot be called again has shown, and shows it once more after a reload', async ({
 			page
 		}) => {
-			await page.clock.install();
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(1000);
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-spent`);
 			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
@@ -269,7 +270,8 @@ for (const consumer of consumerNames) {
 		test('does not show a shown outcome again for a row the app lists again, and shows an outcome that ran out unseen in full', async ({
 			page
 		}) => {
-			await page.clock.install();
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(1000);
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-gap`);
 			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
@@ -286,7 +288,8 @@ for (const consumer of consumerNames) {
 		});
 
 		test('shows the outcome of a row that left before it ran out in full from its return', async ({ page }) => {
-			await page.clock.install();
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(1000);
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-gap`);
 			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
