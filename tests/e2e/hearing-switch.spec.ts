@@ -1,7 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import type { KitWords } from 'overnightworks-design';
-import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { notHearingReasonOf } from './not-hearing-reason.ts';
 import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
@@ -16,10 +16,10 @@ const knobTransform = (track: Locator) => track.evaluate((node) => getComputedSt
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the hearing switch', consumer), () => {
-		const { en, open: openAt } = useConsumer(consumer);
+		const { words, open: openAt } = useConsumer(consumer);
 
 		const chipOf = (page: Page, kind: 'hear' | 'listen' | 'see') =>
-			page.getByRole('switch', { name: en[nameKeys[kind]]({ agent: 'Mozart' }), exact: true });
+			page.getByRole('switch', { name: words[nameKeys[kind]]({ agent: 'Mozart' }), exact: true });
 
 		async function open(page: Page, variant = ''): Promise<void> {
 			await openAt(page, `hearing=${variant}`);
@@ -90,14 +90,14 @@ for (const consumer of consumerNames) {
 
 		test('names each chip by its label and lang', async ({ page }) => {
 			await open(page, '');
-			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-			await expect(chipOf(page, 'listen')).toHaveText(en['hearing.iWantToHearAgent']);
+			await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
+			await expect(chipOf(page, 'listen')).toHaveText(words['hearing.iWantToHearAgent']);
 			await expect(page.getByRole('switch')).toHaveCount(2);
 		});
 
 		test('shows the see chip by its short word and names it by the full words', async ({ page }) => {
 			await open(page, 'see');
-			await expect(chipOf(page, 'see')).toHaveText(en['hearing.seeShort']);
+			await expect(chipOf(page, 'see')).toHaveText(words['hearing.seeShort']);
 			await expect(page.getByRole('switch')).toHaveCount(3);
 		});
 
@@ -220,11 +220,11 @@ for (const consumer of consumerNames) {
 		test('keeps the name of an on chip while not hearing and carries the reason as its description and title', async ({ page }) => {
 			await open(page, 'hear,notHearing');
 			const chip = chipOf(page, 'hear');
-			const description = en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en') });
+			const description = words['hearing.switchNotHearing']({ reason: notHearingReasonOf(sourceLanguage) });
 			await expect(chip).toHaveAttribute('aria-checked', 'true');
 			await expect(chip).toHaveAccessibleDescription(description);
 			await expect(chip).toHaveAttribute('title', description);
-			await expect(chip.locator('.label')).toHaveText(`${en['hearing.agentMayHearMe']} ${notHearingReasonOf('en')}`);
+			await expect(chip.locator('.label')).toHaveText(`${words['hearing.agentMayHearMe']} ${notHearingReasonOf(sourceLanguage)}`);
 		});
 
 		for (const colorScheme of colorSchemes) {
@@ -260,7 +260,7 @@ for (const consumer of consumerNames) {
 			const chip = chipOf(page, 'hear');
 			await expect(chip.locator('.reason')).toHaveCount(0);
 			await expect(chip).toHaveAccessibleDescription(
-				en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en') })
+				words['hearing.switchNotHearing']({ reason: notHearingReasonOf(sourceLanguage) })
 			);
 		});
 
@@ -278,8 +278,8 @@ for (const consumer of consumerNames) {
 				const box = (await chip.boundingBox())!;
 				expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-				await expect(chip).toHaveAttribute('title', en['hearing.switchNotHearing']({ reason: notHearingReasonOf('en', true) }));
-				await expect(chip).toHaveAccessibleName(en['hearing.hearSwitchName']({ agent: 'Mozart' }));
+				await expect(chip).toHaveAttribute('title', words['hearing.switchNotHearing']({ reason: notHearingReasonOf(sourceLanguage, true) }));
+				await expect(chip).toHaveAccessibleName(words['hearing.hearSwitchName']({ agent: 'Mozart' }));
 			});
 		}
 
@@ -341,9 +341,9 @@ for (const consumer of consumerNames) {
 			expect(await duration()).toBe('0s');
 		});
 
-		test('shows the chip in the en words by its icon and label only', async ({ page }) => {
+		test('shows the chip in the source-language words by its icon and label only', async ({ page }) => {
 			await open(page);
-			await expect(chipOf(page, 'hear')).toHaveText(en['hearing.agentMayHearMe']);
+			await expect(chipOf(page, 'hear')).toHaveText(words['hearing.agentMayHearMe']);
 			await expect(chipOf(page, 'hear').locator('svg')).toHaveCount(1);
 		});
 	});

@@ -1,6 +1,6 @@
 import { expect, test } from './coverage.ts';
 import type { Page } from '@playwright/test';
-import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 const legalNames = ['Impressum', 'Datenschutz', 'Nutzungsbedingungen'];
@@ -52,7 +52,7 @@ async function expectNothingStoredOrFetched(
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the account menu', consumer), () => {
-		const { en, route, open: openAt } = useConsumer(consumer);
+		const { words, route, open: openAt } = useConsumer(consumer);
 
 		async function open(page: Page, variant = ''): Promise<void> {
 			await openAt(page, `menu=${variant}`);
@@ -75,17 +75,17 @@ for (const consumer of consumerNames) {
 					);
 					expect(surface).not.toBe('rgba(0, 0, 0, 0)');
 					await expect(panelOf(page)).toHaveCSS('background-color', surface);
-					await expect(page.getByRole('radio', { name: en['account.followSystem'] })).toBeChecked();
-					await expect(page.getByRole('radio', { name: en['account.followSystem'] })).toHaveCSS(
+					await expect(page.getByRole('radio', { name: words['account.followSystem'] })).toBeChecked();
+					await expect(page.getByRole('radio', { name: words['account.followSystem'] })).toHaveCSS(
 						'background-image',
 						/radial-gradient/
 					);
-					await expect(page.getByRole('button', { name: en['account.logOut'] }).locator('..')).toHaveCSS(
+					await expect(page.getByRole('button', { name: words['account.logOut'] }).locator('..')).toHaveCSS(
 						'border-top-style',
 						'solid'
 					);
 					const logOutHeight = (await page
-						.getByRole('button', { name: en['account.logOut'] })
+						.getByRole('button', { name: words['account.logOut'] })
 						.locator('..')
 						.boundingBox())!.height;
 					const settingsHeight = (await page
@@ -113,7 +113,7 @@ for (const consumer of consumerNames) {
 				const rows = [
 					panel.getByRole('link', { name: typedName }),
 					...(await panel.getByRole('button').all()),
-					panel.getByText(en['account.theme'], { exact: true }),
+					panel.getByText(words['account.theme'], { exact: true }),
 					...(await panel.getByRole('radio').locator('..').all())
 				];
 				expect(rows.length).toBeGreaterThan(0);
@@ -139,7 +139,7 @@ for (const consumer of consumerNames) {
 			test('a row stays below the touch floor', async ({ page }) => {
 				await open(page);
 				expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(false);
-				const radioRow = page.getByRole('radio', { name: en['account.followSystem'] }).locator('..');
+				const radioRow = page.getByRole('radio', { name: words['account.followSystem'] }).locator('..');
 				expect((await radioRow.boundingBox())!.height).toBeLessThan(touchTargetFloor);
 			});
 
@@ -196,15 +196,15 @@ for (const consumer of consumerNames) {
 			await page.emulateMedia({ colorScheme: 'dark' });
 			await open(page);
 			const html = page.locator('html');
-			await page.getByRole('radio', { name: en['account.light'] }).click();
+			await page.getByRole('radio', { name: words['account.light'] }).click();
 			await expect(html).toHaveAttribute('data-theme', 'light');
-			await page.getByRole('radio', { name: en['account.dark'] }).click();
+			await page.getByRole('radio', { name: words['account.dark'] }).click();
 			await expect(html).toHaveAttribute('data-theme', 'dark');
 			await expect(panelOf(page)).toBeVisible();
-			await expect(page.getByRole('radio', { name: en['account.dark'] })).toBeChecked();
-			await page.getByRole('radio', { name: en['account.followSystem'] }).click();
+			await expect(page.getByRole('radio', { name: words['account.dark'] })).toBeChecked();
+			await page.getByRole('radio', { name: words['account.followSystem'] }).click();
 			await expect(html).not.toHaveAttribute('data-theme');
-			await expect(page.getByRole('radio', { name: en['account.followSystem'] })).toBeChecked();
+			await expect(page.getByRole('radio', { name: words['account.followSystem'] })).toBeChecked();
 			await expectNothingStoredOrFetched(page, requests);
 		});
 
@@ -213,11 +213,11 @@ for (const consumer of consumerNames) {
 		}) => {
 			const requests = watchRequests(page);
 			await open(page, 'ignore');
-			await page.getByRole('radio', { name: en['account.dark'] }).click();
+			await page.getByRole('radio', { name: words['account.dark'] }).click();
 			expect(await reportsOf(page)).toEqual(['theme:dark']);
-			await expect(page.getByRole('radio', { name: en['account.followSystem'] })).toBeChecked();
-			await expect(page.getByRole('radio', { name: en['account.dark'] })).not.toBeChecked();
-			await page.getByRole('radio', { name: en['account.followSystem'] }).click();
+			await expect(page.getByRole('radio', { name: words['account.followSystem'] })).toBeChecked();
+			await expect(page.getByRole('radio', { name: words['account.dark'] })).not.toBeChecked();
+			await page.getByRole('radio', { name: words['account.followSystem'] }).click();
 			expect(await reportsOf(page)).toEqual(['theme:dark']);
 			await expectNothingStoredOrFetched(page, requests);
 		});
@@ -240,13 +240,13 @@ for (const consumer of consumerNames) {
 			expect(order).toEqual([
 				typedName,
 				'Settings',
-				en['account.followSystem'],
-				en['account.logOut'],
+				words['account.followSystem'],
+				words['account.logOut'],
 				...legalNames,
 				null
 			]);
 
-			await page.getByRole('radio', { name: en['account.followSystem'] }).focus();
+			await page.getByRole('radio', { name: words['account.followSystem'] }).focus();
 			await page.keyboard.press('ArrowDown');
 			await page.keyboard.press('ArrowDown');
 			await page.keyboard.press('Space');
@@ -257,7 +257,7 @@ for (const consumer of consumerNames) {
 					await page.keyboard.press('Enter');
 				})()
 			]);
-			await page.getByRole('button', { name: en['account.logOut'] }).focus();
+			await page.getByRole('button', { name: words['account.logOut'] }).focus();
 			await page.keyboard.press('Enter');
 			await page.keyboard.press('Space');
 			expect(await reportsOf(page)).toEqual([
@@ -274,15 +274,15 @@ for (const consumer of consumerNames) {
 			test(`shows the theme rows and log out at ${width} px inside the panel`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, '');
-				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-				const group = page.getByRole('radiogroup', { name: en['account.theme'] });
+				await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
+				const group = page.getByRole('radiogroup', { name: words['account.theme'] });
 				await expect(group.getByRole('radio')).toHaveCount(3);
-				for (const label of [en['account.followSystem'], en['account.light'], en['account.dark']]) {
+				for (const label of [words['account.followSystem'], words['account.light'], words['account.dark']]) {
 					await expect(group.getByRole('radio', { name: label })).toBeVisible();
 				}
-				await expect(page.getByRole('navigation', { name: en['legalLinks.name'] })).toBeVisible();
+				await expect(page.getByRole('navigation', { name: words['legalLinks.name'] })).toBeVisible();
 				const panelBox = (await panelOf(page).boundingBox())!;
-				const logOut = page.getByRole('button', { name: en['account.logOut'] });
+				const logOut = page.getByRole('button', { name: words['account.logOut'] });
 				await expect(logOut).toBeVisible();
 				const box = (await logOut.boundingBox())!;
 				expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
@@ -294,7 +294,7 @@ for (const consumer of consumerNames) {
 
 		test('draws the focused radio ring outside its own border', async ({ page }) => {
 			await open(page);
-			const radio = page.getByRole('radio', { name: en['account.followSystem'] });
+			const radio = page.getByRole('radio', { name: words['account.followSystem'] });
 			await radio.focus();
 			const offset = await radio.evaluate((element) =>
 				Number.parseFloat(getComputedStyle(element).outlineOffset)
@@ -306,7 +306,7 @@ for (const consumer of consumerNames) {
 			const requests = watchRequests(page);
 			await open(page, 'no-theme');
 			await expect(page.getByRole('radio')).toHaveCount(0);
-			await expect(page.getByText(en['account.theme'])).toHaveCount(0);
+			await expect(page.getByText(words['account.theme'])).toHaveCount(0);
 			await expectNothingStoredOrFetched(page, requests);
 		});
 
@@ -315,7 +315,7 @@ for (const consumer of consumerNames) {
 			await page.route(`${origin}/logout`, (route) => route.fulfill({ status: 204 }));
 			await page.goto(`${origin}/?menu=action`);
 			const posted = page.waitForRequest(`${origin}/logout`);
-			await page.getByRole('button', { name: en['account.logOut'] }).click({ noWaitAfter: true });
+			await page.getByRole('button', { name: words['account.logOut'] }).click({ noWaitAfter: true });
 			expect((await posted).method()).toBe('POST');
 		});
 	});

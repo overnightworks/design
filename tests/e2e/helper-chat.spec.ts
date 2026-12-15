@@ -1,7 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import { expectNoWcagViolations } from './axe.ts';
-import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, languageOfShortestWord, loadKitWordsUnderNode, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { expectFocusRing, numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 // The bubble, the AI mark and the tool row have no role: the bubble is the message's content after its speaker line,
@@ -48,22 +48,36 @@ const rowOf = (page: Page, tool: string) => page.getByText(tool).first().locator
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the helper chat', consumer), () => {
-		const { en, open: openAt } = useConsumer(consumer);
+		const { words, open: openAt } = useConsumer(consumer);
 
-		const aiMarkIn = (scope: Locator): Locator => scope.getByText(en['aiMark.label'], { exact: true });
+		const aiMarkIn = (scope: Locator): Locator => scope.getByText(words['aiMark.label'], { exact: true });
 
 		const fieldOf = (page: Page): Locator =>
-			page.getByRole('textbox', { name: en['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });
+			page.getByRole('textbox', { name: words['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });
 		const conversationOf = (page: Page): Locator =>
-			page.getByRole('region', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true });
+			page.getByRole('region', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true });
 		const messageOf = (page: Page, text: string): Locator =>
-			page.getByRole('list', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem').filter({ hasText: text });
+			page.getByRole('list', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem').filter({ hasText: text });
 		const sendOf = (page: Page): Locator =>
-			page.getByRole('button', { name: en['helperChat.send'], exact: true });
+			page.getByRole('button', { name: words['helperChat.send'], exact: true });
 
 		async function open(page: Page, variant: string): Promise<void> {
 			await openAt(page, `helper=${variant}`);
 			await expect(fieldOf(page)).toBeVisible();
+		}
+
+		for (const width of widths) {
+			test(`gives the field and the shortest Send word the touch floor at ${width} px`, async ({ page }) => {
+				const language = await languageOfShortestWord('helperChat.send');
+				const shortest = await loadKitWordsUnderNode(language);
+				await page.setViewportSize({ width, height: 800 });
+				await openAt(page, `helper=base&lang=${language}`);
+				const field = page.getByRole('textbox', { name: shortest['helperChat.composerLabel']({ name: 'Mozart' }), exact: true });
+				const sendBox = (await page.getByRole('button', { name: shortest['helperChat.send'], exact: true }).boundingBox())!;
+				expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
+				expect(sendBox.height).toBeGreaterThanOrEqual(touchTargetFloor);
+				expect(sendBox.width).toBeGreaterThanOrEqual(touchTargetFloor);
+			});
 		}
 
 		for (const colorScheme of colorSchemes) {
@@ -96,10 +110,6 @@ for (const consumer of consumerNames) {
 					expect(await radiusOf(send)).toBeLessThan(await radiusOf(field));
 					expect(await radiusOf(field)).toBeLessThan(await radiusOf(bubble));
 					await expect(bubble).toHaveCSS('background-color', tokens.color);
-					expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(touchTargetFloor);
-					const sendBox = (await send.boundingBox())!;
-					expect(sendBox.height).toBeGreaterThanOrEqual(touchTargetFloor);
-					expect(sendBox.width).toBeGreaterThanOrEqual(touchTargetFloor);
 
 					const row = rowOf(page, 'rewrite_section');
 					await expect(row).toHaveCSS('color', tokens['border-top-color']);
@@ -148,15 +158,15 @@ for (const consumer of consumerNames) {
 
 		test(`reads its kit words, its tool row and its thinking line`, async ({ page }) => {
 			await open(page, 'base');
-			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+			await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
 			await expect(sendOf(page)).toBeVisible();
-			await expect(rowOf(page, 'rewrite_section')).toContainText(en['helperChat.ranTool']({ tool: 'rewrite_section' }));
+			await expect(rowOf(page, 'rewrite_section')).toContainText(words['helperChat.ranTool']({ tool: 'rewrite_section' }));
 
 			await open(page, 'running');
-			await expect(page.getByRole('status')).toHaveText(en['helperChat.thinking']({ name: 'Mozart' }));
+			await expect(page.getByRole('status')).toHaveText(words['helperChat.thinking']({ name: 'Mozart' }));
 
 			await open(page, 'loading');
-			await expect(page.getByText(en['helperChat.loading'], { exact: true })).toBeVisible();
+			await expect(page.getByText(words['helperChat.loading'], { exact: true })).toBeVisible();
 		});
 
 		test('leads each helper message with the AI mark before its tool rows and gives the person none', async ({ page }) => {
@@ -176,9 +186,9 @@ for (const consumer of consumerNames) {
 
 		test(`tells the person's messages from the helper's by the speaker line`, async ({ page }) => {
 			await open(page, 'base');
-			const messages = page.getByRole('list', { name: en['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
-			const you = en['helperChat.speaker']({ name: en['helperChat.you'] });
-			const mozart = en['helperChat.speaker']({ name: 'Mozart' });
+			const messages = page.getByRole('list', { name: words['helperChat.listLabel']({ name: 'Mozart' }), exact: true }).getByRole('listitem');
+			const you = words['helperChat.speaker']({ name: words['helperChat.you'] });
+			const mozart = words['helperChat.speaker']({ name: 'Mozart' });
 			await expect(messages).toHaveCount(4);
 			const speakers = await messages.evaluateAll((items) => items.map((item) => item.firstElementChild?.textContent));
 			expect(speakers).toEqual([you, mozart, you, mozart]);
@@ -209,7 +219,7 @@ for (const consumer of consumerNames) {
 
 		test('shows the loading word or the failure alert instead of the list and keeps the composer', async ({ page }) => {
 			await open(page, 'loading');
-			await expect(page.getByText(en['helperChat.loading'], { exact: true })).toBeVisible();
+			await expect(page.getByText(words['helperChat.loading'], { exact: true })).toBeVisible();
 			await expect(page.getByText('Make the second verse')).toHaveCount(0);
 
 			await open(page, 'failed');
@@ -249,7 +259,7 @@ for (const consumer of consumerNames) {
 			await open(page, 'running');
 			const line = page.getByRole('status');
 			await expect(line).toHaveCount(1);
-			await expect(line).toHaveText(en['helperChat.thinking']({ name: 'Mozart' }));
+			await expect(line).toHaveText(words['helperChat.thinking']({ name: 'Mozart' }));
 			const handle = await line.elementHandle();
 
 			await page.locator('#grow').click();
@@ -312,7 +322,7 @@ for (const consumer of consumerNames) {
 			expect(await reportsOf(page)).toEqual(['pick:Bach', 'untag:Bach']);
 		});
 
-		const fieldName = () => en['helperChat.composerLabel']({ name: 'Mozart' });
+		const fieldName = () => words['helperChat.composerLabel']({ name: 'Mozart' });
 		const listbox = (page: Page) => page.getByRole('listbox', { name: 'People' });
 		const listId = (page: Page) => page.locator('[role="listbox"]').getAttribute('id');
 

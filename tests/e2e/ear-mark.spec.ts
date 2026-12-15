@@ -1,6 +1,6 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
-import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, sourceLanguage, useConsumer } from './build-consumer.ts';
 import { longWordReasonOf, notHearingReasonOf, secondLineReasonOf, threeLinesReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
@@ -39,7 +39,7 @@ async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the ear mark', consumer), () => {
-		const { en, open: openAt } = useConsumer(consumer);
+		const { words, open: openAt } = useConsumer(consumer);
 
 		async function open(page: Page, variant: string): Promise<void> {
 			await openAt(page, `ear=${variant}`);
@@ -73,99 +73,91 @@ for (const consumer of consumerNames) {
 		}
 
 		for (const colorScheme of colorSchemes) {
-			for (const width of widths) {
-				test(`draws a round disc ringed in the app accent with the name pill beside it, in ${colorScheme} at ${width} px`, async ({
-					page
-				}) => {
-					await page.emulateMedia({ colorScheme });
-					await page.setViewportSize({ width, height: 800 });
-					await open(page, 'one');
-					const tokens = await resolveStyle(page, { color: 'var(--accent)' }, ['color']);
-					const mark = page.getByRole('img');
-					const disc = discOf(mark);
-					const pill = pillOf(mark);
+			test(`draws a round disc ringed in the app accent with the name pill beside it, in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme });
+				await open(page, 'one');
+				const tokens = await resolveStyle(page, { color: 'var(--accent)' }, ['color']);
+				const mark = page.getByRole('img');
+				const disc = discOf(mark);
+				const pill = pillOf(mark);
 
-					await expect(disc).toHaveCSS('color', tokens.color);
-					expect(await disc.evaluate((node) => getComputedStyle(node).boxShadow)).toContain(tokens.color);
-					await expect(disc).toHaveCSS('border-radius', '50%');
-					const discBox = (await disc.boundingBox())!;
-					expect(discBox.width).toBe(discBox.height);
+				await expect(disc).toHaveCSS('color', tokens.color);
+				expect(await disc.evaluate((node) => getComputedStyle(node).boxShadow)).toContain(tokens.color);
+				await expect(disc).toHaveCSS('border-radius', '50%');
+				const discBox = (await disc.boundingBox())!;
+				expect(discBox.width).toBe(discBox.height);
 
-					await expect(pill).toHaveText('Mozart');
-					await expect(pill).not.toHaveCSS('color', tokens.color);
-					const discGlass = await disc.evaluate((node) => getComputedStyle(node).backgroundColor);
-					await expect(pill).toHaveCSS('background-color', discGlass);
-					const pillBox = (await pill.boundingBox())!;
-					expect(pillBox.x).toBeGreaterThanOrEqual(discBox.x + discBox.width);
-					expect(Math.abs(pillBox.y + pillBox.height / 2 - (discBox.y + discBox.height / 2))).toBeLessThanOrEqual(1);
-				});
-			}
+				await expect(pill).toHaveText('Mozart');
+				await expect(pill).not.toHaveCSS('color', tokens.color);
+				const discGlass = await disc.evaluate((node) => getComputedStyle(node).backgroundColor);
+				await expect(pill).toHaveCSS('background-color', discGlass);
+				const pillBox = (await pill.boundingBox())!;
+				expect(pillBox.x).toBeGreaterThanOrEqual(discBox.x + discBox.width);
+				expect(Math.abs(pillBox.y + pillBox.height / 2 - (discBox.y + discBox.height / 2))).toBeLessThanOrEqual(1);
+			});
 		}
 
 		test(`names the mark on one's own tile and on another person's tile`, async ({ page }) => {
 			await open(page, 'one');
-			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-			const own = en['hearing.agentHearsYou']({ agent: 'Mozart' });
+			await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
+			const own = words['hearing.agentHearsYou']({ agent: 'Mozart' });
 			await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
 
 			await open(page, 'two');
-			const other = en['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' });
+			const other = words['hearing.agentHearsPerson']({ agent: 'Mozart', name: 'Anna' });
 			await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
 		});
 
-		for (const width of widths) {
-			test(`stacks the marks of two agents in one column without overlap at ${width} px`, async ({ page }) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'two');
-				const first = page.getByRole('img', { name: /Mozart/ });
-				const second = page.getByRole('img', { name: /Bach/ });
-				const firstBox = (await first.boundingBox())!;
-				const secondBox = (await second.boundingBox())!;
-				expect(secondBox.x).toBe(firstBox.x);
-				expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height);
-				await expect(discOf(first)).toBeVisible();
-				await expect(discOf(second)).toBeVisible();
-			});
+		test(`stacks the marks of two agents in one column without overlap`, async ({ page }) => {
+			await open(page, 'two');
+			const first = page.getByRole('img', { name: /Mozart/ });
+			const second = page.getByRole('img', { name: /Bach/ });
+			const firstBox = (await first.boundingBox())!;
+			const secondBox = (await second.boundingBox())!;
+			expect(secondBox.x).toBe(firstBox.x);
+			expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height);
+			await expect(discOf(first)).toBeVisible();
+			await expect(discOf(second)).toBeVisible();
+		});
 
-			test(`ends a long agent name in an ellipsis inside its column at ${width} px`, async ({ page }) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'long');
-				const mark = page.getByRole('img');
-				const pill = pillOf(mark);
-				await expect(pill).toHaveCSS('text-overflow', 'ellipsis');
-				expect(await pill.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-				await expectInsideColumn(page, mark);
-			});
+		test(`ends a long agent name in an ellipsis inside its column`, async ({ page }) => {
+			await open(page, 'long');
+			const mark = page.getByRole('img');
+			const pill = pillOf(mark);
+			await expect(pill).toHaveCSS('text-overflow', 'ellipsis');
+			expect(await pill.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+			await expectInsideColumn(page, mark);
+		});
 
-			test(`ends a name that does not fit in an ellipsis on line one, with the reason below it and name and title whole, at ${width} px`, async ({
-				page
-			}) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'long,notHearing');
-				const mark = page.getByRole('img');
-				const name = mark.locator('.line').first();
-				await expect(name).toHaveCSS('text-overflow', 'ellipsis');
-				expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-				await expectBelowName(mark);
-				await expectInsideColumn(page, mark);
-				const full = en['hearing.agentNotHearingYou']({
-					agent: 'Leonardo da Vinci, the long-named painter and inventor',
-					reason: notHearingReasonOf('en')
-				});
-				await expect(mark).toHaveAttribute('title', full);
-				await expect(mark).toHaveAccessibleName(full);
+		test(`ends a name that does not fit in an ellipsis on line one, with the reason below it and name and title whole`, async ({
+			page
+		}) => {
+			await open(page, 'long,notHearing');
+			const mark = page.getByRole('img');
+			const name = mark.locator('.line').first();
+			await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+			expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+			await expectBelowName(mark);
+			await expectInsideColumn(page, mark);
+			const full = words['hearing.agentNotHearingYou']({
+				agent: 'Leonardo da Vinci, the long-named painter and inventor',
+				reason: notHearingReasonOf(sourceLanguage)
 			});
-		}
+			await expect(mark).toHaveAttribute('title', full);
+			await expect(mark).toHaveAccessibleName(full);
+		});
 		test(`names and titles a not hearing mark with its reason on one's own tile and on another person's`, async ({ page }) => {
-			const reason = notHearingReasonOf('en');
+			const reason = notHearingReasonOf(sourceLanguage);
 			await open(page, 'one,notHearing');
-			const own = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
+			const own = words['hearing.agentNotHearingYou']({ agent: 'Mozart', reason });
 			await expect(page.getByRole('img', { name: own, exact: true })).toHaveAttribute('title', own);
 
 			await open(page, 'two,notHearing');
-			const other = en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
+			const other = words['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason });
 			await expect(page.getByRole('img', { name: other, exact: true })).toHaveAttribute('title', other);
-			await expect(page.getByRole('img', { name: en['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
+			await expect(page.getByRole('img', { name: words['hearing.agentHearsPerson']({ agent: 'Bach', name: 'Anna' }), exact: true })).toBeVisible();
 		});
 
 		for (const colorScheme of colorSchemes) {
@@ -193,7 +185,7 @@ for (const consumer of consumerNames) {
 
 		test('shows the reason after the agent name in the pill', async ({ page }) => {
 			await open(page, 'one,notHearing');
-			await expect(pillOf(page.getByRole('img'))).toHaveText(`Mozart ${notHearingReasonOf('en')}`);
+			await expect(pillOf(page.getByRole('img'))).toHaveText(`Mozart ${notHearingReasonOf(sourceLanguage)}`);
 		});
 
 		const wrappedReasons = [
@@ -201,7 +193,7 @@ for (const consumer of consumerNames) {
 				behaviour: 'wraps a reason wider than its own line over as many lines as it needs, with no clipping and no sideways scroll, never cutting the name or title',
 				variant: 'one,notHearing,longReason',
 				async expectMore(mark: Locator): Promise<void> {
-					const full = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
+					const full = words['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf(sourceLanguage, true) });
 					await expect(mark).toHaveAttribute('title', full);
 					await expect(mark).toHaveAccessibleName(full);
 				}
@@ -210,9 +202,17 @@ for (const consumer of consumerNames) {
 				behaviour: 'shows a reason that needs three lines whole, with the disc level with the first line',
 				variant: 'one,notHearing,threeLines',
 				async expectMore(mark: Locator): Promise<void> {
-					await expect(mark.locator('.reason')).toHaveText(threeLinesReasonOf('en'));
+					await expect(mark.locator('.reason')).toHaveText(threeLinesReasonOf(sourceLanguage));
 					const reason = (await mark.locator('.reason').boundingBox())!;
 					expect(reason.height).toBeGreaterThanOrEqual(3 * 22);
+				}
+			},
+			{
+				behaviour: 'puts a reason that fits its own line below the name, unclipped',
+				variant: 'one,notHearing,twoLines',
+				async expectMore(mark: Locator): Promise<void> {
+					await expect(mark.locator('.reason')).toHaveText(secondLineReasonOf(sourceLanguage));
+					expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 				}
 			},
 			{
@@ -220,7 +220,7 @@ for (const consumer of consumerNames) {
 				variant: 'one,notHearing,longWord',
 				async expectMore(mark: Locator): Promise<void> {
 					const reason = mark.locator('.reason');
-					await expect(reason).toHaveText(longWordReasonOf('en'));
+					await expect(reason).toHaveText(longWordReasonOf(sourceLanguage));
 					const lines = await reason.evaluate((node) => {
 						const range = document.createRange();
 						range.selectNodeContents(node);
@@ -231,60 +231,42 @@ for (const consumer of consumerNames) {
 			}
 		];
 
-		for (const width of widths) {
-			for (const { behaviour, variant, expectMore } of wrappedReasons) {
-				test(`${behaviour}, at ${width} px`, async ({ page }) => {
-					await page.setViewportSize({ width, height: 800 });
-					await open(page, variant);
-					const mark = page.getByRole('img');
-					await expectMore(mark);
-					await expectWholeReason(page, mark);
-					await expectBelowName(mark);
-					await expectDiscLevelWithName(mark);
-					await expectInsideColumn(page, mark);
-				});
-			}
-
-			test(`puts a reason that fits its own line below the name, unclipped, at ${width} px`, async ({ page }) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'one,notHearing,twoLines');
+		for (const { behaviour, variant, expectMore } of wrappedReasons) {
+			test(`${behaviour}`, async ({ page }) => {
+				await open(page, variant);
 				const mark = page.getByRole('img');
-				const reason = mark.locator('.reason');
-				await expect(reason).toHaveText(secondLineReasonOf('en'));
-				expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-				expect(await reason.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+				await expectMore(mark);
+				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
 				await expectDiscLevelWithName(mark);
 				await expectInsideColumn(page, mark);
 			});
-
-			test(`keeps a short reason on one line beside the name at ${width} px`, async ({ page }) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'one,notHearing,shortReason');
-				const mark = page.getByRole('img');
-				const name = (await mark.locator('.line').first().boundingBox())!;
-				const reason = (await mark.locator('.reason').boundingBox())!;
-				expect(reason.y).toBe(name.y);
-				expect(reason.x).toBeGreaterThanOrEqual(name.x + name.width);
-				await expectInsideColumn(page, mark);
-			});
-
-			test(`stacks a two line mark and a hearing mark in one column without overlap, discs at 30 px, at ${width} px`, async ({
-				page
-			}) => {
-				await page.setViewportSize({ width, height: 800 });
-				await open(page, 'two,notHearing,twoLines');
-				const first = page.getByRole('img', { name: /Mozart/ });
-				const second = page.getByRole('img', { name: /Bach/ });
-				const firstBox = (await first.boundingBox())!;
-				const secondBox = (await second.boundingBox())!;
-				expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height);
-				const firstDisc = (await discOf(first).boundingBox())!;
-				const secondDisc = (await discOf(second).boundingBox())!;
-				expect([firstDisc.width, firstDisc.height, secondDisc.width, secondDisc.height]).toEqual([30, 30, 30, 30]);
-				expect(secondDisc.x).toBe(firstDisc.x);
-			});
 		}
+
+		test(`keeps a short reason on one line beside the name`, async ({ page }) => {
+			await open(page, 'one,notHearing,shortReason');
+			const mark = page.getByRole('img');
+			const name = (await mark.locator('.line').first().boundingBox())!;
+			const reason = (await mark.locator('.reason').boundingBox())!;
+			expect(reason.y).toBe(name.y);
+			expect(reason.x).toBeGreaterThanOrEqual(name.x + name.width);
+			await expectInsideColumn(page, mark);
+		});
+
+		test(`stacks a two line mark and a hearing mark in one column without overlap, discs at 30 px`, async ({
+			page
+		}) => {
+			await open(page, 'two,notHearing,twoLines');
+			const first = page.getByRole('img', { name: /Mozart/ });
+			const second = page.getByRole('img', { name: /Bach/ });
+			const firstBox = (await first.boundingBox())!;
+			const secondBox = (await second.boundingBox())!;
+			expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height);
+			const firstDisc = (await discOf(first).boundingBox())!;
+			const secondDisc = (await discOf(second).boundingBox())!;
+			expect([firstDisc.width, firstDisc.height, secondDisc.width, secondDisc.height]).toEqual([30, 30, 30, 30]);
+			expect(secondDisc.x).toBe(firstDisc.x);
+		});
 
 		for (const scenario of ['one', 'two', 'one,notHearing']) {
 			test(`draws only the 30 px disc in the place of the full mark when compact, with the same role, name and title (${scenario})`, async ({

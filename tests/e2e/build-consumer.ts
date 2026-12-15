@@ -10,7 +10,7 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { build } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 import { standardSizes } from '../../src/lib/standardSizes.ts';
-import { languages } from '../../src/lib/words/index.ts';
+import { languages, sourceLanguage } from '../../src/lib/words/index.ts';
 import { test } from './coverage.ts';
 
 const consumersRoot = dirname(fileURLToPath(import.meta.url));
@@ -119,6 +119,7 @@ export async function buildConsumer(
 		configFile: false,
 		logLevel: 'warn',
 		base,
+		define: { __SOURCE_LANGUAGE__: JSON.stringify(sourceLanguage) },
 		plugins: [
 			svelte(),
 			...(counters
@@ -160,7 +161,13 @@ export async function loadKitWordsUnderNode(language: KitLanguage): Promise<KitW
 export const colorSchemes = ['light', 'dark'] as const;
 export const widths = standardSizes.map(({ width }) => width);
 /** Every language the kit ships words in, from the generated list. */
-export { languages };
+export { languages, sourceLanguage };
+
+/** The kit language whose word for `key` has the fewest characters, the binding case of a floor the label's width must reach. */
+export async function languageOfShortestWord(key: { [Key in keyof KitWords]: KitWords[Key] extends string ? Key : never }[keyof KitWords]): Promise<KitLanguage> {
+	const lengths = await Promise.all(languages.map(async (language) => [language, (await loadKitWordsUnderNode(language))[key].length] as const));
+	return lengths.reduce((shortest, candidate) => (candidate[1] < shortest[1] ? candidate : shortest))[0];
+}
 export const consumerNames = ['imported', 'linked'] as const satisfies readonly ConsumerName[];
 
 /** Packs, installs and builds every consumer once; the builds share one install directory, so they run in sequence. */
@@ -175,21 +182,21 @@ export function consumerTitle(subject: string, name: ConsumerName): string {
 
 /**
  * Hands back what the tests drive a consumer with, as the global setup built it; it builds nothing.
- * Loads the kit's English words before the tests of the enclosing describe, unless the spec reads none.
- * The words are filled in place before the first test, so a spec may hold `en` while it defines its tests.
+ * Loads the kit's source-language words before the tests of the enclosing describe, unless the spec reads none.
+ * The words are filled in place before the first test, so a spec may hold `words` while it defines its tests.
  * `open` routes the page to the consumer and loads the variant `query` names.
  */
-export function useConsumer(name: ConsumerName, { words = true } = {}) {
+export function useConsumer(name: ConsumerName, { words: loadsWords = true } = {}) {
 	const outDir = consumerOutput(name);
-	const en = {} as KitWords;
+	const words = {} as KitWords;
 	test.beforeAll(async () => {
-		if (!words) return;
-		Object.assign(en, await loadKitWordsUnderNode('en'));
+		if (!loadsWords) return;
+		Object.assign(words, await loadKitWordsUnderNode(sourceLanguage));
 	});
 	const route = (target: Page | BrowserContext) => routeTo(target, outDir);
 	async function open(page: Page, query: string): Promise<void> {
 		await route(page.context());
 		await page.goto(`${origin}/?${query}`);
 	}
-	return { en, route, open };
+	return { words, route, open };
 }

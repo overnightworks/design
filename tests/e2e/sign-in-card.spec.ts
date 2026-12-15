@@ -27,7 +27,7 @@ const focusProperties = ['outline-width', 'outline-style', 'outline-color', 'out
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the sign-in card', consumer), () => {
-		const { en, route } = useConsumer(consumer);
+		const { words, route } = useConsumer(consumer);
 
 		for (const colorScheme of colorSchemes) {
 			test(`a hand-written card looks like the component's in ${colorScheme}`, async ({ page }) => {
@@ -37,7 +37,7 @@ for (const consumer of consumerNames) {
 
 				const written = page.locator('#written').getByRole('main');
 				const component = page.locator('#component').getByRole('main');
-				await expect(written.getByRole('heading')).toHaveText(en['signIn.loggedOut']);
+				await expect(written.getByRole('heading')).toHaveText(words['signIn.loggedOut']);
 				expect(await computedOf(written, cardProperties)).toEqual(await computedOf(component, cardProperties));
 			});
 
@@ -52,8 +52,8 @@ for (const consumer of consumerNames) {
 					await route(page.context());
 					await page.goto(`${origin}/?sign-in-card=${state}`);
 
-					const written = page.locator('#written').getByRole(role, { name: en[name], exact: true });
-					const component = page.locator('#component').getByRole(role, { name: en[name], exact: true });
+					const written = page.locator('#written').getByRole(role, { name: words[name], exact: true });
+					const component = page.locator('#component').getByRole(role, { name: words[name], exact: true });
 					const resting = await computedOf(component, actionProperties);
 					expect(await computedOf(written, actionProperties)).toEqual(resting);
 

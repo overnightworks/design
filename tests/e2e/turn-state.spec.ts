@@ -15,21 +15,21 @@ function turnStatesIn(scope: Page | Locator, words: KitWords): Locator {
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the turn state', consumer), () => {
-		const { en, open: openAt } = useConsumer(consumer);
+		const { words, open: openAt } = useConsumer(consumer);
 
 		async function open(page: Page, variant: string): Promise<void> {
 			await openAt(page, `turn=${variant}`);
-			await expect(turnStatesIn(page, en).first()).toBeVisible();
+			await expect(turnStatesIn(page, words).first()).toBeVisible();
 		}
 
 		test(`words each stated outcome and draws nothing for an unstated one`, async ({ page }) => {
 			await open(page, 'alone');
-			const parts = turnStatesIn(page, en);
+			const parts = turnStatesIn(page, words);
 			await expect(parts).toHaveText([
-				en['turnState.notEnabled'],
-				en['turnState.busy'],
-				en['turnState.budgetSpent'],
-				en['turnState.unavailable']
+				words['turnState.notEnabled'],
+				words['turnState.busy'],
+				words['turnState.budgetSpent'],
+				words['turnState.unavailable']
 			]);
 			await expect(page.locator('.turn-stage > div').last()).toBeEmpty();
 			await expect(parts.first().locator('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -42,7 +42,7 @@ for (const consumer of consumerNames) {
 		for (const { variant, layout, holdsWordOnOneLine } of stackedLayouts) {
 			test(`${layout}, each line centred, and nothing overflows`, async ({ page }) => {
 				await open(page, variant);
-				const parts = turnStatesIn(page, en);
+				const parts = turnStatesIn(page, words);
 				await expect(parts).toHaveCount(4);
 				for (const part of await parts.all()) {
 					const box = (await part.boundingBox())!;
@@ -72,7 +72,7 @@ for (const consumer of consumerNames) {
 					await page.setViewportSize({ width, height: 800 });
 					await open(page, 'alone');
 					const tokens = await resolveStyle(page, { color: 'var(--text-muted)' }, ['color']);
-					const part = turnStatesIn(page, en).first();
+					const part = turnStatesIn(page, words).first();
 					await expect(part).toHaveCSS('color', tokens.color);
 					const box = (await part.boundingBox())!;
 					const markBox = (await part.locator('svg').boundingBox())!;
@@ -91,7 +91,7 @@ for (const consumer of consumerNames) {
 					const name = long.getByText(longName, { exact: true });
 					await expect(name).toHaveCSS('text-overflow', 'ellipsis');
 					expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-					const part = turnStatesIn(long, en);
+					const part = turnStatesIn(long, words);
 					const partBox = (await part.boundingBox())!;
 					const rowBox = (await long.boundingBox())!;
 					expect(partBox.x).toBeGreaterThanOrEqual(rowBox.x);
@@ -102,7 +102,7 @@ for (const consumer of consumerNames) {
 						return box.right - parseFloat(getComputedStyle(node).paddingRight);
 					});
 					for (const row of [rows.first(), long]) {
-						const rowPart = (await turnStatesIn(row, en).boundingBox())!;
+						const rowPart = (await turnStatesIn(row, words).boundingBox())!;
 						const button = (await row.getByRole('button').boundingBox())!;
 						const clearOfPart = rowPart.x + rowPart.width <= button.x || rowPart.y + rowPart.height <= button.y;
 						expect(clearOfPart).toBe(true);
@@ -110,8 +110,8 @@ for (const consumer of consumerNames) {
 					}
 					expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-					await expect(turnStatesIn(rows.nth(2), en)).toHaveCount(0);
-					await expect(turnStatesIn(rows.first(), en)).toHaveText(en['turnState.busy']);
+					await expect(turnStatesIn(rows.nth(2), words)).toHaveCount(0);
+					await expect(turnStatesIn(rows.first(), words)).toHaveText(words['turnState.busy']);
 				});
 			}
 		}

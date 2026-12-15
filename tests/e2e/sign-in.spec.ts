@@ -1,11 +1,11 @@
 import { expect, test } from './coverage.ts';
 import type { Locator } from '@playwright/test';
-import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { expectFocusRing, reportsOf, resolveStyle } from './probe.ts';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the sign-in page', consumer), () => {
-		const { en, route } = useConsumer(consumer);
+		const { words, route } = useConsumer(consumer);
 
 		for (const colorScheme of colorSchemes) {
 			test(`paints the sign-in grid, glows and legal row in ${colorScheme}`, async ({ page }) => {
@@ -44,7 +44,7 @@ for (const consumer of consumerNames) {
 			await route(page);
 			await page.goto(`${origin}/?on-sign-in`);
 
-			await page.getByRole('link', { name: en['signIn.logIn'] }).click();
+			await page.getByRole('link', { name: words['signIn.logIn'] }).click();
 			expect(page.url()).toBe(`${origin}/?on-sign-in`);
 			expect(await reportsOf(page)).toEqual(['sign-in']);
 			await expect(page.getByRole('link')).toHaveCount(3);
@@ -65,7 +65,7 @@ for (const consumer of consumerNames) {
 				await page.goto(`${origin}/?${variant}`);
 				const main = page.getByRole('main');
 				const action = main.getByRole('link').or(main.getByRole('button'));
-				await expect(action).toHaveText(en[key]);
+				await expect(action).toHaveText(words[key]);
 
 				await page.keyboard.press('Tab');
 				await expectFocusRing(action);
@@ -90,7 +90,7 @@ for (const consumer of consumerNames) {
 				await route(page);
 				await page.goto(`${origin}/?on-sign-in`);
 
-				await click(page.getByRole('link', { name: en['signIn.logIn'] }));
+				await click(page.getByRole('link', { name: words['signIn.logIn'] }));
 				// Meta on Linux is no new-tab modifier: the browser follows the link in this page.
 				if (navigatesThisPage) await expect(page).toHaveURL(`${origin}/login`);
 				expect((await reportsOf(page)) ?? []).toEqual([]);
@@ -114,23 +114,23 @@ for (const consumer of consumerNames) {
 				await page.setViewportSize({ width, height: 800 });
 				await route(page);
 				for (const [variant, heading, action, alert] of [
-					['', en['signIn.loggedOut'], en['signIn.logIn'], undefined],
-					['unfinished', en['signIn.loggedOut'], en['signIn.logIn'], en['signIn.signInUnfinished']],
-					['signing-in', en['signIn.signingIn'], en['signIn.openInTab'], undefined],
-					['window-blocked', en['signIn.windowBlocked'], en['signIn.openInTab'], undefined],
-					['login-failed', en['signIn.loginFailed'], en['signIn.tryAgain'], en['signIn.loginFailedBanner']],
-					['no-access', en['signIn.noAccess'], en['signIn.logOut'], undefined]
+					['', words['signIn.loggedOut'], words['signIn.logIn'], undefined],
+					['unfinished', words['signIn.loggedOut'], words['signIn.logIn'], words['signIn.signInUnfinished']],
+					['signing-in', words['signIn.signingIn'], words['signIn.openInTab'], undefined],
+					['window-blocked', words['signIn.windowBlocked'], words['signIn.openInTab'], undefined],
+					['login-failed', words['signIn.loginFailed'], words['signIn.tryAgain'], words['signIn.loginFailedBanner']],
+					['no-access', words['signIn.noAccess'], words['signIn.logOut'], undefined]
 				] as const) {
 					await page.goto(`${origin}/?${variant}`);
-					await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+					await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
 					const card = page.getByRole('main');
 					await expect(card.getByRole('heading')).toHaveText(heading);
 					await expect(card.getByRole('link').or(card.getByRole('button'))).toHaveText(action);
 					if (alert) await expect(card.getByRole('alert')).toHaveText(alert);
 					else await expect(card.getByRole('alert')).toHaveCount(0);
-					await expect(page.getByRole('navigation', { name: en['legalLinks.name'] })).toBeVisible();
+					await expect(page.getByRole('navigation', { name: words['legalLinks.name'] })).toBeVisible();
 					if (variant === 'no-access') {
-						await expect(card.getByText(en['signIn.noAccessSentence']({ appName: 'Probe' }))).toBeVisible();
+						await expect(card.getByText(words['signIn.noAccessSentence']({ appName: 'Probe' }))).toBeVisible();
 					}
 					expect(
 						await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -220,7 +220,7 @@ for (const consumer of consumerNames) {
 
 				await page.goto(`${origin}/?login-failed`);
 				const signInAlert = page.getByRole('main').getByRole('alert');
-				await expect(signInAlert).toHaveText(en['signIn.loginFailedBanner']);
+				await expect(signInAlert).toHaveText(words['signIn.loginFailedBanner']);
 				const tokens = await resolveStyle(
 					page,
 					{ 'border-top-color': 'var(--fail)', 'background-color': 'var(--fail-soft)' },
@@ -233,7 +233,7 @@ for (const consumer of consumerNames) {
 
 				await page.goto(`${origin}/?agents=refusal`);
 				const refusal = page.getByRole('alert');
-				await expect(refusal).toHaveText(en['agent.ownerAbsent']);
+				await expect(refusal).toHaveText(words['agent.ownerAbsent']);
 				const agentShape = await shapeOf(refusal);
 				const agentPlacement = await placement(refusal);
 

@@ -1,5 +1,5 @@
 import { expect, test } from './coverage.ts';
-import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { computedOf, resolveStyle } from './probe.ts';
 
 const rowProperties = ['display', 'flex-wrap', 'justify-content', 'gap', 'font-size'] as const;
@@ -7,15 +7,15 @@ const linkProperties = ['color', 'border-bottom-color', 'border-bottom-style', '
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the legal row', consumer), () => {
-		const { en, route } = useConsumer(consumer);
+		const { words, route } = useConsumer(consumer);
 
 		for (const width of widths) {
 			test(`names both rows at ${width} px`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 800 });
 				await route(page.context());
 				await page.goto(`${origin}/?legal`);
-				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-				await expect(page.getByRole('navigation', { name: en['legalLinks.name'] })).toHaveCount(2);
+				await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
+				await expect(page.getByRole('navigation', { name: words['legalLinks.name'] })).toHaveCount(2);
 			});
 		}
 
