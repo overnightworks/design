@@ -1,8 +1,0 @@
-claim_id = "005962b84d7f4ff786e9282392b6ad04"
-agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
-role = "builder"
-base = "8d38f7bce04f8869e3fb6dccebf9730e8177619f"
-branch = "claude/issue-527-the-consumer-specs-run-in-the-source-lan"
-scope = ["docs/languages.md", "tests/e2e"]
-opened_commit = "ea1590d84881bc7d5d6138f6ad71d9a572b52fd7"
-whole_reason = "One suite-wide language switch of the consumer specs; splitting it per spec would leave the suite in two languages between landings."
