@@ -350,6 +350,20 @@ def words_of(entries: tuple[Entry, ...]) -> tuple[Entry | Family, ...]:
     return tuple(words)
 
 
+def templates_of(entries: tuple[Entry, ...]) -> dict[str, str | dict[str, str]]:
+    """The texts of the words by key, each without its markers: the one text of a plain entry, the sentence of every
+    category of a plural family. A gap reads `{name}` and a literal brace is doubled. The Python module holds this
+    table as `WORDS` and the templates module as `templates`."""
+    return {
+        word.key.value: (
+            without_markers(word.text)
+            if isinstance(word, Entry)
+            else {category.value: without_markers(text) for category, text in word.texts.items()}
+        )
+        for word in words_of(entries)
+    }
+
+
 def word_gaps(word: Entry | Family) -> frozenset[str]:
     """The names of the gaps a word's text names, a family's across its entries."""
     return word.gaps if isinstance(word, Family) else gap_names(pieces_of(word.text))
@@ -390,6 +404,9 @@ class TranslationCatalog:
 
     language: LanguageTag
     entries: tuple[Entry, ...]
+
+
+type Catalog = SourceCatalog | TranslationCatalog
 
 
 @dataclass(frozen=True)

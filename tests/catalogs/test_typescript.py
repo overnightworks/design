@@ -3,8 +3,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from design.catalogs.catalog import Entry, Key, LanguageTag, TranslationCatalog
-from design.catalogs.typescript import render, render_loader, render_translation
+from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, TranslationCatalog
+from design.catalogs.typescript import render, render_loader, render_templates, render_translation
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -14,9 +14,11 @@ if TYPE_CHECKING:
         EveryKind,
         MessagesProbe,
         MessageToken,
+        ModuleTextBuilder,
         RunLoader,
         SourceCatalogBuilder,
         TranslationFamilyCatalog,
+        WordsModule,
     )
 
 type Evaluate = Callable[[dict[str, str], str], object]
@@ -533,3 +535,20 @@ def test_a_marked_family_evaluates_to_the_parts_of_the_category_of_the_count(
         ["Eva: ", {"marker": "strong", "text": "1"}, " Platz"],
         ["Eva: ", {"marker": "strong", "text": "2"}, " Plätze"],
     ]
+
+
+def test_the_templates_module_holds_the_table_the_python_module_holds_as_words(
+    evaluate: Evaluate,
+    catalog: CatalogBuilder,
+    module_text: ModuleTextBuilder,
+    load: Callable[[str], WordsModule],
+    every_kind: EveryKind,
+) -> None:
+    """LANG-28."""
+    source, *translations = every_kind
+    templates = render_templates(
+        catalog(SourceCatalog, *source), tuple(catalog(TranslationCatalog, *each) for each in translations)
+    )
+    probe = 'const { templates } = await import("./templates.ts"); process.stdout.write(JSON.stringify(templates));'
+
+    assert evaluate({"templates.ts": templates}, probe) == load(module_text(*every_kind)).WORDS

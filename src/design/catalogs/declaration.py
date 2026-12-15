@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 TABLE = "tool.design-catalogs"
 PYPROJECT = "pyproject.toml"
-KEYS = ("source", "catalogs", "typescript", "python", "messages")
+KEYS = ("source", "catalogs", "typescript", "python", "messages", "templates")
 
 
 class DeclarationError(Exception):
@@ -23,13 +23,14 @@ class DeclarationError(Exception):
 @dataclass(frozen=True)
 class Declaration:
     """The source language, the paths the command works with, relative to the directory of the declaration, and
-    whether the modules carry the message section."""
+    whether the modules carry the message section and whether the templates module is written."""
 
     source: LanguageTag
     catalogs: Path
     typescript: Path
     python: Path | None
     messages: bool
+    templates: bool
 
 
 DEFAULT = Declaration(
@@ -38,6 +39,7 @@ DEFAULT = Declaration(
     typescript=Path("frontend/src/lib/words"),
     python=None,
     messages=False,
+    templates=False,
 )
 
 
@@ -48,10 +50,10 @@ def _string(table: Mapping[str, object], key: str) -> str | None:
     return value
 
 
-def _messages(table: Mapping[str, object]) -> bool:
-    value = table.get("messages", DEFAULT.messages)
+def _flag(table: Mapping[str, object], key: str, *, default: bool) -> bool:
+    value = table.get(key, default)
     if not isinstance(value, bool):
-        raise DeclarationError(f"{TABLE} messages must be true or false")
+        raise DeclarationError(f"{TABLE} {key} must be true or false")
     return value
 
 
@@ -93,7 +95,8 @@ def declaration_from(pyproject: Mapping[str, object]) -> Declaration:
         catalogs=_path(table, "catalogs") or DEFAULT.catalogs,
         typescript=_path(table, "typescript") or DEFAULT.typescript,
         python=_path(table, "python"),
-        messages=_messages(table),
+        messages=_flag(table, "messages", default=DEFAULT.messages),
+        templates=_flag(table, "templates", default=DEFAULT.templates),
     )
     if declaration.typescript == declaration.catalogs:
         raise DeclarationError(f"{TABLE} typescript must not be the catalogs directory {str(declaration.catalogs)!r}")

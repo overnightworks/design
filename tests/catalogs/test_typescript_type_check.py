@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from design.catalogs.catalog import LanguageTag, SourceCatalog, TranslationCatalog
-from design.catalogs.typescript import render, render_loader, render_translation
+from design.catalogs.typescript import render, render_loader, render_templates, render_translation
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,8 +36,16 @@ def target_of(catalog: CatalogBuilder) -> RenderTexts:
 
 
 def type_check(
-    directory: Path, probe: str, target: str = "", *, catalog: SourceCatalog, messages: bool = True
+    directory: Path,
+    probe: str,
+    target: str = "",
+    *,
+    catalog: SourceCatalog,
+    messages: bool = True,
+    templates: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    if templates is not None:
+        (directory / "templates.ts").write_text(templates, encoding="utf-8")
     (directory / "de.ts").write_text(render(catalog), encoding="utf-8")
     (directory / "pl.ts").write_text(target, encoding="utf-8")
     (directory / "index.ts").write_text(
@@ -630,3 +638,22 @@ def test_a_message_that_misfits_its_key_fails_tsc_strict(
     assert result.returncode != 0
     assert "consumer.ts" in result.stdout
     assert named in result.stdout
+
+
+def test_a_consumer_reading_the_templates_module_passes_tsc_strict(
+    tmp_path: Path, catalog: CatalogBuilder, every_kind: EveryKind
+) -> None:
+    """LANG-28."""
+    source, *translations = every_kind
+    templates = render_templates(
+        catalog(SourceCatalog, *source), tuple(catalog(TranslationCatalog, *each) for each in translations)
+    )
+    probe = (
+        'import { templates } from "./templates";\n'
+        'const family = templates["pl"]?.["songs.left"];\n'
+        'export const text: string = typeof family === "string" ? family : (family?.["other"] ?? "");\n'
+    )
+
+    result = type_check(tmp_path, probe, catalog=catalog(SourceCatalog, *source), templates=templates)
+
+    assert result.returncode == 0, result.stdout

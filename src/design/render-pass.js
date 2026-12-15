@@ -35,6 +35,14 @@ function isRendered(element) {
 }
 
 /**
+ * @param {Element} element
+ * @param {readonly string[]} selectors
+ */
+function insideAny(element, selectors) {
+	return selectors.some((selector) => element.closest(selector) !== null);
+}
+
+/**
  * Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
  * @param {Element} element
  */
@@ -46,28 +54,127 @@ function showsText(element) {
 }
 
 /**
- * The catalog keys and unrendered values in the text and the text attributes of a region.
+ * The visible texts of a region: each element's own texts and its text attributes, the attribute named or null.
  * @param {Element} region
- * @param {ReadonlySet<string>} keySet
+ * @returns {{ element: Element, attribute: string | null, text: string }[]}
  */
-function textFindings(region, keySet) {
-	const findings = [];
+function visibleTexts(region) {
+	const texts = [];
 	for (const element of [region, ...region.querySelectorAll('*')].filter(showsText)) {
 		for (const { data } of [...element.childNodes].filter((node) => node instanceof Text)) {
-			findings.push(
-				...keysIn(data, keySet).map((key) => `catalog key ${key}: ${place(element)}`),
-				...textProblems
-					.filter(({ pattern }) => pattern.test(data))
-					.map(({ name }) => `${name}: ${place(element)}`)
-			);
+			texts.push({ element, attribute: null, text: data });
 		}
 		const isTextAttribute = (/** @type {Attr} */ { name }) =>
 			textAttributes.has(name) || (name === 'value' && element.matches(buttonInputs));
 		for (const { name, value } of isRendered(element) ? [...element.attributes].filter(isTextAttribute) : []) {
-			findings.push(...keysIn(value, keySet).map((key) => `catalog key ${key} in ${name}: ${place(element)}`));
+			texts.push({ element, attribute: name, text: value });
 		}
 	}
-	return findings;
+	return texts;
+}
+
+/** @param {string | null} attribute */
+function inAttribute(attribute) {
+	return attribute === null ? '' : ` in ${attribute}`;
+}
+
+/**
+ * The catalog keys and unrendered values in the visible texts.
+ * @param {ReturnType<typeof visibleTexts>} texts
+ * @param {ReadonlySet<string>} keySet
+ */
+function textFindings(texts, keySet) {
+	return texts.flatMap(({ element, attribute, text }) => [
+		...keysIn(text, keySet).map((key) => `catalog key ${key}${inAttribute(attribute)}: ${place(element)}`),
+		...textProblems
+			.filter(({ pattern }) => attribute === null && pattern.test(text))
+			.map(({ name }) => `${name}: ${place(element)}`)
+	]);
+}
+
+/** @param {string} text */
+function foldWhitespace(text) {
+	return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * @typedef {Readonly<Record<string, Readonly<Record<string, string | Readonly<Record<string, string>>>>>>} WordTable
+ * Each language's catalog texts by key: a text, or a plural family's sentences by category. A gap reads `{name}`,
+ * a literal brace is doubled.
+ */
+
+const writtenNumber = String.raw`[0-9]+(?:[.,\s][0-9]+)*`;
+
+/**
+ * A template's literal text and its pattern: a `{count}` gap matches a written number, any other gap any text, and
+ * `{{` and `}}` read as single braces.
+ * @param {string} template
+ */
+function parsedTemplate(template) {
+	let text = '';
+	let pattern = '';
+	let hasGap = false;
+	for (const [index, piece] of foldWhitespace(template).split(/(\{\{|\}\}|\{[^{}]*\})/).entries()) {
+		const literal = index % 2 === 0 ? piece : { '{{': '{', '}}': '}' }[piece];
+		if (literal === undefined) {
+			hasGap = true;
+			pattern += piece === '{count}' ? writtenNumber : '.*';
+		} else {
+			text += literal;
+			pattern += literal.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
+		}
+	}
+	return { text, pattern, hasGap };
+}
+
+/**
+ * Whether a folded text equals a template: one without gaps by lookup, one with gaps by a pattern. A template with
+ * no letter outside its gaps matches nothing.
+ * @param {readonly string[]} templates
+ * @returns {(text: string) => boolean}
+ */
+function templatesMatcher(templates) {
+	/** @type {Set<string>} */
+	const exact = new Set();
+	/** @type {RegExp[]} */
+	const patterns = [];
+	for (const { text, pattern, hasGap } of templates.map(parsedTemplate).filter(({ text }) => /\p{L}/u.test(text))) {
+		if (hasGap) {
+			patterns.push(new RegExp(`^${pattern}$`, 'u'));
+		} else {
+			exact.add(text);
+		}
+	}
+	return (text) => exact.has(text) || patterns.some((pattern) => pattern.test(text));
+}
+
+/** @param {WordTable[string]} table */
+function templatesOf(table) {
+	return Object.values(table).flatMap((word) => (typeof word === 'string' ? [word] : Object.values(word)));
+}
+
+/**
+ * The texts that equal a text of another language's words, unless a text of the page's own language's words equals
+ * it. A text without a letter and a text inside a region of user content are not compared.
+ * @param {ReturnType<typeof visibleTexts>} texts
+ * @param {string} language
+ * @param {{ name: string, matches: (text: string) => boolean }[]} matchers
+ * @param {readonly string[]} userContent
+ */
+function languageFindings(texts, language, matchers, userContent) {
+	return texts.flatMap(({ element, attribute, text }) => {
+		const folded = foldWhitespace(text);
+		if (
+			!/\p{L}/u.test(folded) ||
+			insideAny(element, userContent) ||
+			matchers.some(({ name, matches }) => name === language && matches(folded))
+		) {
+			return [];
+		}
+		return matchers
+			.filter(({ name, matches }) => name !== language && matches(folded))
+			.map(({ name }) => `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}`);
+	});
 }
 
 /**
@@ -173,8 +280,7 @@ function overflowsByItself(element, isAllowed) {
  * @param {readonly string[]} allowOverflow
  */
 function overflowFindings(region, allowOverflow) {
-	const isAllowed = (/** @type {Element} */ element) =>
-		allowOverflow.some((selector) => element.closest(selector) !== null);
+	const isAllowed = (/** @type {Element} */ element) => insideAny(element, allowOverflow);
 	const overflowing = [region, ...region.querySelectorAll('*')]
 		.filter((element) => isRendered(element) && !isAllowed(element))
 		.filter((element) => element !== document.documentElement && element.clientWidth > 1)
@@ -187,27 +293,56 @@ function overflowFindings(region, allowOverflow) {
 }
 
 /**
+ * The kit's words and the app's, joined by language, each as one matcher of its texts.
+ * A language the kit's words lack is a usage error.
+ * @param {WordTable} kitWords
+ * @param {WordTable} words
+ */
+function matchersOf(kitWords, words) {
+	const unknown = Object.keys(words).find((name) => !Object.hasOwn(kitWords, name));
+	if (unknown !== undefined) {
+		throw new Error(
+			`The render pass words name the language "${unknown}", which the kit does not offer: ${Object.keys(kitWords).join(', ')}.`
+		);
+	}
+	return Object.entries(kitWords).map(([name, table]) => ({
+		name,
+		matches: templatesMatcher([...templatesOf(table), ...templatesOf(words[name] ?? {})])
+	}));
+}
+
+/**
  * @param {{
  *   language: string,
  *   keys: readonly string[],
+ *   kitWords: WordTable,
+ *   words: WordTable,
  *   root: string | null,
- *   allowOverflow: readonly string[]
- * }} options `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow.
+ *   allowOverflow: readonly string[],
+ *   userContent: readonly string[]
+ * }} options `kitWords` and `words` are the kit's and the app's generated words, whole; the kit's keys are the keys of `kitWords`, `keys` the app's own. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow, `userContent` those of regions whose text is not compared with the words.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass({ language, keys, root, allowOverflow }) {
+export default async function renderPass({ language, keys, kitWords, words, root, allowOverflow, userContent }) {
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
 	}
+	const matchers = matchersOf(kitWords, words);
 	const [region] = regions;
 	const findings = [];
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {
 		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
-	findings.push(...textFindings(region, new Set(keys)), ...overflowFindings(region, allowOverflow));
+	const texts = visibleTexts(region);
+	const keySet = new Set([...Object.values(kitWords).flatMap((table) => Object.keys(table)), ...keys]);
+	findings.push(
+		...textFindings(texts, keySet),
+		...languageFindings(texts, language, matchers, userContent),
+		...overflowFindings(region, allowOverflow)
+	);
 	const page = document.documentElement;
 	if (page.scrollWidth > page.clientWidth) {
 		findings.push(`the page scrolls sideways, scroll width ${page.scrollWidth} above client width ${page.clientWidth}`);

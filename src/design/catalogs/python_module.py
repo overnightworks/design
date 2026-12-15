@@ -8,7 +8,7 @@ from design.catalogs.catalog import (
     Entry,
     Family,
     PluralCategory,
-    without_markers,
+    templates_of,
     word_gaps,
     word_markers,
     words_of,
@@ -17,9 +17,7 @@ from design.catalogs.catalog import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
-    from design.catalogs.catalog import LanguageTag, PluralRule, SourceCatalog, TranslationCatalog
-
-    type Catalog = SourceCatalog | TranslationCatalog
+    from design.catalogs.catalog import Catalog, LanguageTag, PluralRule, SourceCatalog, TranslationCatalog
 
 HEADER = "# Generated from the catalogs by design-catalogs. Do not edit."
 # `ruff format` rewrites `repr`'s single quotes and folds a one-element subscript onto one line despite its
@@ -104,17 +102,15 @@ def _lines(items: Iterable[str], indent: int = 1) -> str:
     return "".join(f"{'    ' * indent}{item},\n" for item in items)
 
 
-def _word(word: Entry | Family) -> str:
-    if isinstance(word, Entry):
-        return f"{word.key.value!r}: {without_markers(word.text)!r}"
-    sentences = _lines(
-        (f"{category.value!r}: {without_markers(text)!r}" for category, text in word.texts.items()), indent=3
-    )
-    return f"{word.key.value!r}: {{\n{sentences}        }}"
+def _word(key: str, template: str | dict[str, str]) -> str:
+    if isinstance(template, str):
+        return f"{key!r}: {template!r}"
+    sentences = _lines((f"{category!r}: {text!r}" for category, text in template.items()), indent=3)
+    return f"{key!r}: {{\n{sentences}        }}"
 
 
 def _words(catalog: Catalog) -> str:
-    entries = _lines(map(_word, words_of(catalog.entries)), indent=2)
+    entries = _lines((_word(key, template) for key, template in templates_of(catalog.entries).items()), indent=2)
     return f"    {catalog.language.value!r}: {{\n{entries}    }},\n"
 
 

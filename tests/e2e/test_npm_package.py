@@ -152,9 +152,11 @@ def catalog_languages() -> list[str]:
 
 
 def kit_words_files() -> set[str]:
-    """The generated words: the loader and one module with its declaration per catalog."""
+    """The generated words: the loader, the templates and one module with its declaration per catalog."""
     return {
-        f"svelte-dist/words/{stem}{ending}" for stem in ["index", *catalog_languages()] for ending in (".js", ".d.ts")
+        f"svelte-dist/words/{stem}{ending}"
+        for stem in ["index", "templates", *catalog_languages()]
+        for ending in (".js", ".d.ts")
     }
 
 
@@ -274,12 +276,17 @@ PLAYWRIGHT_CONSUMER = """
 import type { Frame, Page } from '@playwright/test';
 import { assertRenderPass, standardSizes, type RenderPassOptions } from '{name}/testing';
 export const options: RenderPassOptions = {
-  language: 'de', keys: ['board.title'], root: '#view', allowOverflow: ['.table'] };
+  language: 'de', keys: ['board.title'], root: '#view', allowOverflow: ['.table'], userContent: ['.song'],
+  words: { de: {
+    'app.name': 'Skat', 'app.seats': { one: 'Ein Platz', other: '{count} Plätze' }, 'app.note': 'Nur wichtig',
+  } } };
 export const onPage = (page: Page): Promise<void> => assertRenderPass(page, options);
 export const onFrame = (frame: Frame): Promise<void> => assertRenderPass(frame, options);
 export const sizes: readonly { width: number; height: number }[] = standardSizes;
 // @ts-expect-error the language is required
 export const noLanguage = (page: Page) => assertRenderPass(page, {});
+// @ts-expect-error a word is a template, never a function
+export const wordFunction: RenderPassOptions = { language: 'de', words: { de: { greeting: () => 'Hallo' } } };
 """
 
 

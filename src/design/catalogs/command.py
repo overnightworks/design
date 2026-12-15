@@ -20,12 +20,13 @@ from design.catalogs.catalog import (
 from design.catalogs.declaration import Declaration, DeclarationError, read_declaration
 from design.catalogs.python_module import render as render_python
 from design.catalogs.sync import structural_findings, sync_translation
-from design.catalogs.typescript import render, render_loader, render_translation
+from design.catalogs.typescript import render, render_loader, render_templates, render_translation
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 LOADER = "index.ts"
+TEMPLATES = "templates.ts"
 MISSING_EXTRA = "design-catalogs needs Babel: install overnightworks-design[catalogs]."
 
 
@@ -121,8 +122,9 @@ def sync_catalogs(listed: tuple[Path, ...], files: tuple[TranslationFile, ...], 
 def render_modules(
     declaration: Declaration, source: SourceCatalog, translations: tuple[TranslationCatalog, ...]
 ) -> dict[Path, str]:
-    """The text of every module by its path: one TypeScript module per language, their loader and the Python module
-    if declared; the loader and the Python module carry the message section if the declaration turns it on."""
+    """The text of every module by its path: one TypeScript module per language, their loader, the templates module
+    if the declaration turns it on and the Python module if declared; the loader and the Python module carry the
+    message section if the declaration turns it on."""
     modules = {declaration.typescript / f"{source.language.value}.ts": render(source)}
     modules.update(
         (declaration.typescript / f"{catalog.language.value}.ts", render_translation(catalog, source.language))
@@ -131,6 +133,8 @@ def render_modules(
     modules[declaration.typescript / LOADER] = render_loader(
         source, tuple(catalog.language for catalog in translations), messages=declaration.messages
     )
+    if declaration.templates:
+        modules[declaration.typescript / TEMPLATES] = render_templates(source, translations)
     if declaration.python is not None:
         from design.catalogs.po_file import plural_rule
 

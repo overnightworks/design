@@ -42,16 +42,17 @@ def clean_translation(
 
 @pytest.fixture
 def python_module(project: Path, declare: DeclareWriter) -> Path:
-    """The declared Python module of the clean catalogs."""
-    declare(python="src/app/words.py")
+    """The declared Python module of the clean catalogs, which also declare the templates module."""
+    declare(python="src/app/words.py", templates=True)
     return project / "src/app/words.py"
 
 
-@pytest.fixture(params=[SOURCE_LANGUAGE, "pl", "index", "python"])
+@pytest.fixture(params=[SOURCE_LANGUAGE, "pl", "index", "templates", "python"])
 def generated_module(
     request: pytest.FixtureRequest, clean_translation: Path, python_module: Path, module_for: Callable[[str], Path]
 ) -> Path:
-    """Each module the command writes for the clean catalogs: a language's, the loader and the Python module."""
+    """Each module the command writes for the clean catalogs: a language's, the loader, the templates and the Python
+    module."""
     assert isinstance(request.param, str)
     return python_module if request.param == "python" else module_for(request.param)
 
@@ -291,6 +292,35 @@ def test_main_writes_the_message_section_of_both_modules_only_where_the_declarat
 
     assert hasattr(import_module(python_module), "message_of") is messages
     assert ("export const messageText" in module_for("index").read_text(encoding="utf-8")) is messages
+
+
+@pytest.mark.parametrize("templates", [True, False], ids=["declared", "not declared"])
+def test_main_writes_the_templates_module_only_where_the_declaration_turns_it_on(
+    clean_translation: Path, module_for: Callable[[str], Path], declare: DeclareWriter, templates: bool
+) -> None:
+    """LANG-28."""
+    declare(**({"templates": True} if templates else {}))
+
+    assert main([]) == 0
+    assert main(["--check"]) == 0
+
+    assert module_for("templates").exists() is templates
+
+
+def test_main_check_fails_naming_a_templates_module_left_where_the_declaration_turns_it_off(
+    clean_translation: Path,
+    module_for: Callable[[str], Path],
+    declare: DeclareWriter,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """LANG-23."""
+    declare(templates=True)
+    main([])
+    declare()
+
+    assert main(["--check"]) == 1
+
+    assert f"{module_for('templates').name}: no catalog produces this file; delete it" in capsys.readouterr().err
 
 
 def test_main_writes_no_python_module_where_the_declaration_names_none(clean_translation: Path, project: Path) -> None:

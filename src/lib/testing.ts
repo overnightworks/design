@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { loadWords, sourceLanguage } from './words/index.js';
+import { templates, type Template } from './words/templates.js';
 
 export { standardSizes } from './standardSizes.js';
 
@@ -14,10 +14,14 @@ export interface RenderPassOptions {
 	language: string;
 	/** The app's own catalog keys; the kit's are always checked. */
 	keys?: readonly string[];
+	/** The app's own generated `templates`, whole; the kit's are always compared. A language the kit does not offer is a usage error. */
+	words?: Readonly<Record<string, Readonly<Record<string, Template>>>>;
 	/** A selector for the one region to check; the page-wide scroll finding stays page-wide. */
 	root?: string;
 	/** Selectors of the regions allowed to overflow. */
 	allowOverflow?: readonly string[];
+	/** Selectors of the regions that hold user content, whose text is not compared with the words. */
+	userContent?: readonly string[];
 }
 
 /**
@@ -26,10 +30,9 @@ export interface RenderPassOptions {
  */
 export async function assertRenderPass(
 	page: RenderPassPage,
-	{ language, keys = [], root, allowOverflow = [] }: RenderPassOptions
+	{ language, keys = [], words = {}, root, allowOverflow = [], userContent = [] }: RenderPassOptions
 ): Promise<void> {
-	const kitKeys = Object.keys(await loadWords(sourceLanguage));
-	const options = { language, keys: [...kitKeys, ...keys], root: root ?? null, allowOverflow };
+	const options = { language, keys, kitWords: templates, words, root: root ?? null, allowOverflow, userContent };
 	const script = await readFile(fileURLToPath(import.meta.resolve('#render-pass')), 'utf8');
 	// The script is one exported function beside its helpers, so the page runs it as the body of one expression, without a module loader.
 	const findings = await page.evaluate(

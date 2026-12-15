@@ -42,6 +42,7 @@ source = "de"
 catalogs = "src/catalogs"
 typescript = "src/lib/words"
 python = "src/design/words.py"
+templates = true
 
 [tool.coverage.run]
 relative_files = true

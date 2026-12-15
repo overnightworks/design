@@ -89,8 +89,10 @@ flowchart TB
   `STANDARD_SIZES`) in the wheel. Both wrappers send the whole script
   `src/design/render-pass.js` as one expression to a Playwright page or frame, which needs only
   its `evaluate`, and raise the same text; neither package depends on
-  Playwright. The script holds no key: each wrapper adds the kit's catalog keys
-  from its package's own words. Its spec alone also runs in Firefox, because
+  Playwright. The script holds no key and no word: each wrapper hands it the kit's generated
+  table whole (`templates.ts` in the package, `WORDS` in the wheel) and the app's own table
+  apart, unchanged, and the script alone reads and joins them, so both packages raise the same text.
+  Its spec alone also runs in Firefox, because
   Firefox sizes the rows of a collapsed-border table differently from Chromium
   and apps run the pass there too. The helper is versioned with the kit, and every
   new kind of finding is a breaking release whose notes give the upgrade steps.
