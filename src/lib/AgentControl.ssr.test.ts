@@ -54,7 +54,7 @@ describe('AgentControl server-rendered in the source language', () => {
 		const words = await loadWords(language);
 		const { body } = render(AgentControl, {
 			props: {
-				rows: [{ key: 'k1', name: 'Mozart', state: 'ended', outcome }],
+				rows: [{ key: 'k1', name: 'Mozart', state: 'ended', outcome, callsAgain: true }],
 				onCall: () => {},
 				onSendAway: () => {},
 				words

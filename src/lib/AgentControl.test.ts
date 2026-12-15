@@ -1,6 +1,6 @@
 import { mount, tick } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AgentControl, { outcomeMilliseconds } from './AgentControl.svelte';
 import { mountInDocument, unmountMounted } from '../support/mountInDocument.ts';
 import type { AgentControlOutcome, AgentControlProps, AgentControlRefusal } from './types.ts';
@@ -96,11 +96,23 @@ describe('rows', () => {
 });
 
 describe('ended rows', () => {
-	const ended = (outcome: AgentControlOutcome): AgentControlProps['rows'][number] => ({
-		key: 'k1',
+	// The shown outcomes are page memory, so each test draws a row key of its own.
+	let key: string;
+	let keysDrawn = 0;
+	beforeEach(() => {
+		key = `k${keysDrawn++}`;
+	});
+	const ended = (outcome: AgentControlOutcome, callsAgain = true): AgentControlProps['rows'][number] => ({
+		key,
 		name: 'Mozart',
 		state: 'ended',
-		outcome
+		outcome,
+		callsAgain
+	});
+	const otherState = (state: 'inviting' | 'here' | 'available'): AgentControlProps['rows'][number] => ({
+		key,
+		name: 'Mozart',
+		state
 	});
 	const statusOf = (control: HTMLElement) => control.querySelector('[role="status"]');
 
@@ -133,7 +145,20 @@ describe('ended rows', () => {
 		expect(statusOf(control)?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
 	});
 
-	it('keeps the row callable until the app changes it', async () => {
+	it('draws the call key after the duration for a row that calls again, and no row for one that does not', async () => {
+		const callable = await renderWithTimers({ rows: [ended('no-answer')] });
+		const spent = await render({ rows: [{ ...ended('no-answer', false), key: `${key}-spent` }] });
+		expect(rowsOf(spent)).toHaveLength(1);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		expect(buttonsOf(callable)).toHaveLength(0);
+		expect(rowsOf(spent)).toHaveLength(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(buttonsOf(callable)).toHaveLength(1);
+		expect(statusOf(callable)).toBeNull();
+		expect(rowsOf(spent)).toHaveLength(0);
+	});
+
+	it('keeps the call key without end for a row that calls again', async () => {
 		const control = await renderWithTimers({ rows: [ended('no-answer')] });
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds * 5);
 		expect(buttonsOf(control)).toHaveLength(1);
@@ -143,7 +168,7 @@ describe('ended rows', () => {
 	it('restarts the duration when the app passes a new ended state for the row', async () => {
 		const { control, setRows } = await renderChangingRows([ended('no-answer')]);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		await setRows([{ key: 'k1', name: 'Mozart', state: 'inviting' }]);
+		await setRows([otherState('inviting')]);
 		await setRows([ended('busy')]);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
 		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
@@ -163,18 +188,25 @@ describe('ended rows', () => {
 		const { control, setRows } = await renderChangingRows([ended('no-answer')]);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
 		expect(statusOf(control)).toBeNull();
-		await setRows([{ key: 'k1', name: 'Mozart', state: 'inviting' }]);
+		await setRows([otherState('inviting')]);
 		await setRows([ended('no-answer')]);
 		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.noAnswer']);
+	});
+
+	it('shows a different outcome of a row whose outcome lapsed', async () => {
+		const { control, setRows } = await renderChangingRows([ended('no-answer')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await setRows([ended('busy')]);
+		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
 	});
 
 	it('leaves other rows and their timers untouched', async () => {
 		const { control, setRows } = await renderChangingRows([
 			ended('no-answer'),
-			{ key: 'k2', name: 'Bach', state: 'inviting' }
+			{ key: `${key}-other`, name: 'Bach', state: 'inviting' }
 		]);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		await setRows([ended('no-answer'), { key: 'k2', name: 'Bach', state: 'here' }]);
+		await setRows([ended('no-answer'), { key: `${key}-other`, name: 'Bach', state: 'here' }]);
 		await vi.advanceTimersByTimeAsync(1);
 		expect(rowsOf(control).map((row) => row.lastElementChild?.textContent?.trim())).toEqual([
 			en['agent.call'],
@@ -190,43 +222,101 @@ describe('ended rows', () => {
 		expect(statusOf(control)).toBeNull();
 	});
 
-	it('calls onOutcomeEnd once with the key when the outcome has shown for its duration, not before', async () => {
-		const onOutcomeEnd = vi.fn();
-		const { setRows } = await renderChangingRows([ended('busy')], { onOutcomeEnd });
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		expect(onOutcomeEnd).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(1);
-		expect(onOutcomeEnd.mock.calls).toEqual([['k1']]);
+	it('does not show a shown outcome again when the row is drawn again after a gap', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await setRows([]);
 		await setRows([ended('busy')]);
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds * 5);
-		expect(onOutcomeEnd).toHaveBeenCalledOnce();
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('does not show a shown outcome again when the control is mounted anew', async () => {
+		vi.useFakeTimers();
+		await render({ rows: [ended('busy')] });
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await unmountMounted();
+		const control = await render({ rows: [ended('busy')] });
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+	});
+
+	it('counts an outcome as shown when the control unmounts while it shows', async () => {
+		vi.useFakeTimers();
+		await render({ rows: [ended('busy')] });
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		await unmountMounted();
+		const control = await render({ rows: [ended('busy')] });
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+	});
+
+	it('shows the outcome again after the row was drawn in another state, even across a remount', async () => {
+		vi.useFakeTimers();
+		await render({ rows: [ended('busy')] });
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await unmountMounted();
+		await render({ rows: [otherState('inviting')] });
+		await unmountMounted();
+		const control = await render({ rows: [ended('busy')] });
+		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
+	});
+
+	it('shows the outcome in full from its return for a row that left before it ran out', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		await setRows([]);
+		await setRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
 	});
 
 	it.each([
-		['drops the row', [] as AgentControlProps['rows']],
-		['turns it inviting', [{ key: 'k1', name: 'Mozart', state: 'inviting' }] as AgentControlProps['rows']],
-	])('shows no call key for a row the app changes in onOutcomeEnd: %s', async (_name, nextRows) => {
-		let setRows: (rows: AgentControlProps['rows']) => Promise<void> = async () => {};
-		const onOutcomeEnd = () => void setRows(nextRows);
-		const rendered = await renderChangingRows([ended('busy')], { onOutcomeEnd });
-		setRows = rendered.setRows;
+		['agent.empty', undefined],
+		['agent.placeFull', true]
+	] as const)('shows the %s sentence once each remaining row was dropped', async (word, full) => {
+		const { control } = await renderChangingRows([ended('busy', false)], { full });
+		expect(rowsOf(control)).toHaveLength(1);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
-		expect(buttonsOf(rendered.control)).toHaveLength(0);
+		expect(control.querySelectorAll('.empty')).toHaveLength(1);
+		expect(control.querySelector('.empty')?.textContent?.trim()).toBe(en[word]);
+		expect(rowsOf(control)).toHaveLength(0);
 	});
 
-	it('gives no onOutcomeEnd call for a row that changes or leaves before the lapse', async () => {
-		const onOutcomeEnd = vi.fn();
-		const { setRows } = await renderChangingRows([ended('busy'), { ...ended('busy'), key: 'k2' }], { onOutcomeEnd });
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		await setRows([{ key: 'k1', name: 'Mozart', state: 'here' }]);
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds * 5);
-		expect(onOutcomeEnd).not.toHaveBeenCalled();
+	it('judges the full sentence on the drawn rows', async () => {
+		const { control } = await renderChangingRows([ended('busy', false), { key: `${key}-here`, name: 'Bach', state: 'here' }], {
+			full: true
+		});
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		expect(rowsOf(control)).toHaveLength(1);
+		expect(control.querySelectorAll('.empty')).toHaveLength(1);
+		expect(control.querySelector('.empty')?.textContent?.trim()).toBe(en['agent.placeFull']);
+	});
+
+	it('draws the call key at once, without the outcome, when only callsAgain turns true after the lapse', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy', false)]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		expect(rowsOf(control)).toHaveLength(0);
+		await setRows([ended('busy', true)]);
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+	});
+
+	it('drops the call key at once when only callsAgain turns false after the lapse', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy', true)]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await setRows([ended('busy', false)]);
+		expect(rowsOf(control)).toHaveLength(0);
 	});
 
 	it('clears its timer when the row changes or the control unmounts', async () => {
 		const { setRows } = await renderChangingRows([ended('busy')]);
 		expect(vi.getTimerCount()).toBe(1);
-		await setRows([{ key: 'k1', name: 'Mozart', state: 'here' }]);
+		await setRows([otherState('here')]);
 		expect(vi.getTimerCount()).toBe(0);
 		await setRows([ended('busy')]);
 		expect(vi.getTimerCount()).toBe(1);

@@ -252,6 +252,57 @@ for (const consumer of consumerNames) {
 			expect(await reportsOf(page)).toEqual(['call:key-mozart']);
 		});
 
+		test('draws the empty sentence in place of the only row once an outcome that cannot be called again has shown, and shows it once more after a reload', async ({
+			page
+		}) => {
+			await page.clock.install();
+			await route(page.context());
+			await page.goto(`${origin}/?agents=ended-spent`);
+			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds);
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await expect(page.getByText(en['agent.empty'])).toBeVisible();
+			await page.reload();
+			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+		});
+
+		test('does not show a shown outcome again for a row the app lists again, and shows an outcome that ran out unseen in full', async ({
+			page
+		}) => {
+			await page.clock.install();
+			await route(page.context());
+			await page.goto(`${origin}/?agents=ended-gap`);
+			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			const drop = page.getByRole('button', { name: 'Drop the list' });
+			const list = page.getByRole('button', { name: 'List the ended row' });
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds);
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await drop.click();
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await list.click();
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await expect(outcome).toHaveCount(0);
+		});
+
+		test('shows the outcome of a row that left before it ran out in full from its return', async ({ page }) => {
+			await page.clock.install();
+			await route(page.context());
+			await page.goto(`${origin}/?agents=ended-gap`);
+			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds - 1000);
+			await page.getByRole('button', { name: 'Drop the list' }).click();
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await page.getByRole('button', { name: 'List the ended row' }).click();
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds - 1);
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(1);
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await expect(outcome).toHaveCount(0);
+		});
+
 		test('is operable by keyboard in reading order', async ({ page }) => {
 			await open(page);
 			await page.keyboard.press('Tab');
