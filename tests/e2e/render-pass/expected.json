@@ -168,6 +168,12 @@
 		"usageError": "The render pass root #nothing matches 0 elements, and must match exactly one."
 	},
 	{
+		"name": "a root with display contents is checked, not rejected as hidden",
+		"show": ["contents-root"],
+		"options": { "language": "en", "root": "#display-contents" },
+		"error": "Render pass findings (en):\n- function source: p#source"
+	},
+	{
 		"name": "a root that is hidden by display none is a usage error",
 		"show": ["hidden-root"],
 		"options": { "language": "en", "root": "#display-none" },

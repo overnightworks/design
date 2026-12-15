@@ -43,6 +43,26 @@ function isRendered(element) {
 }
 
 /**
+ * A hidden element is `display: none` itself or inside such an element, or has `visibility` other than visible; an element
+ * with `display: contents` has no box of its own and is not hidden.
+ * @param {Element} element
+ */
+function isHidden(element) {
+	if (getComputedStyle(element).visibility !== 'visible') {
+		return true;
+	}
+	/** @type {Element | null} */
+	let node = element;
+	while (node !== null) {
+		if (getComputedStyle(node).display === 'none') {
+			return true;
+		}
+		node = node.parentElement;
+	}
+	return false;
+}
+
+/**
  * @param {Element} element
  * @param {readonly string[]} selectors
  */
@@ -333,13 +353,14 @@ function matchersOf(kitWords, words) {
  */
 export default async function renderPass({ language, keys, kitWords, words, root, allowOverflow, userContent }) {
 	await document.fonts.ready;
-	const regions = [...document.querySelectorAll(root ?? ':root')];
+	const selector = root ?? ':root';
+	const regions = [...document.querySelectorAll(selector)];
 	if (regions.length !== 1) {
-		throw new Error(`The render pass root ${root ?? ':root'} matches ${regions.length} elements, and must match exactly one.`);
+		throw new Error(`The render pass root ${selector} matches ${regions.length} elements, and must match exactly one.`);
 	}
 	const [region] = regions;
-	if (!isRendered(region)) {
-		throw new Error(`The render pass root ${root ?? ':root'} matches a hidden element, and must match a visible one.`);
+	if (isHidden(region)) {
+		throw new Error(`The render pass root ${selector} matches a hidden element, and must match a visible one.`);
 	}
 	const matchers = matchersOf(kitWords, words);
 	const findings = [];
