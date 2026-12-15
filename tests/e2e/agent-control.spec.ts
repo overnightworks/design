@@ -121,12 +121,9 @@ for (const consumer of consumerNames) {
 			test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${colorScheme} at 390 px`, async ({
 				page
 			}) => {
-				await page.clock.install({ time: 0 });
-				await page.clock.pauseAt(1000);
 				await page.emulateMedia({ colorScheme });
 				await page.setViewportSize({ width: 390, height: 800 });
-				await route(page.context());
-				await page.goto(`${origin}/?agents=fitting-name`);
+				await openWithClockPaused(page, 'fitting-name');
 				const rows = await page.getByRole('listitem').all();
 				expect(rows).toHaveLength(8);
 				const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });

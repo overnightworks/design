@@ -7,7 +7,7 @@
 
 	// The outcome each row's key has shown on this page, one memory for every control; page memory only.
 	const shownOutcomes = new SvelteMap<string, AgentControlOutcome>();
-	const outcomeShown = (key: string, outcome: AgentControlOutcome | undefined) => shownOutcomes.get(key) === outcome;
+	const outcomeShown = (key: string, outcome: AgentControlOutcome) => shownOutcomes.get(key) === outcome;
 </script>
 
 <script lang="ts">
