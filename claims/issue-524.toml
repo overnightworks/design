@@ -1,0 +1,8 @@
+claim_id = "fa59e7e363c449578bb1be280bbfdab3"
+agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
+role = "builder"
+base = "da9b651210025aac1d378a1c8f16e9ba457c2711"
+branch = "claude/issue-524-the-render-pass-finds-text-left-in-anoth"
+scope = ["docs/languages.md", "src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_wheel.py"]
+opened_commit = "affaa4b95c21eace75f0b03886304e73c12ac45c"
+whole_reason = "One comparison rule in the render pass, its document line and its fixture case change together."
