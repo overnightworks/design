@@ -272,6 +272,14 @@ loopback only, because its frames load module scripts a file address cannot.
   content hash a consumer's lock checks. Reopens if a git pin can carry a checked
   content hash. The generator, a dev dependency, may be taken by git tag, which
   `uv lock` records as a commit.
+- A shared vocabulary reader in agents for `scripts/generate_turn_outcome.py` and
+  agents' `scripts/generate_figure_vocabulary.py`: both pin a release by url and
+  digest, read one JSON member from the archive and write a deterministic module,
+  but each reads its own archive (a wheel, a tarball), checks its own digest and
+  writes its own language (TypeScript, Python). Two short scripts, each pinned to
+  its own release, cost less than a reader that couples two repositories' release
+  cadence. Reopens if a third repository generates from agents' vocabulary, or a
+  change must land in both copies.
 
 ## 8. Risks and Technical Debt
 

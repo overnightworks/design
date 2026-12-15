@@ -8,6 +8,7 @@ import io
 import json
 import runpy
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -194,13 +195,15 @@ def test_run_as_a_program_a_bad_pin_exits_one_with_the_error_line(
     assert capsys.readouterr().out.startswith("error: ")
 
 
-def test_fetch_returns_the_bytes_the_address_serves() -> None:
+def test_fetch_returns_the_bytes_the_address_serves(monkeypatch: pytest.MonkeyPatch) -> None:
     served = wheel()
     asked: list[str] = []
 
-    def open_url(url: str, *, timeout: float) -> AbstractContextManager[io.BytesIO]:
+    def urlopen(url: str, *, timeout: float) -> AbstractContextManager[io.BytesIO]:
         asked.append(url)
         return io.BytesIO(served)
 
-    assert generator.fetch(RELEASE_URL, open_url=open_url) == served
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+
+    assert generator.fetch(RELEASE_URL) == served
     assert asked == [RELEASE_URL]

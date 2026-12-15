@@ -22,10 +22,7 @@ import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, Final, Protocol, cast
-
-if TYPE_CHECKING:
-    from contextlib import AbstractContextManager
+from typing import Final, cast
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 PIN_PATH: Final = Path("scripts/agents_vocabulary_pin.toml")
@@ -44,10 +41,6 @@ _FETCH_SECONDS: Final = 60
 type Fetch = Callable[[str], bytes]
 
 
-class UrlOpener(Protocol):
-    def __call__(self, url: str, *, timeout: float) -> AbstractContextManager[IO[bytes]]: ...
-
-
 class VocabularyError(Exception):
     """The pin, the wheel or the vocabulary is not what this script reads."""
 
@@ -58,8 +51,8 @@ class Pin:
     sha256: str
 
 
-def fetch(url: str, *, open_url: UrlOpener = urllib.request.urlopen) -> bytes:
-    with open_url(url, timeout=_FETCH_SECONDS) as response:
+def fetch(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=_FETCH_SECONDS) as response:  # noqa: S310 - the pin pattern admits only https addresses
         return response.read()
 
 
