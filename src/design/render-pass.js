@@ -7,7 +7,7 @@
 
 const functionHead = /\bfunction\s*(?:\*\s*)?(?:[\p{L}\p{N}_$]+\s*)?\(/u;
 const blockStart = /\)\s*\{/;
-const classHead = /\bclass(?:\s+[\p{L}\p{N}_$]+)?(\s*\{|\s+extends\b)/u;
+const classHead = /\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s*\{|\s+extends\b)/u;
 const functionSourcePatterns = [
 	/\)\s*=>/,
 	/[\p{L}\p{N}_$]\s*=>\s*\{/u
@@ -24,13 +24,13 @@ function holdsFunctionDeclaration(text) {
 }
 
 /**
- * A class body opens right after the head, or at some `{` after `extends`. The first head decides: a head that finds no `{`
- * after it leaves every later head none either.
+ * A class head ends in the body's `{` or in `extends`, after which some `{` opens the body. The first head decides: a head
+ * that finds no `{` from it on leaves every later head none either.
  * @param {string} text
  */
 function holdsClass(text) {
 	const head = classHead.exec(text);
-	return head !== null && (head[1].endsWith('{') || text.includes('{', head.index + head[0].length));
+	return head !== null && text.includes('{', head.index);
 }
 
 const textProblems = [
