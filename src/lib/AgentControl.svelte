@@ -7,6 +7,7 @@
 
 	// The outcome each row's key has shown on this page, one memory for every control; page memory only.
 	const shownOutcomes = new SvelteMap<string, AgentControlOutcome>();
+	const outcomeShown = (key: string, outcome: AgentControlOutcome | undefined) => shownOutcomes.get(key) === outcome;
 </script>
 
 <script lang="ts">
@@ -34,7 +35,7 @@
 	let { rows, full, onCall, onSendAway, refusal, words }: AgentControlProps = $props();
 
 	// An ended row that has shown its outcome is drawn as the call key, or not at all.
-	const shown = (row: AgentRow) => row.state === 'ended' && shownOutcomes.get(row.key) === row.outcome;
+	const shown = (row: AgentRow) => row.state === 'ended' && outcomeShown(row.key, row.outcome);
 	const drawn = $derived(rows.filter((row) => !(row.state === 'ended' && !row.callsAgain && shown(row))));
 
 	// Runs for each drawn row: an ended state not yet shown starts the timer, any change of it stops the
@@ -48,7 +49,7 @@
 		function show(next: AgentControlOutcome | undefined) {
 			outcome = next;
 			if (!next) shownOutcomes.delete(key);
-			else if (shownOutcomes.get(key) !== next)
+			else if (!outcomeShown(key, next))
 				running = { outcome: next, timer: setTimeout(() => end(next), outcomeMilliseconds) };
 		}
 		function end(shownOutcome: AgentControlOutcome) {
