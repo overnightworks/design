@@ -63,6 +63,7 @@ def assert_render_pass[L: str, K: str, C: str](
     words: Mapping[L, Mapping[K, str | Mapping[C, str]]] | None = None,
     root: str | None = None,
     allow_overflow: Iterable[str] = (),
+    allow_overflow_with_content: Iterable[str] = (),
     user_content: Iterable[str] = (),
 ) -> None:
     """Runs the render pass on a page the test has awaited its own ready sign on.
@@ -70,9 +71,12 @@ def assert_render_pass[L: str, K: str, C: str](
     `keys` are the app's own catalog keys; the kit's are always checked. `words` is the app's generated `WORDS`, whole;
     the kit's are always compared, and a language the kit does not offer raises a usage error. `root` selects the one
     region to check, and a selector that matches no element, several, or one element that is itself hidden raises a
-    usage error. `allow_overflow` selects the regions that may overflow and `user_content` those whose text is not
-    compared with the words. A bare string for `keys`, `allow_overflow` or `user_content` raises a `TypeError`, and so
-    does a page of Playwright's async API.
+    usage error. `allow_overflow` selects the boxes that may reach past their surroundings: no element around one is
+    reported for it, while the box and each element inside it are still measured against their own width.
+    `allow_overflow_with_content` selects the regions that may overflow with everything inside them, which a box
+    whose own decoration reaches past it needs; an element in both is excused whole. `user_content` selects the
+    regions whose text is not compared with the words. A bare string for `keys`, `allow_overflow`,
+    `allow_overflow_with_content` or `user_content` raises a `TypeError`, and so does a page of Playwright's async API.
     Raises one `AssertionError` that lists every finding with its place.
     """
     script = files("design").joinpath("render-pass.js").read_text(encoding="utf-8")
@@ -83,6 +87,7 @@ def assert_render_pass[L: str, K: str, C: str](
         "words": words or {},
         "root": root,
         "allowOverflow": _listed(allow_overflow, "allow_overflow"),
+        "allowOverflowWithContent": _listed(allow_overflow_with_content, "allow_overflow_with_content"),
         "userContent": _listed(user_content, "user_content"),
     }
     findings = page.evaluate(_expression(script, options))

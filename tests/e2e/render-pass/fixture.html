@@ -118,6 +118,28 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<div id="beside-undisplayed" style="width: 200px; margin-left: 20px;"><div class="allowed" style="width: 100px;"><div class="wide"></div></div><div style="display: none;"></div></div>
 </section>
 
+<section hidden data-case="box-fits">
+	<div id="fits-parent" style="width: 200px;"><div id="fits" class="stamp" style="position: relative; left: 150px; width: 100px; transform: rotate(-8deg);">Fits</div></div>
+	<div id="nested-parent" style="width: 200px;"><div id="outer-stamp" class="stamp" style="width: 100px;"><div id="inner-stamp" class="stamp" style="position: relative; left: 80px; width: 60px;">Fits</div></div></div>
+</section>
+
+<section hidden data-case="box-word">
+	<div id="word-parent" style="width: 200px;"><div id="word-box" class="stamp" style="width: 100px; transform: rotate(-4deg);"><span style="display: inline-block; width: 300px; text-align: right;">Word</span></div></div>
+</section>
+
+<section hidden data-case="box-and-parent">
+	<div id="own-parent" style="width: 200px;"><div id="own-word" class="stamp" style="width: 100px;"><span style="display: inline-block; width: 300px; text-align: right;">Word</span></div><div style="width: 300px; height: 10px;"></div></div>
+</section>
+
+<section hidden data-case="box-clipping">
+	<div id="cut-parent" style="width: 200px;"><div class="stamp" style="width: 200px;"><div id="stamp-cut" style="width: 100px; overflow-x: clip;"><span style="display: inline-block; width: 300px; text-align: right;">Cut</span></div></div></div>
+	<div id="decoration-parent" style="width: 200px;"><div class="stamp" style="width: 200px;"><div id="stamp-decoration" style="width: 100px; overflow-x: clip;"><p>Fits</p><div class="wide"></div></div></div></div>
+</section>
+
+<section hidden data-case="box-decoration">
+	<div id="ring-parent" style="width: 200px;"><div id="ring" class="stamp generated" style="width: 100px;"></div></div>
+</section>
+
 <section hidden data-case="clipped-decoration">
 	<div id="clip" style="width: 100px; overflow-x: clip;"><p>Fits</p><div class="wide"></div></div>
 	<div id="hidden" style="width: 100px; overflow-x: hidden;"><p>Fits</p><div class="wide"></div></div>

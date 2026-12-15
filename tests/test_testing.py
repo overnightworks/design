@@ -24,7 +24,8 @@ def on_page(page: Page) -> None:
         language="de",
         keys=["board.title"],
         root="#view",
-        allow_overflow=[".table"],
+        allow_overflow=[".stamp"],
+        allow_overflow_with_content=[".table"],
         user_content=[".song"],
         words={"de": {"app.greeting": "Hallo {name}", "app.songs": {"one": "Ein Lied", "other": "{count} Lieder"}}},
     )
@@ -93,11 +94,12 @@ def test_the_kits_words_and_the_apps_own_go_whole_and_apart_to_the_script_with_t
         "words": own,
         "root": None,
         "allowOverflow": [],
+        "allowOverflowWithContent": [],
         "userContent": [".song"],
     }
 
 
-@pytest.mark.parametrize("argument", ["keys", "allow_overflow", "user_content"])
+@pytest.mark.parametrize("argument", ["keys", "allow_overflow", "allow_overflow_with_content", "user_content"])
 def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_into_characters(argument: str) -> None:
     page = cast("design.testing.RenderPassPage", None)
     collection = cast("dict[str, Any]", {argument: "board.title"})

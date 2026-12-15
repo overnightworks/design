@@ -81,21 +81,72 @@
 		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#narrow.box\n- scroll width 300 above client width 50: div#beside"
 	},
 	{
-		"name": "a region allowed to overflow is skipped with what it holds",
+		"name": "a region allowed to overflow with its content is skipped with what it holds",
 		"show": ["overflow"],
-		"options": { "language": "en", "allowOverflow": ["#outer"] },
+		"options": { "language": "en", "allowOverflowWithContent": ["#outer"] },
 		"error": "Render pass findings (en):\n- scroll width 300 above client width 50: div#beside"
 	},
 	{
-		"name": "a scroll region, ellipsis text, a box of one pixel and an allowed region overflow by design",
+		"name": "a scroll region, ellipsis text, a box of one pixel and a region allowed to overflow with its content overflow by design",
 		"show": ["overflow-by-design"],
-		"options": { "language": "en", "allowOverflow": [".region"] }
+		"options": { "language": "en", "allowOverflowWithContent": [".region"] }
 	},
 	{
-		"name": "an allowed child's overflow does not report its parent, but a parent's own overflow is still reported, also beside an overflowing allowed child",
+		"name": "a child allowed to overflow with its content does not report its parent, but a parent's own overflow is still reported, also beside an overflowing allowed child",
 		"show": ["allowed-child"],
-		"options": { "language": "en", "allowOverflow": [".allowed"] },
+		"options": { "language": "en", "allowOverflowWithContent": [".allowed"] },
 		"error": "Render pass findings (en):\n- scroll width 300 above client width 200: div#own\n- scroll width 300 above client width 200: div#own-and-allowed"
+	},
+	{
+		"name": "an unmatched entry of allowOverflow does nothing",
+		"show": ["overflow"],
+		"options": { "language": "en", "allowOverflow": [".nothing"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#narrow.box\n- scroll width 300 above client width 50: div#beside"
+	},
+	{
+		"name": "an unmatched entry of allowOverflowWithContent does nothing",
+		"show": ["overflow"],
+		"options": { "language": "en", "allowOverflowWithContent": [".nothing"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#narrow.box\n- scroll width 300 above client width 50: div#beside"
+	},
+	{
+		"name": "a rotated box that fits and reaches past its parent is excused, also inside another excused box, which does not report it",
+		"show": ["box-fits"],
+		"options": { "language": "en", "allowOverflow": [".stamp"] }
+	},
+	{
+		"name": "a rotated box with a word wider than itself is a finding on the box and none on its parent",
+		"show": ["box-word"],
+		"options": { "language": "en", "allowOverflow": [".stamp"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#word-box.stamp"
+	},
+	{
+		"name": "a parent that overflows for its own reason is reported beside an excused box that has its own finding",
+		"show": ["box-and-parent"],
+		"options": { "language": "en", "allowOverflow": [".stamp"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 200: div#own-parent\n- scroll width 300 above client width 100: div#own-word.stamp"
+	},
+	{
+		"name": "inside an excused box a clipping descendant cutting a word is a finding and one cutting only decoration is none",
+		"show": ["box-clipping"],
+		"options": { "language": "en", "allowOverflow": [".stamp"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#stamp-cut"
+	},
+	{
+		"name": "an element under both options is excused whole",
+		"show": ["box-word"],
+		"options": { "language": "en", "allowOverflow": [".stamp"], "allowOverflowWithContent": ["#word-box"] }
+	},
+	{
+		"name": "a box whose pseudo-element reaches past it is a finding under allowOverflow",
+		"show": ["box-decoration"],
+		"options": { "language": "en", "allowOverflow": [".stamp"] },
+		"error": "Render pass findings (en):\n- scroll width 300 above client width 100: div#ring.stamp.generated"
+	},
+	{
+		"name": "a box whose pseudo-element reaches past it is excused under allowOverflowWithContent",
+		"show": ["box-decoration"],
+		"options": { "language": "en", "allowOverflowWithContent": [".stamp"] }
 	},
 	{
 		"name": "a clipped region with only decoration, a hidden word or spaced marks past its edge is no finding",
@@ -117,7 +168,7 @@
 	{
 		"name": "a clipped region and an outer region holding an allowed child, each holding an ellipsis box and a scroll box, are no finding, whatever the nested text runs past",
 		"show": ["nested-overflow-by-design"],
-		"options": { "language": "en", "allowOverflow": [".allowed"] }
+		"options": { "language": "en", "allowOverflowWithContent": [".allowed"] }
 	},
 	{
 		"name": "generated content past the region is a finding, also beside a descendant that clips its own overflow",

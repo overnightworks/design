@@ -18,8 +18,10 @@ export interface RenderPassOptions {
 	words?: Readonly<Record<string, Readonly<Record<string, Template>>>>;
 	/** A selector for the one region to check; the page-wide scroll finding stays page-wide. */
 	root?: string;
-	/** Selectors of the regions allowed to overflow. */
+	/** Selectors of the boxes allowed to reach past their surroundings: no element around one is reported for it, while the box and each element inside it are still measured against their own width. */
 	allowOverflow?: readonly string[];
+	/** Selectors of the regions allowed to overflow with everything inside them, for a box whose own decoration reaches past it; an element in both lists is excused whole. */
+	allowOverflowWithContent?: readonly string[];
 	/** Selectors of the regions that hold user content, whose text is not compared with the words. */
 	userContent?: readonly string[];
 }
@@ -31,9 +33,9 @@ export interface RenderPassOptions {
  */
 export async function assertRenderPass(
 	page: RenderPassPage,
-	{ language, keys = [], words = {}, root, allowOverflow = [], userContent = [] }: RenderPassOptions
+	{ language, keys = [], words = {}, root, allowOverflow = [], allowOverflowWithContent = [], userContent = [] }: RenderPassOptions
 ): Promise<void> {
-	const options = { language, keys, kitWords: templates, words, root: root ?? null, allowOverflow, userContent };
+	const options = { language, keys, kitWords: templates, words, root: root ?? null, allowOverflow, allowOverflowWithContent, userContent };
 	const script = await readFile(fileURLToPath(import.meta.resolve('#render-pass')), 'utf8');
 	// The script is one exported function beside its helpers, so the page runs it as the body of one expression, without a module loader.
 	const findings = await page.evaluate(

@@ -30,7 +30,8 @@ describe('assertRenderPass', () => {
 			keys: ['board.title'],
 			words: own,
 			root: '#view',
-			allowOverflow: ['.table'],
+			allowOverflow: ['.stamp'],
+			allowOverflowWithContent: ['.table'],
 			userContent: ['.song']
 		});
 
@@ -41,7 +42,8 @@ describe('assertRenderPass', () => {
 				kitWords: templates,
 				words: own,
 				root: '#view',
-				allowOverflow: ['.table'],
+				allowOverflow: ['.stamp'],
+				allowOverflowWithContent: ['.table'],
 				userContent: ['.song']
 			}
 		]);
@@ -53,7 +55,7 @@ describe('assertRenderPass', () => {
 		await assertRenderPass(page, { language: 'de' });
 
 		expect(asked).toEqual([
-			{ language: 'de', keys: [], kitWords: templates, words: {}, root: null, allowOverflow: [], userContent: [] }
+			{ language: 'de', keys: [], kitWords: templates, words: {}, root: null, allowOverflow: [], allowOverflowWithContent: [], userContent: [] }
 		]);
 	});
 
