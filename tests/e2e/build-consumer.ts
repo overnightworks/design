@@ -10,7 +10,7 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { build } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 import { standardSizes } from '../../src/lib/standardSizes.ts';
-import { languages, loadWords, sourceLanguage } from '../../src/lib/words/index.ts';
+import { languages, sourceLanguage } from '../../src/lib/words/index.ts';
 import { test } from './coverage.ts';
 
 const consumersRoot = dirname(fileURLToPath(import.meta.url));
@@ -164,8 +164,8 @@ export const widths = standardSizes.map(({ width }) => width);
 export { languages, sourceLanguage };
 
 /** The kit language whose word for `key` has the fewest characters, the binding case of a floor the label's width must reach. */
-export async function languageOfShortestWord(key: keyof KitWords): Promise<KitLanguage> {
-	const lengths = await Promise.all(languages.map(async (language) => [language, String((await loadWords(language))[key]).length] as const));
+export async function languageOfShortestWord(key: { [Key in keyof KitWords]: KitWords[Key] extends string ? Key : never }[keyof KitWords]): Promise<KitLanguage> {
+	const lengths = await Promise.all(languages.map(async (language) => [language, (await loadKitWordsUnderNode(language))[key].length] as const));
 	return lengths.reduce((shortest, candidate) => (candidate[1] < shortest[1] ? candidate : shortest))[0];
 }
 export const consumerNames = ['imported', 'linked'] as const satisfies readonly ConsumerName[];
