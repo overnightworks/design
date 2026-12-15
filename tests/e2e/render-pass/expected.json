@@ -186,6 +186,12 @@
 		"usageError": "The render pass root #visibility-hidden matches a hidden element, and must match a visible one."
 	},
 	{
+		"name": "a root inside a display none element is a usage error",
+		"show": ["hidden-root"],
+		"options": { "language": "en", "root": "#hidden-parent" },
+		"usageError": "The render pass root #hidden-parent matches a hidden element, and must match a visible one."
+	},
+	{
 		"name": "a root that matches several elements is a usage error",
 		"show": ["root"],
 		"options": { "language": "en", "root": ".twin" },
