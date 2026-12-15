@@ -10,7 +10,7 @@ export default defineConfig({
 			reporter: [['json', { file: 'unit.json' }], ['json-summary', { file: '../unit-summary.json' }], 'text-summary'],
 			reportsDirectory: 'coverage/remapped',
 			include: ['src/lib/**'],
-			// The generated words hold data and the loader's message renderer; the consumer build and tests/catalogs prove them.
+			// The generated words hold the catalogs' data and the loader of their languages; the consumer build and tests/catalogs prove them.
 			exclude: ['**/*.test.*', 'src/lib/words/**']
 		},
 		projects: [

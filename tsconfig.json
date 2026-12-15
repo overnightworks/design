@@ -11,7 +11,14 @@
 		"allowJs": true,
 		"checkJs": true,
 		"allowImportingTsExtensions": true,
-		"types": ["node"]
+		"types": ["node", "vite/client"],
+		// The e2e harness imports the package by its name, whose types live in svelte-dist, built only when packing; the source stands in. vite/client types the stylesheet imports.
+		"paths": {
+			"overnightworks-design": ["./src/lib/index.ts"],
+			"overnightworks-design/words": ["./src/lib/kitWords.ts"],
+			"overnightworks-design/testing": ["./src/lib/testing.ts"]
+		}
 	},
-	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "src/design/render-pass.js", "vitest.config.ts"]
+	"include": ["src/lib/**/*.ts", "src/lib/**/*.svelte", "src/design/render-pass.js", "vitest.config.ts", "scripts/compare_coverage_merge.mjs", "tests/e2e/**/*.ts", "tests/e2e/**/*.js", "tests/e2e/**/*.mjs"],
+	"exclude": ["**/node_modules", "tests/e2e/.parts-page", "tests/e2e/.pack", "tests/e2e/*/dist"]
 }
