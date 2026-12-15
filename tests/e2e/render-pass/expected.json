@@ -174,15 +174,21 @@
 		"options": { "language": "de", "root": "#german-clean", "userContent": [".user-content"] }
 	},
 	{
-		"name": "the app's own words, with a gap, find text of another language and leave its own",
+		"name": "of the app's own words, each sentence of a plural family, a text with a count gap and a marked text with a gap, left in the other language, and an own-language text, a count gap holding no number and a doubled brace read as a single brace are no finding",
 		"show": ["app-words"],
-		"options": { "language": "de", "root": "#german-app", "words": { "de": ["Hallo {name}"], "en": ["Hello {name}"] } },
-		"error": "Render pass findings (de):\n- text of \"en\": p#app-sentence"
+		"options": { "language": "de", "root": "#german-app", "words": { "de": { "app.seats": { "one": "Ein Platz frei", "other": "{count} Plätze frei" }, "app.songs": "{count} Songs übrig", "app.ask": "{name} jetzt fragen", "app.braces": "{{name}} hier benutzen", "app.cause": "{cause}" }, "en": { "app.seats": { "one": "One seat free", "other": "{count} seats free" }, "app.songs": "{count} songs left", "app.ask": "Ask {name} now", "app.braces": "Use {{name}} here", "app.cause": "{cause}" } } },
+		"error": "Render pass findings (de):\n- text of \"en\": p#one-seat\n- text of \"en\": p#many-seats\n- text of \"en\": p#songs\n- text of \"en\": p#ask\n- text of \"en\": p#braces"
+	},
+	{
+		"name": "English left on a German page is still found where the page's own language holds a text of gaps only",
+		"show": ["text-in-another-language"],
+		"options": { "language": "de", "root": "#german-left", "words": { "de": { "app.seats": { "one": "Ein Platz frei", "other": "{count} Plätze frei" }, "app.songs": "{count} Songs übrig", "app.ask": "{name} jetzt fragen", "app.braces": "{{name}} hier benutzen", "app.cause": "{cause}" }, "en": { "app.seats": { "one": "One seat free", "other": "{count} seats free" }, "app.songs": "{count} songs left", "app.ask": "Ask {name} now", "app.braces": "Use {{name}} here", "app.cause": "{cause}" } } },
+		"error": "Render pass findings (de):\n- text of \"en\": p#left\n- text of \"en\" in aria-label: button#labelled\n- text of \"en\": p#filled"
 	},
 	{
 		"name": "words for a language the kit does not offer are a usage error",
 		"show": ["app-words"],
-		"options": { "language": "de", "root": "#german-app", "words": { "fr": ["Bonjour"] } },
+		"options": { "language": "de", "root": "#german-app", "words": { "fr": { "app.greeting": "Bonjour" } } },
 		"usageError": "The render pass words name the language \"fr\", which the kit does not offer: de, en."
 	},
 	{

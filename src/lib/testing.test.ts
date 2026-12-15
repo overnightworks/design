@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertRenderPass, type RenderPassPage } from './testing.ts';
+import { templates } from './words/templates.js';
 
 /** The options the expression hands to the script it carries, the one thing in it that varies with the call. */
 function optionsOf(expression: string) {
@@ -20,22 +21,40 @@ function pageFinding(findings: string[]) {
 }
 
 describe('assertRenderPass', () => {
-	it('checks the kit keys and the keys of the app, over the whole page, with no region allowed to overflow', async () => {
+	it("hands the kit's words, the app's own words and keys and the regions to the check, each whole and apart", async () => {
 		const { page, asked } = pageFinding([]);
+		const own = { en: { 'board.title': 'Board', 'board.seats': { one: 'One seat', other: '{count} seats' } } };
 
-		await assertRenderPass(page, { language: 'de', keys: ['board.title'] });
+		await assertRenderPass(page, {
+			language: 'de',
+			keys: ['board.title'],
+			words: own,
+			root: '#view',
+			allowOverflow: ['.table'],
+			userContent: ['.song']
+		});
 
-		expect(asked).toHaveLength(1);
-		expect(asked[0]).toMatchObject({ language: 'de', root: null, allowOverflow: [] });
-		expect(asked[0].keys).toEqual(expect.arrayContaining(['account.logOut', 'board.title']));
+		expect(asked).toEqual([
+			{
+				language: 'de',
+				keys: ['board.title'],
+				kitWords: templates,
+				words: own,
+				root: '#view',
+				allowOverflow: ['.table'],
+				userContent: ['.song']
+			}
+		]);
 	});
 
-	it('hands the root and the regions allowed to overflow to the check', async () => {
+	it('checks the whole page with no words, regions or keys of its own by default', async () => {
 		const { page, asked } = pageFinding([]);
 
-		await assertRenderPass(page, { language: 'en', root: '#view', allowOverflow: ['.table'] });
+		await assertRenderPass(page, { language: 'de' });
 
-		expect(asked[0]).toMatchObject({ root: '#view', allowOverflow: ['.table'] });
+		expect(asked).toEqual([
+			{ language: 'de', keys: [], kitWords: templates, words: {}, root: null, allowOverflow: [], userContent: [] }
+		]);
 	});
 
 	it('raises one error that lists every finding', async () => {

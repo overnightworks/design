@@ -232,6 +232,7 @@ webauth's host contract holds "A person's language" and "The page shell" for the
 - LANG-26: The Python module's `message` and `message_of` give the token as `{"key": key, "values": values}`, `count` a number and every other gap a string, and refuse a marked key or misfitting values; the loader's `Message` type accepts exactly that JSON.
 - LANG-27: The loader's `messageText(words, message)` gives a token's sentence in the language of the given words, as `text` and those words give its key and values, and `undefined` for a key the words lack.
 - LANG-26 and LANG-27 hold for a module whose declaration sets `messages = true`.
+- LANG-28: Where a unit's declaration sets `templates = true`, the generator writes `templates.ts` beside the loader: every language's catalog texts by key, markers removed, the table the Python module holds as `WORDS`; only tests import it.
 
 ### Proposed: rules held by review
 
@@ -357,15 +358,23 @@ One question governs this section: what does a further language add that a test 
     own client width; and a document whose scroll width exceeds its client width;
   - `[object Object]` or a function's source in text;
   - a text left in another language: a visible text, or one of the five attributes above, that
-    equals after trimming and folding white space a value of another language's words, unless
-    the page's own language's words hold an equal value; texts without a letter are skipped, a
-    value with gaps matches with each gap as any text, and the finding reads
-    `text of "<language>": <place>` and prints the place, never the text. The wrappers read the
-    kit's own words of every language; the app passes its own as a map of language to values
-    (`words`, a language the kit does not offer is a usage error) and names the regions that
+    equals after trimming and folding white space a text of another language's words, unless a
+    text of the page's own language's words equals it. A word's texts are its catalog texts
+    without their markers: the one text of a plain entry and every sentence of a plural family.
+    A `{count}` gap matches only a written number (digits, with `.`, `,` and white space
+    between them), every other gap any text, and `{{` and `}}` read as single braces. A page
+    text without a letter is skipped, and so is a catalog text with no letter outside its
+    gaps (`{cause}`). The finding reads `text of "<language>": <place>`, for an attribute
+    `text of "<language>" in <attribute>: <place>`, and prints the place, never the text. Both
+    wrappers hand the script the kit's own table whole (`templates` of the package,
+    `design.words.WORDS` of the wheel) and, in `words`, the app's own generated table (its
+    `templates`, its `WORDS`), whole and apart; the script joins them per language, and
+    words of a language the kit's table lacks are a usage error. The app names the regions that
     hold user content (`userContent`, `user_content`), whose text is not compared, as it names
-    the regions that may overflow. Only a whole text is compared: English inside a longer text
-    is not found, and the list of findings has no cap.
+    the regions that may overflow. Named gaps: English inside a longer text is not found; a
+    string gap matches any text, so a short own-language text such as `{seconds}s` exempts every
+    text ending in its letters; nothing stops an app's production code importing its
+    `templates.ts`; and the list of findings has no cap.
 
   Elements without a box and elements with `visibility: hidden` are skipped, except the
   selected option of a visible select, which is its label; attributes are read on visible
@@ -446,6 +455,7 @@ catalogs = "frontend/src/lib/catalogs"  # <tag>.po per language
 typescript = "frontend/src/lib/words"   # <tag>.ts per language
 python = "src/app/words.py"             # no default: without it, no Python module
 messages = true                         # default false: the message section of both modules (LANG-26, LANG-27)
+templates = true                        # default false: the templates module beside the loader (LANG-28)
 ```
 
 ### The generated modules
@@ -495,6 +505,10 @@ key's entry, a family by its `count`, and gives `undefined` for a key the words 
 import { loadWords, messageText } from "./words";
 const sentence = messageText(await loadWords(language), { key: "chat.greeting", values: { name: "Eva" } });
 ```
+
+An app whose render pass runs through npm sets `templates = true`, regenerates and passes its
+`templates` export as the render pass's `words`; with the wheel, it passes its generated `WORDS`.
+The module is a test input: it holds every text of every language, so a page that imports it ships them all.
 
 What the generated files mean for an app's tooling:
 

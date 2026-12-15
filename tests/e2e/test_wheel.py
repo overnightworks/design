@@ -552,7 +552,7 @@ with sync_playwright() as playwright:
                 user_content=options.get("userContent", ()),
                 words=options.get("words"),
             )
-        except (AssertionError, Error, ValueError) as error:
+        except (AssertionError, Error) as error:
             outcomes.append(str(error))
         else:
             outcomes.append(None)

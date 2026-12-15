@@ -114,9 +114,10 @@ rules `--check` holds are in [Languages](docs/languages.md#using-the-generator).
 pass of [Languages](docs/languages.md#tests-and-checks), run in the page by one script that
 both packages carry, over a Playwright `Page` or `Frame` (the sync API in Python). Both raise
 the same text, one error that lists every finding with its place. Beside `language`, `keys`,
-`root` and the regions that may overflow, an app passes its own words as a map of language to
-values (`words`) and the regions that hold user content (`userContent`, `user_content`), so
-that text left in another language is found. It is versioned with the
+`root` and the regions that may overflow, an app passes its generated words (`words`: its
+`templates`, written where its declaration sets `templates = true`, or its `WORDS`) and the
+regions that hold user content (`userContent`, `user_content`), so that text left in another
+language is found. It is versioned with the
 kit, and every new kind of finding is a breaking release whose notes give the upgrade steps.
 The script's branches are counted in the browser, as `docs/ARCHITECTURE.md` says.
 

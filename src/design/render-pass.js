@@ -90,36 +90,70 @@ function foldWhitespace(text) {
 }
 
 /**
- * Whether a folded text equals a value of the words: a value without gaps by lookup, a value with gaps by a pattern
- * that takes each gap as any text.
- * @param {readonly string[]} values
+ * @typedef {Readonly<Record<string, Readonly<Record<string, string | Readonly<Record<string, string>>>>>>} WordTable
+ * Each language's catalog texts by key: a text, or a plural family's sentences by category. A gap reads `{name}`,
+ * a literal brace is doubled.
+ */
+
+const writtenNumber = '[0-9]+(?:[.,\\s][0-9]+)*';
+
+/**
+ * A template's literal text and its pattern: a `{count}` gap matches a written number, any other gap any text, and
+ * `{{` and `}}` read as single braces.
+ * @param {string} template
+ */
+function parsedTemplate(template) {
+	let text = '';
+	let pattern = '';
+	let hasGap = false;
+	for (const [index, piece] of foldWhitespace(template).split(/(\{\{|\}\}|\{[^{}]*\})/).entries()) {
+		const literal = index % 2 === 0 ? piece : { '{{': '{', '}}': '}' }[piece];
+		if (literal === undefined) {
+			hasGap = true;
+			pattern += piece === '{count}' ? writtenNumber : '.*';
+		} else {
+			text += literal;
+			pattern += literal.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+		}
+	}
+	return { text, pattern, hasGap };
+}
+
+/**
+ * Whether a folded text equals a template: one without gaps by lookup, one with gaps by a pattern. A template with
+ * no letter outside its gaps matches nothing.
+ * @param {readonly string[]} templates
  * @returns {(text: string) => boolean}
  */
-function wordsMatcher(values) {
+function templatesMatcher(templates) {
 	/** @type {Set<string>} */
 	const exact = new Set();
 	/** @type {RegExp[]} */
 	const patterns = [];
-	for (const parts of values.map((value) => foldWhitespace(value).split(/\{[^{}]*\}/))) {
-		if (parts.length === 1) {
-			exact.add(parts[0]);
+	for (const { text, pattern, hasGap } of templates.map(parsedTemplate).filter(({ text }) => /\p{L}/u.test(text))) {
+		if (hasGap) {
+			patterns.push(new RegExp(`^${pattern}$`, 'u'));
 		} else {
-			patterns.push(new RegExp(`^${parts.map((part) => part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('.*')}$`, 'u'));
+			exact.add(text);
 		}
 	}
 	return (text) => exact.has(text) || patterns.some((pattern) => pattern.test(text));
 }
 
+/** @param {WordTable[string]} table */
+function templatesOf(table) {
+	return Object.values(table).flatMap((word) => (typeof word === 'string' ? [word] : Object.values(word)));
+}
+
 /**
- * The texts that equal a value of another language's words, unless the page's own language's words hold an equal one.
- * A text without a letter and a text inside a region of user content are not compared.
+ * The texts that equal a text of another language's words, unless a text of the page's own language's words equals
+ * it. A text without a letter and a text inside a region of user content are not compared.
  * @param {ReturnType<typeof visibleTexts>} texts
  * @param {string} language
- * @param {Readonly<Record<string, readonly string[]>>} words
+ * @param {{ name: string, matches: (text: string) => boolean }[]} matchers
  * @param {readonly string[]} userContent
  */
-function languageFindings(texts, language, words, userContent) {
-	const matchers = Object.entries(words).map(([name, values]) => ({ name, matches: wordsMatcher(values) }));
+function languageFindings(texts, language, matchers, userContent) {
 	return texts.flatMap(({ element, attribute, text }) => {
 		const folded = foldWhitespace(text);
 		if (
@@ -252,22 +286,43 @@ function overflowFindings(region, allowOverflow) {
 }
 
 /**
+ * The kit's words and the app's, joined by language, each as one matcher of its texts.
+ * A language the kit's words lack is a usage error.
+ * @param {WordTable} kitWords
+ * @param {WordTable} words
+ */
+function matchersOf(kitWords, words) {
+	const unknown = Object.keys(words).find((name) => !Object.hasOwn(kitWords, name));
+	if (unknown !== undefined) {
+		throw new Error(
+			`The render pass words name the language "${unknown}", which the kit does not offer: ${Object.keys(kitWords).join(', ')}.`
+		);
+	}
+	return Object.entries(kitWords).map(([name, table]) => ({
+		name,
+		matches: templatesMatcher([...templatesOf(table), ...templatesOf(words[name] ?? {})])
+	}));
+}
+
+/**
  * @param {{
  *   language: string,
  *   keys: readonly string[],
- *   words: Readonly<Record<string, readonly string[]>>,
+ *   kitWords: WordTable,
+ *   words: WordTable,
  *   root: string | null,
  *   allowOverflow: readonly string[],
  *   userContent: readonly string[]
- * }} options `words` holds the values of each language's words, a gap written as `{name}`. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow, `userContent` those of regions whose text is not compared with the words.
+ * }} options `kitWords` and `words` are the kit's and the app's generated words, whole; the kit's keys are the keys of `kitWords`, `keys` the app's own. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow, `userContent` those of regions whose text is not compared with the words.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass({ language, keys, words, root, allowOverflow, userContent }) {
+export default async function renderPass({ language, keys, kitWords, words, root, allowOverflow, userContent }) {
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
 	}
+	const matchers = matchersOf(kitWords, words);
 	const [region] = regions;
 	const findings = [];
 	const actualLanguage = region.getAttribute('lang');
@@ -275,9 +330,10 @@ export default async function renderPass({ language, keys, words, root, allowOve
 		findings.push(`lang is ${JSON.stringify(actualLanguage)}, expected "${language}": ${place(region)}`);
 	}
 	const texts = visibleTexts(region);
+	const keySet = new Set([...Object.values(kitWords).flatMap((table) => Object.keys(table)), ...keys]);
 	findings.push(
-		...textFindings(texts, new Set(keys)),
-		...languageFindings(texts, language, words, userContent),
+		...textFindings(texts, keySet),
+		...languageFindings(texts, language, matchers, userContent),
 		...overflowFindings(region, allowOverflow)
 	);
 	const page = document.documentElement;

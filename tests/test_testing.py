@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, cast
 import pytest
 
 import design.testing
-from design.words import LANGUAGES, WORDS
+from design.words import WORDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -14,6 +14,7 @@ SYNC_PAGE_AND_FRAME = """
 from playwright.sync_api import Frame, Page
 
 from design.testing import STANDARD_SIZES, assert_render_pass
+from design.words import WORDS
 
 
 def on_page(page: Page) -> None:
@@ -25,8 +26,9 @@ def on_page(page: Page) -> None:
         root="#view",
         allow_overflow=[".table"],
         user_content=[".song"],
-        words={"de": ["Hallo {name}", {"one": "Ein Lied", "other": "{count} Lieder"}]},
+        words={"de": {"app.greeting": "Hallo {name}", "app.songs": {"one": "Ein Lied", "other": "{count} Lieder"}}},
     )
+    assert_render_pass(page, language="de", words=WORDS)
 
 
 def on_frame(frame: Frame) -> None:
@@ -78,33 +80,29 @@ def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_
         design.testing.assert_render_pass(page, language="de")
 
 
-def test_the_kit_words_of_every_language_the_apps_own_and_the_user_content_regions_go_to_the_script() -> None:
+def test_the_kits_words_and_the_apps_own_go_whole_and_apart_to_the_script_with_the_user_content_regions() -> None:
+    page = RecordingPage()
+    own = {"en": {"app.greeting": "Hello {name}", "app.songs": {"one": "One song", "other": "{count} songs"}}}
+
+    design.testing.assert_render_pass(page, language="de", keys=["board.title"], words=own, user_content=[".song"])
+
+    assert page.options == {
+        "language": "de",
+        "keys": ["board.title"],
+        "kitWords": WORDS,
+        "words": own,
+        "root": None,
+        "allowOverflow": [],
+        "userContent": [".song"],
+    }
+
+
+def test_without_words_of_its_own_the_script_gets_none() -> None:
     page = RecordingPage()
 
-    design.testing.assert_render_pass(
-        page,
-        language="de",
-        user_content=[".song"],
-        words={"en": ["Hello {name}", {"one": "One song", "other": "{count} songs"}]},
-    )
+    design.testing.assert_render_pass(page, language="de")
 
-    words = cast("dict[str, list[str]]", page.options["words"])
-    assert list(words) == list(LANGUAGES)
-    assert page.options["userContent"] == [".song"]
-    for language in LANGUAGES:
-        assert all(text in words[language] for text in WORDS[language].values() if isinstance(text, str))
-    assert {"Hello {name}", "One song", "{count} songs"} <= set(words["en"])
-    assert "Hello {name}" not in words["de"]
-
-
-def test_words_of_a_language_the_kit_does_not_offer_are_refused_before_the_page_is_asked() -> None:
-    page = RecordingPage()
-
-    offered = ", ".join(LANGUAGES)
-    with pytest.raises(ValueError, match=rf'the language "fr", which the kit does not offer: {offered}\.'):
-        design.testing.assert_render_pass(page, language="de", words={"fr": ["Bonjour"]})
-
-    assert page.options == {}
+    assert page.options["words"] == {}
 
 
 @pytest.mark.parametrize("argument", ["keys", "allow_overflow", "user_content"])
