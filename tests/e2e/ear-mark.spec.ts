@@ -1,7 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
-import { notHearingReasonOf, secondLineReasonOf, threeLinesReasonOf } from './not-hearing-reason.ts';
+import { longWordReasonOf, notHearingReasonOf, secondLineReasonOf, threeLinesReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
 const pillOf = (mark: Locator) => mark.locator('.pill');
@@ -22,6 +22,12 @@ async function expectWholeReason(page: Page, mark: Locator): Promise<void> {
 	await expect(reason).toHaveCSS('text-overflow', 'clip');
 	expect(await reason.evaluate((node) => node.scrollWidth === node.clientWidth)).toBe(true);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+async function expectDiscLevelWithName(mark: Locator): Promise<void> {
+	const name = (await mark.locator('.line').first().boundingBox())!;
+	const disc = (await discOf(mark).boundingBox())!;
+	expect(Math.abs(name.y + name.height / 2 - (disc.y + disc.height / 2))).toBeLessThanOrEqual(1);
 }
 
 async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
@@ -199,6 +205,7 @@ for (const consumer of consumerNames) {
 				const mark = page.getByRole('img');
 				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
+				await expectDiscLevelWithName(mark);
 				await expectInsideColumn(page, mark);
 				const full = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
 				await expect(mark).toHaveAttribute('title', full);
@@ -214,12 +221,30 @@ for (const consumer of consumerNames) {
 				await expect(mark.locator('.reason')).toHaveText(threeLinesReasonOf('en'));
 				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
+				await expectDiscLevelWithName(mark);
 				await expectInsideColumn(page, mark);
 				const reason = (await mark.locator('.reason').boundingBox())!;
 				expect(reason.height).toBeGreaterThanOrEqual(3 * 22);
-				const name = (await mark.locator('.line').first().boundingBox())!;
-				const disc = (await discOf(mark).boundingBox())!;
-				expect(Math.abs(name.y + name.height / 2 - (disc.y + disc.height / 2))).toBeLessThanOrEqual(1);
+			});
+
+			test(`breaks a reason word wider than the tile inside the word, whole and inside the column, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'one,notHearing,longWord');
+				const mark = page.getByRole('img');
+				const reason = mark.locator('.reason');
+				await expect(reason).toHaveText(longWordReasonOf('en'));
+				const lines = await reason.evaluate((node) => {
+					const range = document.createRange();
+					range.selectNodeContents(node);
+					return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size;
+				});
+				expect(lines).toBeGreaterThanOrEqual(2);
+				await expectWholeReason(page, mark);
+				await expectBelowName(mark);
+				await expectDiscLevelWithName(mark);
+				await expectInsideColumn(page, mark);
 			});
 
 			test(`puts a reason that fits its own line below the name, unclipped, at ${width} px`, async ({ page }) => {
@@ -231,6 +256,7 @@ for (const consumer of consumerNames) {
 				expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 				expect(await reason.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 				await expectBelowName(mark);
+				await expectDiscLevelWithName(mark);
 				await expectInsideColumn(page, mark);
 			});
 

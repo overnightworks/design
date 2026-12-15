@@ -88,6 +88,7 @@ export const variants: readonly Variant[] = [
 	{ part: earMark, label: 'One agent not hearing, compact', query: 'ear=one,notHearing,compact' },
 	{ part: earMark, label: 'One agent not hearing, with a reason that needs the second line', query: 'ear=one,notHearing,twoLines' },
 	{ part: earMark, label: 'One agent not hearing, with a reason that needs three lines', query: 'ear=one,notHearing,threeLines' },
+	{ part: earMark, label: 'One agent not hearing, with a reason of one word wider than the tile', query: 'ear=one,notHearing,longWord' },
 	{ part: earMark, label: 'An agent not hearing whose name does not fit', query: 'ear=long,notHearing' },
 	{ part: earMark, label: 'One agent not hearing, with a reason that does not fit', query: 'ear=one,notHearing,longReason' },
 	{ part: turnState, label: 'Each outcome on its own', query: 'turn=alone' },
