@@ -240,8 +240,9 @@ interface HearingSwitchBase {
  * Passing `notHearingReason`, a plain sentence in the page's language that the kit shows as it is, draws
  * the not hearing look: the disc loses its ring and shows the ear struck through, the pill shows the reason
  * after the name, and the name and title read "<agent> isn't hearing you right now: <reason>" or
- * "<agent> isn't hearing <person> right now: <reason>". The pill ends in an ellipsis where it runs out of
- * room, the reason first. The kit uses no fail colour for it and announces no change.
+ * "<agent> isn't hearing <person> right now: <reason>". Where one line runs out of room the reason moves to a
+ * second line of the pill; the name ends in an ellipsis only where it alone is wider than the pill, and the
+ * reason only where it is wider than its own line. The kit uses no fail colour for it and announces no change.
  * The kit holds no state and the mark is never operable: the app mounts a mark while that person's
  * hearing switch for the agent is on, stacks the marks of several agents, each with its own state, and
  * places them on the tile.

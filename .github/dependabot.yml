@@ -24,6 +24,11 @@ updates:
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # why: @types/node follows the oldest runtime devEngines admits (Node 24), so
+      # the type check refuses an API that runtime lacks. This ignore goes when
+      # Node 24 leaves devEngines.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     # why: @vitest/coverage-istanbul requires exactly the installed vitest as its
     # peer, so both move in one update.
     groups:

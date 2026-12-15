@@ -23,7 +23,7 @@ import {
 } from 'overnightworks-design';
 import HelperChatStub from './HelperChatStub.svelte';
 import MarkedSentence from './MarkedSentence.svelte';
-import { notHearingReasonOf } from './not-hearing-reason.ts';
+import { notHearingReasonOf, secondLineReasonOf, shortReasonOf } from './not-hearing-reason.ts';
 
 declare global {
 	interface Window {
@@ -210,9 +210,14 @@ function mountHearingSwitches(variant: string, words: KitWords, language: KitLan
  * Ear marks stacked in a column on a stand-in for a tile, as an app places them. The variant is a comma-separated
  * list: `one` shows a single mark on one's own tile, `two` stacks two agents' marks on another person's tile,
  * `long` shows an agent whose name does not fit, `compact` draws every mark compact, `notHearing` gives the first
- * mark a reason (a long one with `longReason`) while the others keep hearing.
+ * mark a reason (a long one with `longReason`, one that needs the second line with `twoLines`, a short one with `shortReason`) while the others keep hearing.
  */
-const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason'];
+const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason', 'twoLines', 'shortReason'];
+
+function earReasonOf(flags: Set<string>, language: KitLanguage): string {
+	if (flags.has('shortReason')) return shortReasonOf(language);
+	return flags.has('twoLines') ? secondLineReasonOf(language) : notHearingReasonOf(language, flags.has('longReason'));
+}
 
 function mountEarMarks(variant: string, words: KitWords, language: KitLanguage): void {
 	knownVariants('ear mark', earFlags, variant);
@@ -231,8 +236,7 @@ function mountEarMarks(variant: string, words: KitWords, language: KitLanguage):
 			props: {
 				agent,
 				person: flags.has('two') ? 'Anna' : undefined,
-				notHearingReason:
-					flags.has('notHearing') && index === 0 ? notHearingReasonOf(language, flags.has('longReason')) : undefined,
+				notHearingReason: flags.has('notHearing') && index === 0 ? earReasonOf(flags, language) : undefined,
 				compact: flags.has('compact'),
 				words
 			}

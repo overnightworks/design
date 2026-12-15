@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from design.catalogs.catalog import Entry, Key, LanguageTag, SourceCatalog, TranslationCatalog
+from design.catalogs.catalog import LanguageTag, SourceCatalog, TranslationCatalog
 from design.catalogs.typescript import render, render_loader, render_translation
 
 if TYPE_CHECKING:
@@ -376,14 +376,14 @@ def marked(first: str | None, second: str | None, *, gaps: bool) -> str:
 
 
 MARKED_SHAPES = {
-    "plain": ((Entry(Key("home.note"), marked("strong", "code", gaps=False)),), ("home.note",)),
-    "gaps": ((Entry(Key("home.note"), marked("strong", "code", gaps=True)),), ("home.note",)),
+    "plain": ({"home_note": marked("strong", "code", gaps=False)}, ("home_note",)),
+    "gaps": ({"home_note": marked("strong", "code", gaps=True)}, ("home_note",)),
     "family": (
-        (
-            Entry(Key("home.note.one"), marked("strong", "code", gaps=True)),
-            Entry(Key("home.note.other"), marked("strong", "code", gaps=True)),
-        ),
-        ("home.note.one", "home.note.few", "home.note.many", "home.note.other"),
+        {
+            "home_note_one": marked("strong", "code", gaps=True),
+            "home_note_other": marked("strong", "code", gaps=True),
+        },
+        ("home_note_one", "home_note_few", "home_note_many", "home_note_other"),
     ),
 }
 CALLS = {
@@ -399,24 +399,24 @@ READ_PARTS = (
 
 
 def marked_check(
-    directory: Path, shape: str, consumer: str, target: str | None = None
+    directory: Path, catalog: CatalogBuilder, shape: str, consumer: str, target: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     """Type checks the consumer (CALL stands for the shape's call) against the de module of the shape and, given
     the text of a Polish translation, its module."""
-    entries, keys = MARKED_SHAPES[shape]
+    texts, keys = MARKED_SHAPES[shape]
     module = ""
     if target is not None:
-        translated = TranslationCatalog(
-            language=LanguageTag("pl"), entries=tuple(Entry(Key(key), target) for key in keys)
-        )
+        translated = catalog(TranslationCatalog, "pl", dict.fromkeys(keys, target))
         module = render_translation(translated, LanguageTag("de"))
-    source = SourceCatalog(language=LanguageTag("de"), entries=entries)
+    source = catalog(SourceCatalog, "de", texts)
     return type_check(directory, consumer.replace("CALL", CALLS[shape]), module, catalog=source)
 
 
 @pytest.mark.parametrize("shape", MARKED_SHAPES)
-def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(tmp_path: Path, shape: str) -> None:
-    result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "de"))
+def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(
+    tmp_path: Path, catalog: CatalogBuilder, shape: str
+) -> None:
+    result = marked_check(tmp_path, catalog, shape, READ_PARTS.replace("MODULE", "de"))
 
     assert result.returncode == 0, result.stdout
 
@@ -435,11 +435,11 @@ def test_a_consumer_reading_the_parts_of_a_marked_text_passes_tsc_strict(tmp_pat
     ],
 )
 def test_a_consumer_misusing_the_parts_of_a_marked_text_fails_tsc_strict(
-    tmp_path: Path, shape: str, statement: str, named: str
+    tmp_path: Path, catalog: CatalogBuilder, shape: str, statement: str, named: str
 ) -> None:
     probe = f'import {{ words }} from "./de";\n{statement}\n'
 
-    result = marked_check(tmp_path, shape, probe)
+    result = marked_check(tmp_path, catalog, shape, probe)
 
     assert result.returncode != 0
     assert "consumer.ts" in result.stdout
@@ -448,11 +448,11 @@ def test_a_consumer_misusing_the_parts_of_a_marked_text_fails_tsc_strict(
 
 @pytest.mark.parametrize("shape", MARKED_SHAPES)
 def test_a_target_module_with_the_markers_of_the_source_passes_tsc_strict_in_both_directions(
-    tmp_path: Path, shape: str
+    tmp_path: Path, catalog: CatalogBuilder, shape: str
 ) -> None:
     target = marked("code", "strong", gaps=shape != "plain")
 
-    result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "pl"), target)
+    result = marked_check(tmp_path, catalog, shape, READ_PARTS.replace("MODULE", "pl"), target)
 
     assert result.returncode == 0, result.stdout
 
@@ -466,11 +466,11 @@ def test_a_target_module_with_the_markers_of_the_source_passes_tsc_strict_in_bot
     ],
 )
 def test_a_target_module_whose_markers_differ_from_the_sources_fails_tsc_strict(
-    tmp_path: Path, shape: str, names: tuple[str | None, str | None], named: str
+    tmp_path: Path, catalog: CatalogBuilder, shape: str, names: tuple[str | None, str | None], named: str
 ) -> None:
     target = marked(*names, gaps=shape != "plain")
 
-    result = marked_check(tmp_path, shape, READ_PARTS.replace("MODULE", "pl"), target)
+    result = marked_check(tmp_path, catalog, shape, READ_PARTS.replace("MODULE", "pl"), target)
 
     assert result.returncode != 0
     assert "pl.ts" in result.stdout
@@ -484,11 +484,16 @@ def documented_block(language: str) -> str:
     return textwrap.dedent(block)
 
 
-def svelte_check(directory: Path, page: str) -> subprocess.CompletedProcess[str]:
-    """Type checks the documented marked text's module and the page against each other."""
+@pytest.fixture
+def documented_catalog(source_catalog: SourceCatalogBuilder) -> SourceCatalog:
+    """The source catalog of the documented marked text."""
     text = re.search(r'^msgid "(.*)"$', documented_block("po"), flags=re.MULTILINE)
     assert text
-    catalog = SourceCatalog(language=LanguageTag("de"), entries=(Entry(Key("retention.archiveConfirm"), text[1]),))
+    return source_catalog(retention_archiveConfirm=text[1])
+
+
+def svelte_check(directory: Path, page: str, catalog: SourceCatalog) -> subprocess.CompletedProcess[str]:
+    """Type checks the module of the documented marked text's catalog and the page against each other."""
     (directory / "de.ts").write_text(render(catalog), encoding="utf-8")
     (directory / "Page.svelte").write_text(page, encoding="utf-8")
     (directory / "tsconfig.json").write_text(
@@ -521,20 +526,22 @@ def svelte_check(directory: Path, page: str) -> subprocess.CompletedProcess[str]
 
 
 def test_the_page_of_the_languages_standard_renders_the_parts_of_a_marked_text_under_svelte_check(
-    tmp_path: Path,
+    tmp_path: Path, documented_catalog: SourceCatalog
 ) -> None:
     page = documented_block("svelte")
 
-    result = svelte_check(tmp_path, page)
+    result = svelte_check(tmp_path, page, documented_catalog)
 
     assert result.returncode == 0, result.stdout
     assert "{@html" not in page
 
 
-def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_check(tmp_path: Path) -> None:
+def test_a_page_choosing_the_element_of_a_marker_the_text_lacks_fails_svelte_check(
+    tmp_path: Path, documented_catalog: SourceCatalog
+) -> None:
     page = documented_block("svelte").replace('"help"', '"terms"')
 
-    result = svelte_check(tmp_path, page)
+    result = svelte_check(tmp_path, page, documented_catalog)
 
     assert result.returncode != 0
     assert "Page.svelte" in result.stdout
