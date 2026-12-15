@@ -3,6 +3,6 @@ agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
 role = "builder"
 base = "d5cc70c0120ac472c3dab24af194989d3ddfdfee"
 branch = "claude/issue-449-the-render-pass-finds-text-left-in-anoth"
-scope = ["README.md", "docs/ARCHITECTURE.md", "docs/languages.md", "src/design/render-pass.js", "src/design/testing.py", "src/lib/testing.test.ts", "src/lib/testing.ts", "tests/e2e/parts-page.spec.ts", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_npm_package.py", "tests/e2e/test_wheel.py", "tests/test_testing.py"]
+scope = ["README.md", "docs/ARCHITECTURE.md", "docs/languages.md", "pyproject.toml", "src/design/catalogs", "src/design/render-pass.js", "src/design/testing.py", "src/lib/testing.test.ts", "src/lib/testing.ts", "src/lib/words", "tests/catalogs", "tests/e2e/parts-page.spec.ts", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_npm_package.py", "tests/e2e/test_wheel.py", "tests/test_testing.py"]
 opened_commit = "260d2850ee0d82902e86d7a344c548ea6eb44e5d"
 whole_reason = "One shipped script, its two wrappers, their fixture and tests and the documents that state its findings change together."
