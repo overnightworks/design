@@ -21,18 +21,19 @@ def test_default_declares_no_python_module() -> None:
     assert DEFAULT.python is None
 
 
+@pytest.mark.parametrize("key", ["messages", "templates"])
 @pytest.mark.parametrize(
-    ("keys", "section"),
+    ("value", "on"),
     [
-        pytest.param({}, False, id="without the key the section is off"),
-        pytest.param({"messages": False}, False, id="false turns it off"),
-        pytest.param({"messages": True}, True, id="true turns it on"),
+        pytest.param(None, False, id="without the key it is off"),
+        pytest.param(False, False, id="false turns it off"),
+        pytest.param(True, True, id="true turns it on"),
     ],
 )
-def test_declaration_turns_the_message_section_on_by_messages_and_off_without_it(
-    keys: dict[str, bool], section: bool
+def test_declaration_turns_a_generated_part_on_by_its_key_and_off_without_it(
+    key: str, value: bool | None, on: bool
 ) -> None:
-    assert declared(**keys).messages is section
+    assert getattr(declared(**({} if value is None else {key: value})), key) is on
 
 
 def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_default() -> None:
@@ -44,6 +45,7 @@ def test_declaration_takes_every_key_from_the_table_and_the_rest_from_the_defaul
         typescript=DEFAULT.typescript,
         python=Path("src/app/words.py"),
         messages=False,
+        templates=False,
     )
     assert declared(catalogs="locales", typescript="web/words").catalogs == Path("locales")
     assert declared(catalogs="locales", typescript="web/words").typescript == Path("web/words")
@@ -66,6 +68,8 @@ def test_declaration_reads_a_path_inside_the_repository_in_its_normal_form(value
         pytest.param({"python": 3.5}, "python", id="python of the wrong type"),
         pytest.param({"messages": "true"}, "messages", id="messages as a string"),
         pytest.param({"messages": 1}, "messages", id="messages as a number"),
+        pytest.param({"templates": "true"}, "templates", id="templates as a string"),
+        pytest.param({"templates": 1}, "templates", id="templates as a number"),
         pytest.param({"source": "DE"}, "source", id="source that is no language tag"),
         pytest.param({"catalogs": "/etc/catalogs"}, "catalogs", id="absolute path"),
         pytest.param({"typescript": "../words"}, "typescript", id="path above the repository"),

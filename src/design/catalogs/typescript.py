@@ -11,6 +11,7 @@ from design.catalogs.catalog import (
     PluralCategory,
     gap_names,
     pieces_of,
+    templates_of,
     word_gaps,
     word_markers,
     words_of,
@@ -20,6 +21,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from design.catalogs.catalog import LanguageTag, Piece, SourceCatalog, TranslationCatalog
+
+    type Catalog = SourceCatalog | TranslationCatalog
 
 # The module is laid out by this renderer; prettier would reflow its objects.
 PRETTIER_IGNORE = "// prettier-ignore"
@@ -235,6 +238,30 @@ def render_translation(catalog: TranslationCatalog, source: LanguageTag) -> str:
         f"{helper_lines(catalog.language, words)}"
         f"{PRETTIER_IGNORE}\n"
         f"{words_declaration(words)}"
+    )
+
+
+def template_lines(key: str, template: str | dict[str, str]) -> str:
+    if isinstance(template, str):
+        return f"        {quoted(key)}: {quoted(template)},\n"
+    sentences = "".join(f"            {quoted(category)}: {quoted(text)},\n" for category, text in template.items())
+    return f"        {quoted(key)}: {{\n{sentences}        }},\n"
+
+
+def render_templates(source: SourceCatalog, translations: Sequence[TranslationCatalog]) -> str:
+    """The module of every language's catalog texts by key, the source first, the table the Python module holds as
+    `WORDS`: a plural family is its sentences by category. Only tests import it."""
+    catalogs: Sequence[Catalog] = (source, *translations)
+    languages = "".join(
+        f"    {quoted(catalog.language.value)}: {{\n"
+        f"{''.join(template_lines(key, template) for key, template in templates_of(catalog.entries).items())}    }},\n"
+        for catalog in catalogs
+    )
+    return (
+        "// Generated from the catalogs by design-catalogs. Do not edit.\n\n"
+        "export type Template = string | Readonly<Record<string, string>>;\n"
+        f"{PRETTIER_IGNORE}\n"
+        f"export const templates: Readonly<Record<string, Readonly<Record<string, Template>>>> = {{\n{languages}}};\n"
     )
 
 
