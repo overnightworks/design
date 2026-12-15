@@ -208,6 +208,14 @@ for (const consumer of consumerNames) {
 				}
 			},
 			{
+				behaviour: 'puts a reason that fits its own line below the name, unclipped',
+				variant: 'one,notHearing,twoLines',
+				async expectMore(mark: Locator): Promise<void> {
+					await expect(mark.locator('.reason')).toHaveText(secondLineReasonOf(sourceLanguage));
+					expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+				}
+			},
+			{
 				behaviour: 'breaks a reason word wider than the tile inside the word, whole and inside the column',
 				variant: 'one,notHearing,longWord',
 				async expectMore(mark: Locator): Promise<void> {
@@ -234,18 +242,6 @@ for (const consumer of consumerNames) {
 				await expectInsideColumn(page, mark);
 			});
 		}
-
-		test(`puts a reason that fits its own line below the name, unclipped`, async ({ page }) => {
-			await open(page, 'one,notHearing,twoLines');
-			const mark = page.getByRole('img');
-			const reason = mark.locator('.reason');
-			await expect(reason).toHaveText(secondLineReasonOf(sourceLanguage));
-			expect(await mark.locator('.line').first().evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-			expect(await reason.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-			await expectBelowName(mark);
-			await expectDiscLevelWithName(mark);
-			await expectInsideColumn(page, mark);
-		});
 
 		test(`keeps a short reason on one line beside the name`, async ({ page }) => {
 			await open(page, 'one,notHearing,shortReason');
