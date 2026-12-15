@@ -26,7 +26,8 @@ export interface RenderPassOptions {
 
 /**
  * Runs the render pass on the page the app has awaited its own ready sign on, and throws one error
- * that lists every finding with its place. A `root` that matches no element or several throws a usage error.
+ * that lists every finding with its place. A `root` that matches no element, several, or one element that is itself
+ * hidden throws a usage error.
  */
 export async function assertRenderPass(
 	page: RenderPassPage,

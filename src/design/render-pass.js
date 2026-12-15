@@ -5,15 +5,19 @@
  * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
  */
 
-const parameterList = String.raw`\((?:[^()]|\([^()]*\))*\)`;
+const parenthesisDepth = 4;
+const parameterList = Array.from({ length: parenthesisDepth }).reduce(
+	(inner) => String.raw`\((?:[^()]|${inner})*\)`,
+	String.raw`\([^()]*\)`
+);
 const textProblems = [
 	{ name: '[object Object]', patterns: [/\[object Object\]/] },
 	{
 		name: 'function source',
 		patterns: [
-			new RegExp(String.raw`\bfunction\s*\*?\s*[\p{L}\p{N}_$]*\s*${parameterList}\s*\{`, 'u'),
-			/\bclass(?:\s+(?!extends\b)[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
-			new RegExp(String.raw`${parameterList}\s*=>`),
+			new RegExp(String.raw`\bfunction(?:\s*\*)?\s*(?:[\p{L}\p{N}_$]+\s*)?${parameterList}\s*\{`, 'u'),
+			/\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
+			/\)\s*=>/,
 			/[\p{L}\p{N}_$]\s*=>\s*\{/u
 		]
 	}
@@ -336,11 +340,11 @@ export default async function renderPass({ language, keys, kitWords, words, root
 	await document.fonts.ready;
 	const regions = [...document.querySelectorAll(root ?? ':root')];
 	if (regions.length !== 1) {
-		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
+		throw new Error(`The render pass root ${root ?? ':root'} matches ${regions.length} elements, and must match exactly one.`);
 	}
 	const [region] = regions;
 	if (!isRendered(region)) {
-		throw new Error(`The render pass root ${root} matches a hidden element, and must match a visible one.`);
+		throw new Error(`The render pass root ${root ?? ':root'} matches a hidden element, and must match a visible one.`);
 	}
 	const matchers = matchersOf(kitWords, words);
 	const findings = [];
