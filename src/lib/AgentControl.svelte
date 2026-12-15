@@ -1,14 +1,20 @@
 <script lang="ts" module>
+	import { SvelteMap } from 'svelte/reactivity';
+	import type { AgentControlOutcome } from './types.ts';
+
 	/** How long a row shows the outcome of a call, the same in every app. */
 	export const outcomeMilliseconds = 4000;
+
+	// The outcome each row's key has shown on this page, one memory for every control; page memory only.
+	const shownOutcomes = new SvelteMap<string, AgentControlOutcome>();
+	const outcomeShown = (key: string, outcome: AgentControlOutcome) => shownOutcomes.get(key) === outcome;
 </script>
 
 <script lang="ts">
-	import { SvelteSet } from 'svelte/reactivity';
 	import AiMark from './AiMark.svelte';
 	import FailBanner from './FailBanner.svelte';
 	import TurnState from './TurnState.svelte';
-	import type { AgentControlOutcome, AgentControlProps, AgentControlRefusal } from './types.ts';
+	import type { AgentControlProps, AgentControlRefusal, AgentRow } from './types.ts';
 	import WaitingDots from './WaitingDots.svelte';
 	import type { Words as KitWords } from './words/de.ts';
 
@@ -26,29 +32,36 @@
 		'owner-absent': 'agent.ownerAbsent'
 	} satisfies Record<AgentControlOutcome, keyof KitWords>;
 
-	let { rows, full, onCall, onSendAway, onOutcomeEnd, refusal, words }: AgentControlProps = $props();
+	let { rows, full, onCall, onSendAway, refusal, words }: AgentControlProps = $props();
 
-	// Keys of the ended rows whose outcome has run out; a row leaves the set when the app changes it.
-	const lapsed = new SvelteSet<string>();
+	// An ended row that has shown its outcome is drawn as the call key, or not at all.
+	const shown = (row: AgentRow) => row.state === 'ended' && outcomeShown(row.key, row.outcome);
+	const drawn = $derived(rows.filter((row) => !(row.state === 'ended' && !row.callsAgain && shown(row))));
 
-	// Runs for each row: an ended state starts the timer, any change of it or the row's removal
-	// stops the timer and takes the row out of `lapsed`. The same state passed again changes nothing.
-	// At the lapse the app hears of it and may change or drop the row, which then leaves `lapsed`.
+	// Runs for each drawn row: an ended state not yet shown starts the timer, any change of it stops the
+	// timer, and the end of the timer marks the outcome as shown. A row drawn in another state forgets
+	// what it showed, and a new display replaces what it showed before. A row that leaves the list while
+	// its timer runs shows its outcome anew on its return; the control's unmount while a timer runs counts
+	// the outcome as shown.
 	function outcomeTimer(_row: HTMLElement, first: { key: string; outcome: AgentControlOutcome | undefined }) {
 		const { key } = first;
 		let outcome: AgentControlOutcome | undefined;
-		let timer: ReturnType<typeof setTimeout> | undefined;
+		let running: { outcome: AgentControlOutcome; timer: ReturnType<typeof setTimeout> } | undefined;
 		function show(next: AgentControlOutcome | undefined) {
 			outcome = next;
-			if (next) timer = setTimeout(end, outcomeMilliseconds);
+			if (!next) shownOutcomes.delete(key);
+			else if (!outcomeShown(key, next)) {
+				shownOutcomes.delete(key);
+				running = { outcome: next, timer: setTimeout(() => end(next), outcomeMilliseconds) };
+			}
 		}
-		function end() {
-			lapsed.add(key);
-			onOutcomeEnd?.(key);
+		function end(shownOutcome: AgentControlOutcome) {
+			running = undefined;
+			shownOutcomes.set(key, shownOutcome);
 		}
 		function stop() {
-			clearTimeout(timer);
-			lapsed.delete(key);
+			clearTimeout(running?.timer);
+			running = undefined;
 		}
 		show(first.outcome);
 		return {
@@ -57,7 +70,11 @@
 				stop();
 				show(next.outcome);
 			},
-			destroy: stop
+			destroy() {
+				const unshown = running?.outcome;
+				stop();
+				if (unshown && rows.some((row) => row.key === key)) end(unshown);
+			}
 		};
 	}
 </script>
@@ -66,15 +83,14 @@
 	{#if refusal}
 		<div class="refusal"><FailBanner text={words[refusalKeys[refusal]]} /></div>
 	{/if}
-	{#if rows.length === 0}
+	{#if drawn.length === 0}
 		{#if !refusal}
 			<p class="empty">{words[full ? 'agent.placeFull' : 'agent.empty']}</p>
 		{/if}
 	{:else}
 		<ul>
-			{#each rows as row (row.key)}
+			{#each drawn as row (row.key)}
 				{@const outcome = row.state === 'ended' ? row.outcome : undefined}
-				{@const outcomeLapsed = lapsed.has(row.key)}
 				<li class="agent" use:outcomeTimer={{ key: row.key, outcome }}>
 					<span class="identity">
 						<AiMark />
@@ -83,7 +99,7 @@
 							>{#if row.state === 'here'}<TurnState outcome={row.turnState} {words} />{/if}
 						</span>
 					</span>
-					{#if row.state === 'available' || (row.state === 'ended' && outcomeLapsed)}
+					{#if row.state === 'available' || (row.state === 'ended' && shown(row))}
 						<button
 							class="act"
 							type="button"

@@ -97,11 +97,16 @@ const agentRows: AgentRow[] = [
 	{ key: 'key-leonardo', name: 'Leonardo da Vinci, the long-named painter and inventor', state: 'here' }
 ];
 
-/** The variants that end Mozart's call, by the outcome the page passes. */
-const endedVariants: Record<string, AgentControlOutcome> = {
-	'ended-no-answer': 'no-answer',
-	'ended-busy': 'busy',
-	'ended-owner-absent': 'owner-absent'
+/**
+ * The variants that end Mozart's call, by the outcome the page passes and whether the agent calls again.
+ * The page lists the row as long as it loads, as an app does while its server keeps the outcome.
+ */
+const endedVariants: Record<string, { outcome: AgentControlOutcome; callsAgain: boolean; alone?: true; gap?: true }> = {
+	'ended-no-answer': { outcome: 'no-answer', callsAgain: true },
+	'ended-busy': { outcome: 'busy', callsAgain: true },
+	'ended-owner-absent': { outcome: 'owner-absent', callsAgain: true },
+	'ended-spent': { outcome: 'busy', callsAgain: false, alone: true },
+	'ended-gap': { outcome: 'busy', callsAgain: true, gap: true }
 };
 
 /** A name that fits a 390 px line alone but not beside an outcome or an action, in every state of a row. */
@@ -109,9 +114,9 @@ const fittingName = 'Michelangelo Buonarroti, the sculptor';
 const fittingRows: AgentRow[] = [
 	{ key: 'key-available', name: fittingName, state: 'available' },
 	{ key: 'key-inviting', name: fittingName, state: 'inviting' },
-	{ key: 'key-no-answer', name: fittingName, state: 'ended', outcome: 'no-answer' },
-	{ key: 'key-busy', name: fittingName, state: 'ended', outcome: 'busy' },
-	{ key: 'key-owner-absent', name: fittingName, state: 'ended', outcome: 'owner-absent' },
+	{ key: 'key-no-answer', name: fittingName, state: 'ended', outcome: 'no-answer', callsAgain: true },
+	{ key: 'key-busy', name: fittingName, state: 'ended', outcome: 'busy', callsAgain: true },
+	{ key: 'key-owner-absent', name: fittingName, state: 'ended', outcome: 'owner-absent', callsAgain: true },
 	{ key: 'key-here', name: fittingName, state: 'here' },
 	// A shorter name, whose line holds the turn state beside it but not the action.
 	{ key: 'key-here-turn', name: 'Leonardo da Vinci', state: 'here', turnState: 'busy' },
@@ -121,8 +126,11 @@ const fittingRows: AgentRow[] = [
 function rowsOfVariant(variant: string): AgentRow[] {
 	if (variant.startsWith('empty')) return [];
 	if (variant === 'fitting-name') return fittingRows;
-	const outcome = endedVariants[variant];
-	return outcome ? [{ key: 'key-mozart', name: 'Mozart', state: 'ended', outcome }, ...agentRows.slice(1)] : agentRows;
+	const ended = endedVariants[variant];
+	if (!ended) return agentRows;
+	const { alone, gap: _gap, ...traits } = ended;
+	const row: AgentRow = { key: 'key-mozart', name: 'Mozart', state: 'ended', ...traits };
+	return alone ? [row] : [row, ...agentRows.slice(1)];
 }
 
 function refusalOfVariant(variant: string): AgentControlRefusal | undefined {
@@ -135,13 +143,31 @@ const agentVariants = [
 	...Object.keys(endedVariants)
 ];
 
+/** The `ended-gap` page lists Mozart's ended row again or no longer, as an app does whose list loads and drops it. */
+function addGapButtons(listed: SvelteMap<'rows', AgentRow[]>): void {
+	const all = listed.get('rows')!;
+	for (const [label, rows] of [
+		['Drop the list', []],
+		['List the ended row', all]
+	] as const) {
+		const button = document.createElement('button');
+		button.textContent = label;
+		button.onclick = () => listed.set('rows', [...rows]);
+		document.body.append(button);
+	}
+}
+
 function mountAgentControl(variant: string, words: KitWords): void {
 	knownVariants('agent control', agentVariants, variant);
 	window.reports = [];
+	const listed = new SvelteMap<'rows', AgentRow[]>([['rows', rowsOfVariant(variant)]]);
+	if (endedVariants[variant]?.gap) addGapButtons(listed);
 	mount(AgentControl, {
 		target: document.body,
 		props: {
-			rows: rowsOfVariant(variant),
+			get rows() {
+				return listed.get('rows')!;
+			},
 			full: ['empty-full', 'empty-place-full', 'full', 'full-place-full'].includes(variant),
 			refusal: refusalOfVariant(variant),
 			onCall: (key: string) => void window.reports.push(`call:${key}`),

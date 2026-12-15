@@ -32,6 +32,13 @@ for (const consumer of consumerNames) {
 			await expect(page.getByRole('button', { name: en['agent.callLabel']({ name: mozart }) })).toBeVisible();
 		}
 
+		async function openWithClockPaused(page: Page, variant: string): Promise<void> {
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(1000);
+			await route(page.context());
+			await page.goto(`${origin}/?agents=${variant}`);
+		}
+
 		for (const colorScheme of colorSchemes) {
 			for (const width of widths) {
 				test(`paints the refusal, the marks, the actions and the waiting dots in ${colorScheme} at ${width} px`, async ({
@@ -114,12 +121,9 @@ for (const consumer of consumerNames) {
 			test(`wraps the right side under a name that fits its own line, keeps it closer to its own name than to the next row, shows the owner-away outcome, keeps TurnState on a short name's line, and cuts only a name that does not, in ${colorScheme} at 390 px`, async ({
 				page
 			}) => {
-				await page.clock.install({ time: 0 });
-				await page.clock.pauseAt(1000);
 				await page.emulateMedia({ colorScheme });
 				await page.setViewportSize({ width: 390, height: 800 });
-				await route(page.context());
-				await page.goto(`${origin}/?agents=fitting-name`);
+				await openWithClockPaused(page, 'fitting-name');
 				const rows = await page.getByRole('listitem').all();
 				expect(rows).toHaveLength(8);
 				const nameOf = (row: Locator, text: string) => row.getByText(text, { exact: true });
@@ -250,6 +254,51 @@ for (const consumer of consumerNames) {
 			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toHaveCount(0);
 			await call.click();
 			expect(await reportsOf(page)).toEqual(['call:key-mozart']);
+		});
+
+		test('draws the empty sentence in place of the only row once an outcome that cannot be called again has shown, and shows it once more after a reload', async ({
+			page
+		}) => {
+			await openWithClockPaused(page, 'ended-spent');
+			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds);
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await expect(page.getByText(en['agent.empty'])).toBeVisible();
+			await page.reload();
+			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+		});
+
+		test('does not show a shown outcome again for a row the app lists again after a gap', async ({
+			page
+		}) => {
+			await openWithClockPaused(page, 'ended-gap');
+			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			const drop = page.getByRole('button', { name: 'Drop the list' });
+			const list = page.getByRole('button', { name: 'List the ended row' });
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds);
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await drop.click();
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await list.click();
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await expect(outcome).toHaveCount(0);
+		});
+
+		test('shows the outcome of a row that left before it ran out in full from its return', async ({ page }) => {
+			await openWithClockPaused(page, 'ended-gap');
+			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds - 1000);
+			await page.getByRole('button', { name: 'Drop the list' }).click();
+			await expect(page.getByRole('listitem')).toHaveCount(0);
+			await page.getByRole('button', { name: 'List the ended row' }).click();
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(outcomeMilliseconds - 1);
+			await expect(outcome).toBeVisible();
+			await page.clock.runFor(1);
+			await expect(page.getByRole('button', { name: callMozart })).toBeVisible();
+			await expect(outcome).toHaveCount(0);
 		});
 
 		test('is operable by keyboard in reading order', async ({ page }) => {
