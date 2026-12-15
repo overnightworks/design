@@ -69,10 +69,11 @@ def assert_render_pass[L: str, K: str, C: str](
 
     `keys` are the app's own catalog keys; the kit's are always checked. `words` is the app's generated `WORDS`, whole;
     the kit's are always compared, and a language the kit does not offer raises a usage error. `root` selects the one
-    region to check, and a selector that matches no element or several raises a usage error. `allow_overflow`
-    selects the regions that may overflow and `user_content` those whose text is not compared with the words. A bare
-    string for `keys`, `allow_overflow` or `user_content` raises a `TypeError`, and so does a page of Playwright's
-    async API. Raises one `AssertionError` that lists every finding with its place.
+    region to check, and a selector that matches no element, several, or one element that is itself hidden raises a
+    usage error. `allow_overflow` selects the regions that may overflow and `user_content` those whose text is not
+    compared with the words. A bare string for `keys`, `allow_overflow` or `user_content` raises a `TypeError`, and so
+    does a page of Playwright's async API.
+    Raises one `AssertionError` that lists every finding with its place.
     """
     script = files("design").joinpath("render-pass.js").read_text(encoding="utf-8")
     options = {

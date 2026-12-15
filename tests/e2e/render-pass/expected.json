@@ -59,6 +59,22 @@
 		"error": "Render pass findings (en):\n- [object Object]: p#object\n- function source: p#arrow\n- function source: p#function-source"
 	},
 	{
+		"name": "the source of a named, anonymous, async or generator function, of a class, and of an arrow with parenthesised parameters or a block body, as written or minified",
+		"show": ["function-sources"],
+		"options": { "language": "en" },
+		"error": "Render pass findings (en):\n- function source: p#named\n- function source: p#anonymous\n- function source: p#async\n- function source: p#generator\n- function source: p#spaced-generator\n- function source: p#default-call\n- function source: p#class\n- function source: p#subclass\n- function source: p#empty-class\n- function source: p#parenthesised\n- function source: p#empty-parentheses\n- function source: p#block\n- function source: p#minified-function\n- function source: p#minified-arrow\n- function source: p#minified-block\n- function source: p#nested-call-function\n- function source: p#string-default-function\n- function source: p#deep-call-function\n- function source: p#nested-call-arrow"
+	},
+	{
+		"name": "prose holding an arrow or a function with no body, a class head with no body and an arrow of one bare parameter with an expression body is no finding",
+		"show": ["function-source-prose"],
+		"options": { "language": "en" }
+	},
+	{
+		"name": "a very long class head with no body is no finding and is decided without time growing with the square of its length",
+		"show": ["long-unfinished-class-head"],
+		"options": { "language": "en" }
+	},
+	{
 		"name": "an overflowing element names the innermost one",
 		"show": ["overflow"],
 		"options": { "language": "en" },
@@ -155,6 +171,30 @@
 		"show": ["root"],
 		"options": { "language": "en", "root": "#nothing" },
 		"usageError": "The render pass root #nothing matches 0 elements, and must match exactly one."
+	},
+	{
+		"name": "a root with display contents is checked, not rejected as hidden",
+		"show": ["contents-root"],
+		"options": { "language": "en", "root": "#display-contents" },
+		"error": "Render pass findings (en):\n- function source: p#source"
+	},
+	{
+		"name": "a root that is hidden by display none is a usage error",
+		"show": ["hidden-root"],
+		"options": { "language": "en", "root": "#display-none" },
+		"usageError": "The render pass root #display-none matches a hidden element, and must match a visible one."
+	},
+	{
+		"name": "a root that is hidden by visibility is a usage error",
+		"show": ["hidden-root"],
+		"options": { "language": "en", "root": "#visibility-hidden" },
+		"usageError": "The render pass root #visibility-hidden matches a hidden element, and must match a visible one."
+	},
+	{
+		"name": "a root inside a display none element is a usage error",
+		"show": ["hidden-root"],
+		"options": { "language": "en", "root": "#hidden-parent" },
+		"usageError": "The render pass root #hidden-parent matches a hidden element, and must match a visible one."
 	},
 	{
 		"name": "a root that matches several elements is a usage error",

@@ -5,9 +5,41 @@
  * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
  */
 
+const functionHead = /\bfunction\s*(?:\*\s*)?(?:[\p{L}\p{N}_$]+\s*)?\(/u;
+const blockStart = /\)\s*\{/;
+const classHead = /\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s*\{|\s+extends\b)/u;
+const functionSourcePatterns = [
+	/\)\s*=>/,
+	/[\p{L}\p{N}_$]\s*=>\s*\{/u
+];
+
+/**
+ * A function declaration's parameter list ends at some `)` followed by `{`. The first head's rest holds every later head's,
+ * so one search past the first head decides, and no head is searched twice.
+ * @param {string} text
+ */
+function holdsFunctionDeclaration(text) {
+	const head = functionHead.exec(text);
+	return head !== null && blockStart.test(text.slice(head.index + head[0].length));
+}
+
+/**
+ * A class head ends in the body's `{` or in `extends`, after which some `{` opens the body. The first head decides: a head
+ * that finds no `{` from it on leaves every later head none either.
+ * @param {string} text
+ */
+function holdsClass(text) {
+	const head = classHead.exec(text);
+	return head !== null && text.includes('{', head.index);
+}
+
 const textProblems = [
-	{ name: '[object Object]', pattern: /\[object Object\]/ },
-	{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
+	{ name: '[object Object]', matches: (/** @type {string} */ text) => text.includes('[object Object]') },
+	{
+		name: 'function source',
+		matches: (/** @type {string} */ text) =>
+			holdsFunctionDeclaration(text) || holdsClass(text) || functionSourcePatterns.some((pattern) => pattern.test(text))
+	}
 ];
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
@@ -32,6 +64,26 @@ function keysIn(text, keySet) {
 /** @param {Element | null | undefined} element */
 function isRendered(element) {
 	return element?.checkVisibility({ visibilityProperty: true });
+}
+
+/**
+ * A hidden element is `display: none` itself or inside such an element, or has `visibility` other than visible; an element
+ * with `display: contents` has no box of its own and is not hidden.
+ * @param {Element} element
+ */
+function isHidden(element) {
+	if (getComputedStyle(element).visibility !== 'visible') {
+		return true;
+	}
+	/** @type {Element | null} */
+	let node = element;
+	while (node !== null) {
+		if (getComputedStyle(node).display === 'none') {
+			return true;
+		}
+		node = node.parentElement;
+	}
+	return false;
 }
 
 /**
@@ -87,7 +139,7 @@ function textFindings(texts, keySet) {
 	return texts.flatMap(({ element, attribute, text }) => [
 		...keysIn(text, keySet).map((key) => `catalog key ${key}${inAttribute(attribute)}: ${place(element)}`),
 		...textProblems
-			.filter(({ pattern }) => attribute === null && pattern.test(text))
+			.filter(({ matches }) => attribute === null && matches(text))
 			.map(({ name }) => `${name}: ${place(element)}`)
 	]);
 }
@@ -325,12 +377,16 @@ function matchersOf(kitWords, words) {
  */
 export default async function renderPass({ language, keys, kitWords, words, root, allowOverflow, userContent }) {
 	await document.fonts.ready;
-	const regions = [...document.querySelectorAll(root ?? ':root')];
+	const selector = root ?? ':root';
+	const regions = [...document.querySelectorAll(selector)];
 	if (regions.length !== 1) {
-		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
+		throw new Error(`The render pass root ${selector} matches ${regions.length} elements, and must match exactly one.`);
+	}
+	const [region] = regions;
+	if (isHidden(region)) {
+		throw new Error(`The render pass root ${selector} matches a hidden element, and must match a visible one.`);
 	}
 	const matchers = matchersOf(kitWords, words);
-	const [region] = regions;
 	const findings = [];
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {

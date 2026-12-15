@@ -355,7 +355,13 @@ One question governs this section: what does a further language add that a test 
     rows and row groups of a table with collapsed borders are measured against the table's border box, because Firefox sizes them
     half a border narrower than their content, while cells and every other element keep their
     own client width; and a document whose scroll width exceeds its client width;
-  - `[object Object]` or a function's source in text;
+  - `[object Object]` or a function's source in text, as `String(fn)` prints it: a `function`
+    source, named or not, `async` or a generator, whose parameter list is followed by `{`; a
+    `class` source with its `{`; an arrow whose parameters are in parentheses or whose body is
+    a block. Prose such as "Settings => Profile" or "the function (see below)" is no finding,
+    and neither is an arrow of one bare parameter with an expression body (`e => e + 1`,
+    `async a=>a`), which prose writes the same way, nor a method shorthand (`m(a){return a}`, a getter, `async m(){}`); prose with a word in parentheses before an arrow, such as
+    "Pick (one) => then continue", is a finding, the price of reporting every parenthesised arrow;
   - a text left in another language: a visible text, or one of the five attributes above, that
     equals after trimming and folding white space a text of another language's words, unless a
     text of the page's own language's words equals it. A word's texts are its catalog texts
@@ -379,8 +385,8 @@ One question governs this section: what does a further language add that a test 
   selected option of a visible select, which is its label; attributes are read on visible
   elements only; a descendant with its own `lang` is still searched. An
   optional root selector limits the check to one region, whose own `lang` must equal the
-  language; a selector that matches no element or several is a usage error, and the page-wide
-  scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.
+  language; a selector that matches no element or several, or one element that is itself hidden (`display: none` or `visibility: hidden`), is a
+  usage error, and the page-wide scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.
   A delegated agent drives the surfaces once when a language is added.
 - **Tested once, outside the app:** the resolver (LANG-16), the generator and the freshness
   check. An app tests only that it calls the resolver and writes `<html lang>`.
