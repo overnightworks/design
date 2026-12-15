@@ -8,6 +8,7 @@
 // without moving any total the comparisons above see.
 import { readFileSync } from 'node:fs';
 
+/** @param {string} file */
 const summaryOf = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const vitest = summaryOf('coverage/unit-summary.json').total.branches;
 const mergedSummary = summaryOf('coverage/coverage-summary.json');
