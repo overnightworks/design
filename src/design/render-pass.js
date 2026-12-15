@@ -103,7 +103,7 @@ function foldWhitespace(text) {
  * a literal brace is doubled.
  */
 
-const writtenNumber = '[0-9]+(?:[.,\\s][0-9]+)*';
+const writtenNumber = String.raw`[0-9]+(?:[.,\s][0-9]+)*`;
 
 /**
  * A template's literal text and its pattern: a `{count}` gap matches a written number, any other gap any text, and
@@ -121,7 +121,7 @@ function parsedTemplate(template) {
 			pattern += piece === '{count}' ? writtenNumber : '.*';
 		} else {
 			text += literal;
-			pattern += literal.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+			pattern += literal.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
 		}
 	}
 	return { text, pattern, hasGap };
