@@ -23,7 +23,7 @@ import {
 } from 'overnightworks-design';
 import HelperChatStub from './HelperChatStub.svelte';
 import MarkedSentence from './MarkedSentence.svelte';
-import { notHearingReasonOf, secondLineReasonOf, shortReasonOf } from './not-hearing-reason.ts';
+import { longWordReasonOf, notHearingReasonOf, secondLineReasonOf, shortReasonOf, threeLinesReasonOf } from './not-hearing-reason.ts';
 
 declare global {
 	interface Window {
@@ -210,12 +210,14 @@ function mountHearingSwitches(variant: string, words: KitWords, language: KitLan
  * Ear marks stacked in a column on a stand-in for a tile, as an app places them. The variant is a comma-separated
  * list: `one` shows a single mark on one's own tile, `two` stacks two agents' marks on another person's tile,
  * `long` shows an agent whose name does not fit, `compact` draws every mark compact, `notHearing` gives the first
- * mark a reason (a long one with `longReason`, one that needs the second line with `twoLines`, a short one with `shortReason`) while the others keep hearing.
+ * mark a reason (a long one with `longReason`, one that needs the second line with `twoLines`, one that needs three with `threeLines`, one unbroken word wider than the tile with `longWord`, a short one with `shortReason`) while the others keep hearing.
  */
-const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason', 'twoLines', 'shortReason'];
+const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason', 'twoLines', 'threeLines', 'longWord', 'shortReason'];
 
 function earReasonOf(flags: Set<string>, language: KitLanguage): string {
 	if (flags.has('shortReason')) return shortReasonOf(language);
+	if (flags.has('longWord')) return longWordReasonOf(language);
+	if (flags.has('threeLines')) return threeLinesReasonOf(language);
 	return flags.has('twoLines') ? secondLineReasonOf(language) : notHearingReasonOf(language, flags.has('longReason'));
 }
 

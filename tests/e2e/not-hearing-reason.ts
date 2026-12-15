@@ -14,6 +14,20 @@ export function secondLineReasonOf(language: KitLanguage): string {
 	return language === 'de' ? 'Sprachdienst belegt' : 'Speech service busy';
 }
 
+/** A reason that needs three lines on a tile, so the pill grows past two. */
+export function threeLinesReasonOf(language: KitLanguage): string {
+	return language === 'de'
+		? 'Der Sprachdienst ist gerade ausgelastet, bitte warte einen Moment.'
+		: 'The speech service is busy right now, please wait a moment.';
+}
+
+/** A reason holding one word wider than any tile, which can only break inside the word. */
+export function longWordReasonOf(language: KitLanguage): string {
+	return language === 'de'
+		? 'Sprachdiensterreichbarkeitspruefungsfehlerbehebungsprotokoll'
+		: 'speech_service_availability_check_failure_recovery_protocol_identifier';
+}
+
 /** A reason short enough to share a line with the agent's name on a tile. */
 export function shortReasonOf(language: KitLanguage): string {
 	return language === 'de' ? 'Belegt' : 'Busy';
