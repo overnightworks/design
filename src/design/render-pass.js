@@ -5,17 +5,12 @@
  * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
  */
 
-const parenthesisDepth = 4;
-const parameterList = Array.from({ length: parenthesisDepth }).reduce(
-	(inner) => String.raw`\((?:[^()]|${inner})*\)`,
-	String.raw`\([^()]*\)`
-);
 const textProblems = [
 	{ name: '[object Object]', patterns: [/\[object Object\]/] },
 	{
 		name: 'function source',
 		patterns: [
-			new RegExp(String.raw`\bfunction(?:\s*\*)?\s*(?:[\p{L}\p{N}_$]+\s*)?${parameterList}\s*\{`, 'u'),
+			/\bfunction(?:\s*\*)?\s*(?:[\p{L}\p{N}_$]+\s*)?\([^]*?\)\s*\{/u,
 			/\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
 			/\)\s*=>/,
 			/[\p{L}\p{N}_$]\s*=>\s*\{/u
