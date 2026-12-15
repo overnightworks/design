@@ -78,7 +78,12 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<p>The function (see below) explains it.</p>
 	<p>Use a function (optional) here.</p>
 	<p>The first class (see below) is free.</p>
+	<p>The class extends further than we plan.</p>
 	<p>e =&gt; e + 1</p>
+</section>
+
+<section hidden data-case="long-unfinished-class-head">
+	<p id="long-class-head"></p>
 </section>
 
 <section hidden data-case="contents-root">
@@ -214,6 +219,7 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 </section>
 
 <script>
+	document.getElementById('long-class-head').textContent = 'class extends' + ' '.repeat(400_000);
 	for (const name of new URLSearchParams(location.search).get('show').split(',')) {
 		document.querySelector(`[data-case="${name}"]`).hidden = false;
 	}

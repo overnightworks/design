@@ -7,8 +7,8 @@
 
 const functionHead = /\bfunction\s*(?:\*\s*)?(?:[\p{L}\p{N}_$]+\s*)?\(/u;
 const blockStart = /\)\s*\{/;
+const classHead = /\bclass(?:\s+[\p{L}\p{N}_$]+)?(\s*\{|\s+extends\b)/u;
 const functionSourcePatterns = [
-	/\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
 	/\)\s*=>/,
 	/[\p{L}\p{N}_$]\s*=>\s*\{/u
 ];
@@ -23,12 +23,22 @@ function holdsFunctionDeclaration(text) {
 	return head !== null && blockStart.test(text.slice(head.index + head[0].length));
 }
 
+/**
+ * A class body opens right after the head, or at some `{` after `extends`. The first head decides: a head that finds no `{`
+ * after it leaves every later head none either.
+ * @param {string} text
+ */
+function holdsClass(text) {
+	const head = classHead.exec(text);
+	return head !== null && (head[1].endsWith('{') || text.includes('{', head.index + head[0].length));
+}
+
 const textProblems = [
 	{ name: '[object Object]', matches: (/** @type {string} */ text) => text.includes('[object Object]') },
 	{
 		name: 'function source',
 		matches: (/** @type {string} */ text) =>
-			holdsFunctionDeclaration(text) || functionSourcePatterns.some((pattern) => pattern.test(text))
+			holdsFunctionDeclaration(text) || holdsClass(text) || functionSourcePatterns.some((pattern) => pattern.test(text))
 	}
 ];
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
