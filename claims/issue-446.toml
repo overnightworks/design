@@ -3,6 +3,6 @@ agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
 role = "builder"
 base = "946ca09139ddf4234795925a11688b85db52deeb"
 branch = "claude/issue-446-the-render-pass-tells-function-source-by"
-scope = ["docs/languages.md", "src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_wheel.py"]
+scope = ["docs/languages.md", "src/design/render-pass.js", "src/design/testing.py", "src/lib/testing.ts", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_wheel.py"]
 opened_commit = "deda12560250c50b7256e736e0c88562b70126cd"
 whole_reason = "One shipped script, its fixture and its document change together."
