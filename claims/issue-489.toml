@@ -1,0 +1,8 @@
+claim_id = "fbb3544080b74dbcb384a8b0fff73e14"
+agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
+role = "builder"
+base = "24f249b28f4ed799acd351512d18bec3e73b40ae"
+branch = "claude/issue-489-the-render-pass-can-allow-an-element-s-o"
+scope = ["docs/languages.md", "src/design/render-pass.js", "src/design/testing.py", "src/lib/testing.test.ts", "src/lib/testing.ts", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_npm_package.py", "tests/e2e/test_wheel.py", "tests/test_testing.py"]
+opened_commit = "51e24115bc2f01e2aebef2e5d955e948d17b7821"
+whole_reason = "One public option split in two: the script, both wrappers, their type and forwarding pins, the fixture and the document change together."
