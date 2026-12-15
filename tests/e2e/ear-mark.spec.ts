@@ -1,7 +1,7 @@
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
 import { colorSchemes, consumerNames, consumerTitle, useConsumer, widths } from './build-consumer.ts';
-import { notHearingReasonOf, secondLineReasonOf } from './not-hearing-reason.ts';
+import { notHearingReasonOf, secondLineReasonOf, threeLinesReasonOf } from './not-hearing-reason.ts';
 import { resolveStyle } from './probe.ts';
 
 const pillOf = (mark: Locator) => mark.locator('.pill');
@@ -15,6 +15,13 @@ async function expectBelowName(mark: Locator): Promise<void> {
 	expect(reason.y + reason.height).toBeLessThanOrEqual(pill.y + pill.height);
 	expect(reason.x).toBeGreaterThanOrEqual(pill.x);
 	expect(reason.x + reason.width).toBeLessThanOrEqual(pill.x + pill.width);
+}
+
+async function expectWholeReason(page: Page, mark: Locator): Promise<void> {
+	const reason = mark.locator('.reason');
+	await expect(reason).toHaveCSS('text-overflow', 'clip');
+	expect(await reason.evaluate((node) => node.scrollWidth === node.clientWidth)).toBe(true);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
 async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
@@ -184,20 +191,35 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`ends a reason wider than its own line in an ellipsis on the second line, inside its column, never cutting the name or title, at ${width} px`, async ({
+			test(`wraps a reason wider than its own line over as many lines as it needs, with no clipping and no sideways scroll, never cutting the name or title, at ${width} px`, async ({
 				page
 			}) => {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, 'one,notHearing,longReason');
 				const mark = page.getByRole('img');
-				const reason = mark.locator('.reason');
-				await expect(reason).toHaveCSS('text-overflow', 'ellipsis');
-				expect(await reason.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
 				await expectInsideColumn(page, mark);
 				const full = en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason: notHearingReasonOf('en', true) });
 				await expect(mark).toHaveAttribute('title', full);
 				await expect(mark).toHaveAccessibleName(full);
+			});
+
+			test(`shows a reason that needs three lines whole, with the disc level with the first line, at ${width} px`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				await open(page, 'one,notHearing,threeLines');
+				const mark = page.getByRole('img');
+				await expect(mark.locator('.reason')).toHaveText(threeLinesReasonOf('en'));
+				await expectWholeReason(page, mark);
+				await expectBelowName(mark);
+				await expectInsideColumn(page, mark);
+				const reason = (await mark.locator('.reason').boundingBox())!;
+				expect(reason.height).toBeGreaterThanOrEqual(3 * 22);
+				const name = (await mark.locator('.line').first().boundingBox())!;
+				const disc = (await discOf(mark).boundingBox())!;
+				expect(Math.abs(name.y + name.height / 2 - (disc.y + disc.height / 2))).toBeLessThanOrEqual(1);
 			});
 
 			test(`puts a reason that fits its own line below the name, unclipped, at ${width} px`, async ({ page }) => {

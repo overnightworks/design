@@ -34,7 +34,7 @@
 <style>
 	.ear-mark {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 6px;
 		width: fit-content;
 		max-width: 100%;
@@ -72,8 +72,10 @@
 	.pill {
 		min-width: 0;
 		overflow: hidden;
+		/* Centres the pill's first line on the 30 px disc, whatever number of lines the pill has. */
+		margin-top: 4px;
 		padding: 0 10px;
-		/* Half the one-line height, so a pill of two lines keeps the same corners. */
+		/* Half the one-line height, so a pill of any number of lines keeps the same corners. */
 		border-radius: 11px;
 		color: var(--on-stage);
 		font-family: var(--font-body);
@@ -83,8 +85,8 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* A not hearing pill breaks between the name and the reason only where they do not fit one line; each part
-	   then ends in an ellipsis only where it alone is wider than the pill. */
+	/* A not hearing pill breaks between the name and the reason only where they do not fit one line. The name then
+	   ends in an ellipsis only where it alone is wider than the pill; the reason wraps over as many lines as it needs. */
 	.pill.with-reason {
 		white-space: normal;
 	}
@@ -97,6 +99,10 @@
 		white-space: nowrap;
 	}
 	.reason {
+		overflow: visible;
+		overflow-wrap: anywhere;
+		text-overflow: clip;
+		white-space: normal;
 		color: var(--on-stage-soft);
 		font-weight: 400;
 	}
