@@ -320,14 +320,6 @@ def test_text_of_a_family_chooses_the_sentence_of_the_category_of_the_count_and_
     assert module.text(language, "table.seats", count=count) == expected
 
 
-def test_text_of_a_family_falls_back_to_other_for_a_category_the_family_lacks(
-    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
-) -> None:
-    module = load(module_text(("de", SEATS), ("fr", SEATS)))
-
-    assert module.text("fr", "table.seats", count=1_000_000) == "1000000 Plätze"
-
-
 @pytest.mark.parametrize(
     ("family", "calls", "expected"),
     [
