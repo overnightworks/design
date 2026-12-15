@@ -126,8 +126,9 @@ export type AgentControlOutcome = 'no-answer' | 'busy' | 'owner-absent';
 /**
  * One row of the agent control. `inviting` is a call under way, `here` an agent in the place and
  * `ended` a call that ended without a seat: the row shows its `outcome` in place of the waiting
- * text for a few seconds, then draws like an `available` row until the app changes it; `onOutcomeEnd`
- * tells the app when that moment comes.
+ * text for a few seconds, then draws like an `available` row when it `callsAgain` and is not drawn
+ * otherwise. The control remembers, per page, which outcome of a row it has shown and does not show
+ * it again until it draws that row in another state or the row carries a different outcome.
  */
 export type AgentRow = {
 	/** Opaque and minted by the app; the kit hands it back to `onCall` and `onSendAway`. */
@@ -141,7 +142,15 @@ export type AgentRow = {
 			/** The stated reason the agent's turns at the place do not answer; absent shows nothing extra. */
 			turnState?: TurnOutcome;
 	  }
-	| { state: 'ended'; outcome: AgentControlOutcome }
+	| {
+			state: 'ended';
+			outcome: AgentControlOutcome;
+			/**
+			 * Whether the agent may be called again once the outcome has shown. The value is the agents
+			 * service's fact: the app passes it on and computes nothing of its own.
+			 */
+			callsAgain: boolean;
+	  }
 );
 
 /** Why a call or a send-away was refused; the same five reasons serve both actions. */
@@ -156,20 +165,22 @@ export type AgentControlRefusal =
  * The panel of rows with which a person calls an agent into a place and asks it to leave again:
  * each row leads with `AiMark`, then the name, then one action, the waiting text or the outcome of a
  * call. Trigger and popover stay with the app. The control holds no state of the call: the app sets
- * `rows` and `refusal` and clears them; its one timer only ends the display of an outcome. Asking to
- * leave takes effect at once, with no confirm step.
+ * `rows` and `refusal` and clears them; its one timer only ends the display of an outcome, and the
+ * app keeps no bookkeeping of outcomes shown. Asking to leave takes effect at once, with no confirm step.
  */
 export interface AgentControlProps {
 	/**
-	 * An empty list draws only the empty sentence, or only the refusal when one is set. The sentence
-	 * is `agent.placeFull` when `full` is set, `agent.empty` otherwise. Rows are drawn unchanged.
+	 * A list with no drawn row, because it is empty or each of its rows is an `ended` row that does
+	 * not call again and has shown its outcome, draws only the empty sentence, or only the refusal
+	 * when one is set. The sentence is `agent.placeFull` when `full` is set, `agent.empty` otherwise.
+	 * Rows are drawn in the given order.
 	 */
 	rows: readonly AgentRow[];
 	/**
 	 * The place holds no further agent. With no rows, the empty sentence says so instead of saying
 	 * that no agent is reachable; with rows, `agent.placeFull` shows once below them. A refusal
 	 * replaces the sentence, so it never stands twice. The app decides when the place is full and
-	 * which rows it lists then.
+	 * which rows it lists then; the sentence below rows follows the drawn rows.
 	 */
 	full?: boolean;
 	/** Called with the row's key by the button of an `available` row. */
@@ -179,13 +190,6 @@ export interface AgentControlProps {
 	 * name and no action, as an `inviting` row shows no button.
 	 */
 	onSendAway?: (key: string) => void;
-	/**
-	 * Called once with the row's key when an `ended` row's outcome has shown for its duration, as the
-	 * row would draw its call key. Inside the call the app may drop the row or change its state, and
-	 * the control then draws what the app passes. Absent, or while the app keeps the row `ended`, the
-	 * row draws like an `available` row.
-	 */
-	onOutcomeEnd?: (key: string) => void;
 	/** Its sentence shows above the rows as an alert until the app clears it. */
 	refusal?: AgentControlRefusal;
 	/** The kit's words in the page's language, from `loadKitWords`. */

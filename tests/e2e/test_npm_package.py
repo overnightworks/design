@@ -446,13 +446,16 @@ export const wordFunction: RenderPassOptions = { language: 'de', words: { de: { 
         ),
         pytest.param(
             "import type { AgentRow } from '{name}';\n"
-            "export const ended: AgentRow = { key: 'k', name: 'N', state: 'ended', outcome: 'busy' };\n"
+            "export const ended: AgentRow = "
+            "{ key: 'k', name: 'N', state: 'ended', outcome: 'busy', callsAgain: true };\n"
             "// @ts-expect-error an ended row names its outcome\n"
-            "export const unnamedOutcome: AgentRow = { key: 'k', name: 'N', state: 'ended' };\n"
+            "export const unnamedOutcome: AgentRow = { key: 'k', name: 'N', state: 'ended', callsAgain: true };\n"
+            "// @ts-expect-error an ended row says whether it calls again\n"
+            "export const unsaidCallsAgain: AgentRow = { key: 'k', name: 'N', state: 'ended', outcome: 'busy' };\n"
             "// @ts-expect-error only an ended row has an outcome\n"
             "export const strayOutcome: AgentRow = { key: 'k', name: 'N', state: 'here', outcome: 'busy' };\n",
             TSC_ARGUMENTS,
-            id="an agent row its outcome only in the ended state",
+            id="an agent row its outcome and callsAgain only in the ended state",
         ),
         pytest.param(
             "import { type HelperChatProps, type HelperHistory, type HelperMessage, type KitWords } from '{name}';\n"
