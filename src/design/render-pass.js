@@ -5,9 +5,18 @@
  * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
  */
 
+const parameterList = String.raw`\((?:[^()]|\([^()]*\))*\)`;
 const textProblems = [
-	{ name: '[object Object]', pattern: /\[object Object\]/ },
-	{ name: 'function source', pattern: /=>|\bfunction\s*\(/ }
+	{ name: '[object Object]', patterns: [/\[object Object\]/] },
+	{
+		name: 'function source',
+		patterns: [
+			new RegExp(String.raw`\bfunction\s*\*?\s*[\p{L}\p{N}_$]*\s*${parameterList}\s*\{`, 'u'),
+			/\bclass(?:\s+(?!extends\b)[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
+			new RegExp(String.raw`${parameterList}\s*=>`),
+			/[\p{L}\p{N}_$]\s*=>\s*\{/u
+		]
+	}
 ];
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
@@ -87,7 +96,7 @@ function textFindings(texts, keySet) {
 	return texts.flatMap(({ element, attribute, text }) => [
 		...keysIn(text, keySet).map((key) => `catalog key ${key}${inAttribute(attribute)}: ${place(element)}`),
 		...textProblems
-			.filter(({ pattern }) => attribute === null && pattern.test(text))
+			.filter(({ patterns }) => attribute === null && patterns.some((pattern) => pattern.test(text)))
 			.map(({ name }) => `${name}: ${place(element)}`)
 	]);
 }
@@ -329,8 +338,11 @@ export default async function renderPass({ language, keys, kitWords, words, root
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${root} matches ${regions.length} elements, and must match exactly one.`);
 	}
-	const matchers = matchersOf(kitWords, words);
 	const [region] = regions;
+	if (!isRendered(region)) {
+		throw new Error(`The render pass root ${root} matches a hidden element, and must match a visible one.`);
+	}
+	const matchers = matchersOf(kitWords, words);
 	const findings = [];
 	const actualLanguage = region.getAttribute('lang');
 	if (actualLanguage !== language) {

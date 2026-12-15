@@ -52,6 +52,36 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	<p id="function-source">function (item) { return item.name; }</p>
 </section>
 
+<section hidden data-case="function-sources">
+	<p id="named">function foo(a) { return a.name; }</p>
+	<p id="anonymous">function(a, b) { return a + b; }</p>
+	<p id="async">async function load(id) { return await fetch(id); }</p>
+	<p id="generator">function* ids() { yield 1; }</p>
+	<p id="spaced-generator">function *ids() { yield 1; }</p>
+	<p id="default-call">function build(a = make()) { return a; }</p>
+	<p id="class">class Seat { constructor(n) { this.n = n; } }</p>
+	<p id="subclass">class Seat extends Base { }</p>
+	<p id="parenthesised">(a, b) =&gt; a + b</p>
+	<p id="empty-parentheses">() =&gt; 1</p>
+	<p id="block">item =&gt; { return item.name; }</p>
+	<p id="minified-function">function a(b,c){return b+c}</p>
+	<p id="minified-arrow">async(a)=&gt;a+1</p>
+	<p id="minified-block">a=&gt;{return a}</p>
+</section>
+
+<section hidden data-case="function-source-prose">
+	<p>Settings =&gt; Profile</p>
+	<p>The function (see below) explains it.</p>
+	<p>Use a function (optional) here.</p>
+	<p>The first class (see below) is free.</p>
+	<p>e =&gt; e + 1</p>
+</section>
+
+<section hidden data-case="hidden-root">
+	<div id="display-none" lang="en" style="display: none;"><p>Hello</p></div>
+	<div id="visibility-hidden" lang="en" style="visibility: hidden;"><p>Hello</p></div>
+</section>
+
 <section hidden data-case="overflow">
 	<div id="outer" style="width: 200px;">
 		<div id="narrow" class="box" style="width: 100px;"><div class="wide"></div></div>
