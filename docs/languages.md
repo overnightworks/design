@@ -360,7 +360,8 @@ One question governs this section: what does a further language add that a test 
     `class` source with its `{`; an arrow whose parameters are in parentheses or whose body is
     a block. Prose such as "Settings => Profile" or "the function (see below)" is no finding,
     and neither is an arrow of one bare parameter with an expression body (`e => e + 1`),
-    which prose writes the same way;
+    which prose writes the same way; prose with a word in parentheses before an arrow, such as
+    "Pick (one) => then continue", is a finding, the price of reporting every parenthesised arrow;
   - a text left in another language: a visible text, or one of the five attributes above, that
     equals after trimming and folding white space a text of another language's words, unless a
     text of the page's own language's words equals it. A word's texts are its catalog texts
@@ -384,7 +385,7 @@ One question governs this section: what does a further language add that a test 
   selected option of a visible select, which is its label; attributes are read on visible
   elements only; a descendant with its own `lang` is still searched. An
   optional root selector limits the check to one region, whose own `lang` must equal the
-  language; a selector that matches no element or several, or one element that is itself hidden, is a
+  language; a selector that matches no element or several, or one element that is itself hidden (`display: none` or `visibility: hidden`), is a
   usage error, and the page-wide scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.
   A delegated agent drives the surfaces once when a language is added.
 - **Tested once, outside the app:** the resolver (LANG-16), the generator and the freshness
