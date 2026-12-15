@@ -100,9 +100,10 @@ def test_the_kits_words_and_the_apps_own_go_whole_and_apart_to_the_script_with_t
 @pytest.mark.parametrize("argument", ["keys", "allow_overflow", "user_content"])
 def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_into_characters(argument: str) -> None:
     page = cast("design.testing.RenderPassPage", None)
+    collection = cast("dict[str, Any]", {argument: "board.title"})
 
     with pytest.raises(TypeError, match=argument):
-        design.testing.assert_render_pass(page, language="de", **cast("dict[str, Any]", {argument: "board.title"}))
+        design.testing.assert_render_pass(page, language="de", **collection)
 
 
 def test_the_public_surface_is_the_render_pass_helper_and_its_sizes() -> None:
