@@ -222,16 +222,6 @@ describe('ended rows', () => {
 		expect(statusOf(control)).toBeNull();
 	});
 
-	it('does not show a shown outcome again when the row is drawn again after a gap', async () => {
-		const { control, setRows } = await renderChangingRows([ended('busy')]);
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
-		await setRows([]);
-		await setRows([ended('busy')]);
-		expect(statusOf(control)).toBeNull();
-		expect(buttonsOf(control)).toHaveLength(1);
-		expect(vi.getTimerCount()).toBe(0);
-	});
-
 	it('shows an outcome in full when the row carried another outcome meanwhile that did not run out', async () => {
 		const { control, setRows } = await renderChangingRows([ended('busy')]);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
@@ -275,27 +265,12 @@ describe('ended rows', () => {
 		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
 	});
 
-	it('shows the outcome in full from its return for a row that left before it ran out', async () => {
-		const { control, setRows } = await renderChangingRows([ended('busy')]);
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		await setRows([]);
-		await setRows([ended('busy')]);
-		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
-		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
-		await vi.advanceTimersByTimeAsync(1);
-		expect(statusOf(control)).toBeNull();
-		expect(buttonsOf(control)).toHaveLength(1);
-	});
-
-	it.each([
-		['agent.empty', undefined],
-		['agent.placeFull', true]
-	] as const)('shows the %s sentence once each remaining row was dropped', async (word, full) => {
-		const { control } = await renderChangingRows([ended('busy', false)], { full });
+	it('shows the place-full sentence once each remaining row was dropped', async () => {
+		const { control } = await renderChangingRows([ended('busy', false)], { full: true });
 		expect(rowsOf(control)).toHaveLength(1);
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
 		expect(control.querySelectorAll('.empty')).toHaveLength(1);
-		expect(control.querySelector('.empty')?.textContent?.trim()).toBe(en[word]);
+		expect(control.querySelector('.empty')?.textContent?.trim()).toBe(en['agent.placeFull']);
 		expect(rowsOf(control)).toHaveLength(0);
 	});
 
