@@ -36,9 +36,16 @@ def target_of(catalog: CatalogBuilder) -> RenderTexts:
 
 
 def type_check(
-    directory: Path, probe: str, target: str = "", *, catalog: SourceCatalog, messages: bool = True, templates: str = ""
+    directory: Path,
+    probe: str,
+    target: str = "",
+    *,
+    catalog: SourceCatalog,
+    messages: bool = True,
+    templates: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    (directory / "templates.ts").write_text(templates, encoding="utf-8")
+    if templates is not None:
+        (directory / "templates.ts").write_text(templates, encoding="utf-8")
     (directory / "de.ts").write_text(render(catalog), encoding="utf-8")
     (directory / "pl.ts").write_text(target, encoding="utf-8")
     (directory / "index.ts").write_text(

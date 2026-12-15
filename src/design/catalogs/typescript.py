@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
     from design.catalogs.catalog import Catalog, LanguageTag, Piece, SourceCatalog, TranslationCatalog
 
+HEADER = "// Generated from the catalogs by design-catalogs. Do not edit."
 # The module is laid out by this renderer; prettier would reflow its objects.
 PRETTIER_IGNORE = "// prettier-ignore"
 # The count is a number; the module formats it with `Intl.NumberFormat` of its own language.
@@ -256,7 +257,7 @@ def render_templates(source: SourceCatalog, translations: Sequence[TranslationCa
         for catalog in catalogs
     )
     return (
-        "// Generated from the catalogs by design-catalogs. Do not edit.\n\n"
+        f"{HEADER}\n\n"
         "export type Template = string | Readonly<Record<string, string>>;\n"
         f"{PRETTIER_IGNORE}\n"
         f"export const templates: Readonly<Record<string, Readonly<Record<string, Template>>>> = {{\n{languages}}};\n"
@@ -284,7 +285,7 @@ def render_loader(source: SourceCatalog, translations: Sequence[LanguageTag], *,
     imports = "".join(f"    {quoted(tag.value)}: () => import({module_specifier(tag)}),\n" for tag in languages)
     imported = "Key, Words" if messages else "Words"
     return (
-        "// Generated from the catalogs by design-catalogs. Do not edit.\n\n"
+        f"{HEADER}\n\n"
         f"import type {{ {imported} }} from {module_specifier(source.language)};\n\n"
         f"export const languages = [{', '.join(quoted(tag.value) for tag in languages)}] as const;\n"
         "export type Language = (typeof languages)[number];\n"
