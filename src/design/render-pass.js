@@ -35,6 +35,14 @@ function isRendered(element) {
 }
 
 /**
+ * @param {Element} element
+ * @param {readonly string[]} selectors
+ */
+function insideAny(element, selectors) {
+	return selectors.some((selector) => element.closest(selector) !== null);
+}
+
+/**
  * Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
  * @param {Element} element
  */
@@ -158,7 +166,7 @@ function languageFindings(texts, language, matchers, userContent) {
 		const folded = foldWhitespace(text);
 		if (
 			!/\p{L}/u.test(folded) ||
-			userContent.some((selector) => element.closest(selector) !== null) ||
+			insideAny(element, userContent) ||
 			matchers.some(({ name, matches }) => name === language && matches(folded))
 		) {
 			return [];
@@ -272,8 +280,7 @@ function overflowsByItself(element, isAllowed) {
  * @param {readonly string[]} allowOverflow
  */
 function overflowFindings(region, allowOverflow) {
-	const isAllowed = (/** @type {Element} */ element) =>
-		allowOverflow.some((selector) => element.closest(selector) !== null);
+	const isAllowed = (/** @type {Element} */ element) => insideAny(element, allowOverflow);
 	const overflowing = [region, ...region.querySelectorAll('*')]
 		.filter((element) => isRendered(element) && !isAllowed(element))
 		.filter((element) => element !== document.documentElement && element.clientWidth > 1)
