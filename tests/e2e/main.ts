@@ -329,9 +329,12 @@ const helperVariants = ['base', 'empty', 'scroll', 'running', 'problem', 'loadin
 /** The languages this page offers; the type check fails when the kit lacks one. */
 const pageLanguages = ['de', 'en'] as const satisfies readonly KitLanguage[];
 
+/** The kit's source language, which the consumer build defines from the kit's declaration. */
+declare const __SOURCE_LANGUAGE__: KitLanguage;
+
 const query = new URLSearchParams(location.search);
-/** The app's side of the kit's words: the loader called with the language the page names, `?lang=`, or en. */
-const pageLanguage = pageLanguages.find((candidate) => candidate === query.get('lang')) ?? 'en';
+/** The app's side of the kit's words: the loader called with the language the page names, `?lang=`, or the source language. */
+const pageLanguage = pageLanguages.find((candidate) => candidate === query.get('lang')) ?? __SOURCE_LANGUAGE__;
 document.documentElement.lang = pageLanguage;
 
 /** The app's side of the theme at load: `?theme=` sets data-theme, as an app does once a person has chosen. */

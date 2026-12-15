@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './coverage.ts';
 import type { Locator, Page } from '@playwright/test';
-import { colorSchemes, consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
+import { colorSchemes, consumerNames, consumerTitle, origin, sourceLanguage, useConsumer, widths } from './build-consumer.ts';
 import { numberOf, reportsOf, resolveStyle, touchTargetFloor } from './probe.ts';
 
 /** Node cannot import a `.svelte` module, so the one owner's constant is read from its source. */
@@ -19,17 +19,17 @@ const davinci = 'Leonardo da Vinci';
 
 for (const consumer of consumerNames) {
 	test.describe(consumerTitle('the agent control', consumer), () => {
-		const { en, route, open: openAt } = useConsumer(consumer);
+		const { words, route, open: openAt } = useConsumer(consumer);
 		let callMozart: string;
 		let askLeonardoToLeave: string;
 		test.beforeAll(() => {
-			callMozart = en['agent.callLabel']({ name: mozart });
-			askLeonardoToLeave = en['agent.askToLeaveLabel']({ name: leonardo });
+			callMozart = words['agent.callLabel']({ name: mozart });
+			askLeonardoToLeave = words['agent.askToLeaveLabel']({ name: leonardo });
 		});
 
 		async function open(page: Page, variant = ''): Promise<void> {
 			await openAt(page, `agents=${variant}`);
-			await expect(page.getByRole('button', { name: en['agent.callLabel']({ name: mozart }) })).toBeVisible();
+			await expect(page.getByRole('button', { name: words['agent.callLabel']({ name: mozart }) })).toBeVisible();
 		}
 
 		async function openWithClockPaused(page: Page, variant: string): Promise<void> {
@@ -58,11 +58,11 @@ for (const consumer of consumerNames) {
 						['border-top-color', 'background-color', 'color']
 					);
 					const alert = page.getByRole('alert');
-					await expect(alert).toHaveText(en['agent.ownerAbsent']);
+					await expect(alert).toHaveText(words['agent.ownerAbsent']);
 					await expect(alert).toHaveCSS('border-top-color', tokens['border-top-color']);
 					await expect(alert).toHaveCSS('background-color', tokens['background-color']);
 
-					const marks = page.getByText(en['aiMark.label'], { exact: true });
+					const marks = page.getByText(words['aiMark.label'], { exact: true });
 					await expect(marks).toHaveCount(3);
 					for (const mark of await marks.all()) {
 						await expect(mark).toHaveCSS('color', tokens.color);
@@ -143,24 +143,24 @@ for (const consumer of consumerNames) {
 					expect(gapToNextName).toBeGreaterThanOrEqual(gapToOwnName + (nameBox!.y - rowBox!.y));
 				}
 				const ownerAway = wrapped[4].getByRole('status');
-				await expect(ownerAway).toHaveText(en['agent.ownerAbsent']);
-				const here = wrapped[5].getByRole('button', { name: en['agent.askToLeaveLabel']({ name: michelangelo }) });
+				await expect(ownerAway).toHaveText(words['agent.ownerAbsent']);
+				const here = wrapped[5].getByRole('button', { name: words['agent.askToLeaveLabel']({ name: michelangelo }) });
 				await expect(here).toBeVisible();
 				const hereTurn = wrapped[6];
-				const turnState = hereTurn.getByText(en['turnState.busy'], { exact: true });
+				const turnState = hereTurn.getByText(words['turnState.busy'], { exact: true });
 				const [turnBox, hereNameBox] = [await turnState.boundingBox(), await nameOf(hereTurn, davinci).boundingBox()];
 				expect(turnBox!.y).toBeLessThan(hereNameBox!.y + hereNameBox!.height);
 				expect(turnBox!.y + turnBox!.height).toBeGreaterThan(hereNameBox!.y);
 				const cut = nameOf(rows[7], leonardo);
 				expect(await fits(cut)).toBe(false);
 				await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
-				await expect(rows[7].getByRole('button', { name: en['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
+				await expect(rows[7].getByRole('button', { name: words['agent.askToLeaveLabel']({ name: leonardo }) })).toBeVisible();
 			});
 		}
 
 		test('sizes the AI mark by the control, not by the font size of its place', async ({ page }) => {
 			await open(page);
-			const mark = page.getByText(en['aiMark.label'], { exact: true }).first();
+			const mark = page.getByText(words['aiMark.label'], { exact: true }).first();
 			const size = () => mark.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 			const before = await size();
 			await page.getByRole('list').evaluate((list) => {
@@ -182,7 +182,7 @@ for (const consumer of consumerNames) {
 		test('gives the waiting row no button and keeps the dots still under reduced motion', async ({ page }) => {
 			await open(page);
 			const waiting = page.getByRole('status');
-			await expect(waiting).toHaveText(en['agent.calling']);
+			await expect(waiting).toHaveText(words['agent.calling']);
 			await expect(waiting.getByRole('button')).toHaveCount(0);
 			const dot = waiting.locator('i').first();
 			await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -209,7 +209,7 @@ for (const consumer of consumerNames) {
 						await page.goto(`${origin}/?agents=${variant}`);
 						const row = page.getByRole('listitem').first();
 						const outcome = row.getByRole('status');
-						await expect(outcome).toHaveText(en[key]);
+						await expect(outcome).toHaveText(words[key]);
 						await expect(row.getByRole('button')).toHaveCount(0);
 						const tokens = await resolveStyle(page, { color: 'var(--text-muted)' }, ['color']);
 						await expect(outcome).toHaveCSS('color', tokens.color);
@@ -231,7 +231,7 @@ for (const consumer of consumerNames) {
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-no-answer`);
 			await expect(page.getByRole('listitem').first().getByRole('status')).toHaveText(
-				en['agent.noAnswer']
+				words['agent.noAnswer']
 			);
 		});
 
@@ -242,7 +242,7 @@ for (const consumer of consumerNames) {
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await route(page.context());
 			await page.goto(`${origin}/?agents=ended-busy`);
-			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			const outcome = page.getByRole('status').filter({ hasText: words['agent.busy'] });
 			await expect(outcome).toBeVisible();
 			const boxBefore = await outcome.boundingBox();
 			expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -251,7 +251,7 @@ for (const consumer of consumerNames) {
 			const call = page.getByRole('button', { name: callMozart });
 			await page.clock.runFor(outcomeMilliseconds);
 			await expect(call).toBeVisible();
-			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toHaveCount(0);
+			await expect(page.getByRole('status').filter({ hasText: words['agent.busy'] })).toHaveCount(0);
 			await call.click();
 			expect(await reportsOf(page)).toEqual(['call:key-mozart']);
 		});
@@ -260,19 +260,19 @@ for (const consumer of consumerNames) {
 			page
 		}) => {
 			await openWithClockPaused(page, 'ended-spent');
-			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+			await expect(page.getByRole('status').filter({ hasText: words['agent.busy'] })).toBeVisible();
 			await page.clock.runFor(outcomeMilliseconds);
 			await expect(page.getByRole('listitem')).toHaveCount(0);
-			await expect(page.getByText(en['agent.empty'])).toBeVisible();
+			await expect(page.getByText(words['agent.empty'])).toBeVisible();
 			await page.reload();
-			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
+			await expect(page.getByRole('status').filter({ hasText: words['agent.busy'] })).toBeVisible();
 		});
 
 		test('does not show a shown outcome again for a row the app lists again after a gap', async ({
 			page
 		}) => {
 			await openWithClockPaused(page, 'ended-gap');
-			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			const outcome = page.getByRole('status').filter({ hasText: words['agent.busy'] });
 			const drop = page.getByRole('button', { name: 'Drop the list' });
 			const list = page.getByRole('button', { name: 'List the ended row' });
 			await expect(outcome).toBeVisible();
@@ -287,7 +287,7 @@ for (const consumer of consumerNames) {
 
 		test('shows the outcome of a row that left before it ran out in full from its return', async ({ page }) => {
 			await openWithClockPaused(page, 'ended-gap');
-			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
+			const outcome = page.getByRole('status').filter({ hasText: words['agent.busy'] });
 			await expect(outcome).toBeVisible();
 			await page.clock.runFor(outcomeMilliseconds - 1000);
 			await page.getByRole('button', { name: 'Drop the list' }).click();
@@ -317,12 +317,12 @@ for (const consumer of consumerNames) {
 			}) => {
 				await page.setViewportSize({ width, height: 800 });
 				await open(page, 'refusal');
-				await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-				await expect(page.getByRole('alert')).toHaveText(en['agent.ownerAbsent']);
-				await expect(page.getByRole('status')).toHaveText(en['agent.calling']);
+				await expect(page.locator('html')).toHaveAttribute('lang', sourceLanguage);
+				await expect(page.getByRole('alert')).toHaveText(words['agent.ownerAbsent']);
+				await expect(page.getByRole('status')).toHaveText(words['agent.calling']);
 				for (const name of [
-					en['agent.callLabel']({ name: mozart }),
-					en['agent.askToLeaveLabel']({ name: leonardo })
+					words['agent.callLabel']({ name: mozart }),
+					words['agent.askToLeaveLabel']({ name: leonardo })
 				]) {
 					const box = (await page.getByRole('button', { name }).boundingBox())!;
 					expect(box.x).toBeGreaterThanOrEqual(0);
@@ -333,14 +333,14 @@ for (const consumer of consumerNames) {
 				).toBe(true);
 				await route(page.context());
 				await page.goto(`${origin}/?agents=empty`);
-				await expect(page.getByText(en['agent.empty'])).toBeVisible();
+				await expect(page.getByText(words['agent.empty'])).toBeVisible();
 			});
 		}
 
 		test('draws only the empty sentence when no agent is listed', async ({ page }) => {
 			await route(page.context());
 			await page.goto(`${origin}/?agents=empty`);
-			await expect(page.getByText(en['agent.empty'])).toBeVisible();
+			await expect(page.getByText(words['agent.empty'])).toBeVisible();
 			await expect(page.getByRole('button')).toHaveCount(0);
 			await expect(page.getByRole('list')).toHaveCount(0);
 		});
@@ -348,8 +348,8 @@ for (const consumer of consumerNames) {
 		test('draws the place-full sentence in place of the empty sentence when the place is full', async ({ page }) => {
 			await route(page.context());
 			await page.goto(`${origin}/?agents=empty-full`);
-			await expect(page.getByText(en['agent.placeFull'])).toBeVisible();
-			await expect(page.getByText(en['agent.empty'])).toHaveCount(0);
+			await expect(page.getByText(words['agent.placeFull'])).toBeVisible();
+			await expect(page.getByText(words['agent.empty'])).toHaveCount(0);
 			await expect(page.getByRole('button')).toHaveCount(0);
 			await expect(page.getByRole('list')).toHaveCount(0);
 		});
@@ -363,7 +363,7 @@ for (const consumer of consumerNames) {
 					await page.setViewportSize({ width, height: 800 });
 					await open(page, 'full');
 					const tokens = await resolveStyle(page, { color: 'var(--text-muted)' }, ['color']);
-					const sentence = page.getByText(en['agent.placeFull']);
+					const sentence = page.getByText(words['agent.placeFull']);
 					await expect(sentence).toHaveCount(1);
 					await expect(sentence).toHaveCSS('color', tokens.color);
 					await expect(page.getByRole('alert')).toHaveCount(0);
@@ -378,8 +378,8 @@ for (const consumer of consumerNames) {
 					await page.emulateMedia({ colorScheme });
 					await page.setViewportSize({ width, height: 800 });
 					await open(page, 'full-place-full');
-					await expect(page.getByRole('alert')).toHaveText(en['agent.placeFull']);
-					await expect(page.getByText(en['agent.placeFull'])).toHaveCount(1);
+					await expect(page.getByRole('alert')).toHaveText(words['agent.placeFull']);
+					await expect(page.getByText(words['agent.placeFull'])).toHaveCount(1);
 					await expect(page.getByRole('list')).toHaveCount(1);
 				});
 			}
@@ -392,9 +392,9 @@ for (const consumer of consumerNames) {
 			test(`draws only the ${variant} refusal, once, when no agent is listed`, async ({ page }) => {
 				await route(page.context());
 				await page.goto(`${origin}/?agents=${variant}`);
-				await expect(page.getByRole('alert')).toHaveText(en[key]);
-				await expect(page.getByText(en[key])).toHaveCount(1);
-				await expect(page.getByText(en['agent.empty'])).toHaveCount(0);
+				await expect(page.getByRole('alert')).toHaveText(words[key]);
+				await expect(page.getByText(words[key])).toHaveCount(1);
+				await expect(page.getByText(words['agent.empty'])).toHaveCount(0);
 				await expect(page.getByRole('button')).toHaveCount(0);
 				await expect(page.getByRole('list')).toHaveCount(0);
 			});
