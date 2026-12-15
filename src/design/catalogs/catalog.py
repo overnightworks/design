@@ -406,6 +406,9 @@ class TranslationCatalog:
     entries: tuple[Entry, ...]
 
 
+type Catalog = SourceCatalog | TranslationCatalog
+
+
 @dataclass(frozen=True)
 class Finding:
     """One broken entry: the catalog file, the key (or the text when there is no key) and what is wrong."""

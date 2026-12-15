@@ -20,9 +20,7 @@ from design.catalogs.catalog import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from design.catalogs.catalog import LanguageTag, Piece, SourceCatalog, TranslationCatalog
-
-    type Catalog = SourceCatalog | TranslationCatalog
+    from design.catalogs.catalog import Catalog, LanguageTag, Piece, SourceCatalog, TranslationCatalog
 
 # The module is laid out by this renderer; prettier would reflow its objects.
 PRETTIER_IGNORE = "// prettier-ignore"

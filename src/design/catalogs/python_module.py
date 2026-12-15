@@ -17,9 +17,7 @@ from design.catalogs.catalog import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
-    from design.catalogs.catalog import LanguageTag, PluralRule, SourceCatalog, TranslationCatalog
-
-    type Catalog = SourceCatalog | TranslationCatalog
+    from design.catalogs.catalog import Catalog, LanguageTag, PluralRule, SourceCatalog, TranslationCatalog
 
 HEADER = "# Generated from the catalogs by design-catalogs. Do not edit."
 # `ruff format` rewrites `repr`'s single quotes and folds a one-element subscript onto one line despite its
