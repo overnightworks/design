@@ -141,8 +141,7 @@ webauth's host contract holds "A person's language" and "The page shell" for the
 - LANG-19: The kit ships its components' words per language as the generator's modules and
   loader. The app loads them with `loadKitWords` for the page's language, as it loads its own,
   and passes them to every kit component; a component reads no language itself. The app passes
-  its generated `Language`, never a literal or a cast, and an app-owned module outside the
-  generated words directory carries the statement `void (languages satisfies readonly KitLanguage[]);`, so
+  its generated `Language`, never a literal or a cast, so
   the app's type check fails when it offers a language the kit lacks.
 - LANG-20 (retired).
 - LANG-21: German is the source language (LANG-6). Wherever this document says "the German
@@ -322,8 +321,8 @@ One question governs this section: what does a further language add that a test 
   - the generated modules and the loader are current.
 
   The type check holds the rest of the key contract: server tokens are typed against the
-  module's key type (LANG-14), and the kit ships every language the app offers, by the statement
-  `void (languages satisfies readonly KitLanguage[]);` (LANG-19).
+  module's key type (LANG-14), and the kit ships every language the app offers, by the app's call of
+  `loadKitWords` with its generated `Language` (LANG-19).
 - **quality's rule** (a) requires the `--check` in the app's CI and the render pass below, and
   (b) owns the scan for literal text in markup, in a text or in a human-readable attribute
   (presentator's `scripts/check_catalog_purity.py` is the reference), with a baseline that
@@ -572,18 +571,9 @@ repositories' tests are its accepted users, only `design.testing` imports it, an
 does not turn `messages` on, so it has no message section.
 
 An app loads the kit's words for the page's language as it loads its own (LANG-19). A
-prerendering `load` serves each language once; an app-owned module beside the generated
-words directory checks that the kit ships every language the app offers. The `void` keeps
-typescript-eslint's `no-unused-expressions` rule quiet, which flags a bare `satisfies`
-statement:
-
-```ts
-// src/lib/languages.ts
-import type { KitLanguage } from "overnightworks-design";
-import { languages } from "./words";
-
-void (languages satisfies readonly KitLanguage[]); // a language the kit lacks fails the type check
-```
+prerendering `load` serves each language once. The type of the `loadKitWords` call checks that
+the kit ships every language the app offers: it takes a `KitLanguage`, so the app's generated
+`Language` fails the type check when the app offers a language the kit lacks:
 
 ```ts
 // src/routes/[language]/+page.ts
