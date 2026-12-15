@@ -5,16 +5,30 @@
  * The function returns one finished line per finding, each with its place; the wrappers join the lines into one error.
  */
 
+const functionHead = /\bfunction\s*(?:\*\s*)?(?:[\p{L}\p{N}_$]+\s*)?\(/u;
+const blockStart = /\)\s*\{/;
+const functionSourcePatterns = [
+	/\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
+	/\)\s*=>/,
+	/[\p{L}\p{N}_$]\s*=>\s*\{/u
+];
+
+/**
+ * A function declaration's parameter list ends at some `)` followed by `{`. The first head's rest holds every later head's,
+ * so one search past the first head decides, and no head is searched twice.
+ * @param {string} text
+ */
+function holdsFunctionDeclaration(text) {
+	const head = functionHead.exec(text);
+	return head !== null && blockStart.test(text.slice(head.index + head[0].length));
+}
+
 const textProblems = [
-	{ name: '[object Object]', patterns: [/\[object Object\]/] },
+	{ name: '[object Object]', matches: (/** @type {string} */ text) => text.includes('[object Object]') },
 	{
 		name: 'function source',
-		patterns: [
-			/\bfunction(?:\s*\*)?\s*(?:[\p{L}\p{N}_$]+\s*)?\([^]*?\)\s*\{/u,
-			/\bclass(?:\s+[\p{L}\p{N}_$]+)?(?:\s+extends\b[^{]*)?\s*\{/u,
-			/\)\s*=>/,
-			/[\p{L}\p{N}_$]\s*=>\s*\{/u
-		]
+		matches: (/** @type {string} */ text) =>
+			holdsFunctionDeclaration(text) || functionSourcePatterns.some((pattern) => pattern.test(text))
 	}
 ];
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
@@ -115,7 +129,7 @@ function textFindings(texts, keySet) {
 	return texts.flatMap(({ element, attribute, text }) => [
 		...keysIn(text, keySet).map((key) => `catalog key ${key}${inAttribute(attribute)}: ${place(element)}`),
 		...textProblems
-			.filter(({ patterns }) => attribute === null && patterns.some((pattern) => pattern.test(text)))
+			.filter(({ matches }) => attribute === null && matches(text))
 			.map(({ name }) => `${name}: ${place(element)}`)
 	]);
 }
