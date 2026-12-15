@@ -549,6 +549,7 @@ with sync_playwright() as playwright:
                 keys=options.get("keys", ()),
                 root=options.get("root"),
                 allow_overflow=options.get("allowOverflow", ()),
+                allow_overflow_with_content=options.get("allowOverflowWithContent", ()),
                 user_content=options.get("userContent", ()),
                 words=options.get("words"),
             )

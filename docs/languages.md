@@ -344,10 +344,19 @@ One question governs this section: what does a further language add that a test 
   - an element whose scroll width exceeds its client width, unless it scrolls by design:
     scroll regions, ellipsis text on a clipping box, elements no wider than 1 px and regions that clip their own
     overflow (`overflow-x: hidden` or `clip`) with no word cut at their edge skip by themselves,
-    and the app names the other regions that may overflow; an element's overflow is named once,
-    on the innermost overflowing element, and an allowed region holds it with the elements it
-    contains: an allowed child's overflow never reports its parent, while a parent that
-    overflows for its own reason, measured without its allowed regions, is still reported; a
+    and the app names the other regions that may overflow, in two options. `allowOverflow`
+    (`allow_overflow`) names boxes: each matched element, as drawn (rotation included), with
+    everything inside it, may reach past every element around it, and no element around it is
+    reported for it, while the box and each element inside it are measured against their own
+    width like any other, so a word wider than its holder is still a finding; rotation alone is
+    none, and the mixed measurement of a rotated box that clips is a named gap. A box's own
+    decoration (a pseudo-element) reaching past it is a finding on the box.
+    `allowOverflowWithContent` (`allow_overflow_with_content`) names regions excused whole: no
+    element inside is measured, which a box with such decoration needs. An element in both is
+    excused whole, an entry that matches nothing does nothing, and a bare string for either is
+    a usage error. An element's overflow is named once, on the innermost overflowing element;
+    a parent that overflows for its own reason, measured without its excused elements, is
+    still reported, also beside an excused box with a finding of its own; a
     descendant that clips or scrolls its own overflow (`overflow-x` hidden, clip,
     auto or scroll) is judged by itself, and what lies below it never counts against a region
     around it, while its own box still does; an ellipsis on a box that does not clip is no

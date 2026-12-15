@@ -95,6 +95,25 @@ function insideAny(element, selectors) {
 }
 
 /**
+ * What an app excuses of an element's overflow: `whole` for an element inside a region that may overflow with its
+ * content, `box` for an element that is itself a region that may overflow, the element and each element inside it
+ * still measured on their own, and `none` for any other element. Both options name an element: it is excused whole.
+ * @typedef {'whole' | 'box' | 'none'} Excuse
+ * @typedef {(element: Element) => Excuse} ExcuseOf
+ * @param {readonly string[]} allowOverflowWithContent
+ * @param {readonly string[]} allowOverflow
+ * @returns {ExcuseOf}
+ */
+function excuseOf(allowOverflowWithContent, allowOverflow) {
+	return (element) => {
+		if (insideAny(element, allowOverflowWithContent)) {
+			return 'whole';
+		}
+		return allowOverflow.some((selector) => element.matches(selector)) ? 'box' : 'none';
+	};
+}
+
+/**
  * Chromium reports every option of a closed select as not visible, yet the selected one is the select's label.
  * @param {Element} element
  */
@@ -275,21 +294,21 @@ function showsOwnOverflowByDesign(element) {
 }
 
 /**
- * The boxes and the texts inside an element, without the subtrees of the allowed regions and without the content
+ * The boxes and the texts inside an element, without the subtrees of the excused elements and without the content
  * of a descendant that clips its own overflow, which still counts with its own box.
  * @param {Element} element
- * @param {(inner: Element) => boolean} isAllowed
+ * @param {ExcuseOf} excuse
  * @returns {Node[]}
  */
-function contentNodes(element, isAllowed) {
+function contentNodes(element, excuse) {
 	return [...element.childNodes].flatMap((node) => {
 		if (node instanceof Text) {
 			return [node];
 		}
-		if (!(node instanceof Element) || isAllowed(node)) {
+		if (!(node instanceof Element) || excuse(node) !== 'none') {
 			return [];
 		}
-		return clipsOwnOverflow(node) ? [node] : [node, ...contentNodes(node, isAllowed)];
+		return clipsOwnOverflow(node) ? [node] : [node, ...contentNodes(node, excuse)];
 	});
 }
 
@@ -307,40 +326,59 @@ function rectsOf(node) {
 }
 
 /**
- * Whether the element's own content, without the allowed regions in it and without the content of the descendants
+ * Whether the element's own content, without the excused elements in it and without the content of the descendants
  * that clip their own overflow, reaches past its box. A region that clips its own overflow hides what lies past its
  * edge, which is a finding only where a word of it is cut.
  * @param {Element} element
- * @param {(inner: Element) => boolean} isAllowed
+ * @param {ExcuseOf} excuse
  */
-function overflowsByItself(element, isAllowed) {
+function overflowsByItself(element, excuse) {
 	const clips = hidesOverflow(element);
-	if (!clips && ![...element.querySelectorAll('*')].some(isAllowed)) {
+	if (!clips && ![...element.querySelectorAll('*')].some((inner) => excuse(inner) !== 'none')) {
 		return true;
 	}
-	const nodes = contentNodes(element, isAllowed).filter(
+	const nodes = contentNodes(element, excuse).filter(
 		(node) => !clips || node instanceof Text || clipsOwnOverflow(/** @type {Element} */ (node))
 	);
 	return pastBox(element, nodes.flatMap(rectsOf));
 }
 
 /**
- * An element holds the overflow of its descendants, so only the innermost one names the cause. An allowed region
- * and what it holds never count, and an element is measured without them: an allowed child never reports its parent,
- * and the parent's own overflow is still reported.
- * @param {Element} region
- * @param {readonly string[]} allowOverflow
+ * Whether an excused box lies between an element and a descendant, which keeps the descendant's overflow from the
+ * element: an excused box does not count toward the elements around it.
+ * @param {Element} outer
+ * @param {Element} inner
+ * @param {ExcuseOf} excuse
  */
-function overflowFindings(region, allowOverflow) {
-	const isAllowed = (/** @type {Element} */ element) => insideAny(element, allowOverflow);
+function excusedBetween(outer, inner, excuse) {
+	for (let node = inner; node !== outer; node = /** @type {Element} */ (node.parentElement)) {
+		if (excuse(node) !== 'none') {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * An element holds the overflow of its descendants, so only the innermost one names the cause. An element inside a
+ * region that may overflow with its content never counts. A region that may overflow itself counts toward no element
+ * around it and is measured like any other: its own findings hide no finding outside it, and the parent's own overflow
+ * is still reported, measured without the excused elements.
+ * @param {Element} region
+ * @param {ExcuseOf} excuse
+ */
+function overflowFindings(region, excuse) {
 	const overflowing = [region, ...region.querySelectorAll('*')]
-		.filter((element) => isRendered(element) && !isAllowed(element))
+		.filter((element) => isRendered(element) && excuse(element) !== 'whole')
 		.filter((element) => element !== document.documentElement && element.clientWidth > 1)
 		.filter((element) => element.scrollWidth > fittingWidth(element))
 		.filter((element) => !showsOwnOverflowByDesign(element))
-		.filter((element) => overflowsByItself(element, isAllowed));
+		.filter((element) => overflowsByItself(element, excuse));
 	return overflowing
-		.filter((outer) => ![...outer.querySelectorAll('*')].some((inner) => overflowing.includes(inner)))
+		.filter(
+			(outer) =>
+				!overflowing.some((inner) => inner !== outer && outer.contains(inner) && !excusedBetween(outer, inner, excuse))
+		)
 		.map((element) => `scroll width ${element.scrollWidth} above client width ${element.clientWidth}: ${place(element)}`);
 }
 
@@ -371,11 +409,21 @@ function matchersOf(kitWords, words) {
  *   words: WordTable,
  *   root: string | null,
  *   allowOverflow: readonly string[],
+ *   allowOverflowWithContent: readonly string[],
  *   userContent: readonly string[]
- * }} options `kitWords` and `words` are the kit's and the app's generated words, whole; the kit's keys are the keys of `kitWords`, `keys` the app's own. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of regions that may overflow, `userContent` those of regions whose text is not compared with the words.
+ * }} options `kitWords` and `words` are the kit's and the app's generated words, whole; the kit's keys are the keys of `kitWords`, `keys` the app's own. `root` is a selector for the one region to check, or null for the whole page. `allowOverflow` lists the selectors of boxes that may reach past their surroundings, each box and the elements inside it still measured on their own width, `allowOverflowWithContent` those of regions that may overflow with everything inside them, `userContent` those of regions whose text is not compared with the words.
  * @returns {Promise<string[]>}
  */
-export default async function renderPass({ language, keys, kitWords, words, root, allowOverflow, userContent }) {
+export default async function renderPass({
+	language,
+	keys,
+	kitWords,
+	words,
+	root,
+	allowOverflow,
+	allowOverflowWithContent,
+	userContent
+}) {
 	await document.fonts.ready;
 	const selector = root ?? ':root';
 	const regions = [...document.querySelectorAll(selector)];
@@ -397,7 +445,7 @@ export default async function renderPass({ language, keys, kitWords, words, root
 	findings.push(
 		...textFindings(texts, keySet),
 		...languageFindings(texts, language, matchers, userContent),
-		...overflowFindings(region, allowOverflow)
+		...overflowFindings(region, excuseOf(allowOverflowWithContent, allowOverflow))
 	);
 	const page = document.documentElement;
 	if (page.scrollWidth > page.clientWidth) {
