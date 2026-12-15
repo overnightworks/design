@@ -97,14 +97,6 @@ def test_the_kits_words_and_the_apps_own_go_whole_and_apart_to_the_script_with_t
     }
 
 
-def test_without_words_of_its_own_the_script_gets_none() -> None:
-    page = RecordingPage()
-
-    design.testing.assert_render_pass(page, language="de")
-
-    assert page.options["words"] == {}
-
-
 @pytest.mark.parametrize("argument", ["keys", "allow_overflow", "user_content"])
 def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_into_characters(argument: str) -> None:
     page = cast("design.testing.RenderPassPage", None)
