@@ -1,0 +1,8 @@
+claim_id = "e2cec4156a244aba866bad7076e1e0f0"
+agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
+role = "builder"
+base = "097889e5c94f417c1aed80e515f6698c73ba186c"
+branch = "claude/issue-521-ear-mark-reason-wraps-fully"
+scope = ["docs/stylesheet.md", "src/lib/EarMark.ssr.test.ts", "src/lib/EarMark.svelte", "tests/e2e/ear-mark.spec.ts", "tests/e2e/not-hearing-reason.ts", "tests/e2e/parts-page.ts"]
+opened_commit = "67bf8e229c8119b2d8e250bb67d5f800e9374659"
+whole_reason = "One component's reason wrap: its style, its parts-page state, its consumer spec and the one stylesheet sentence that states it change together."
