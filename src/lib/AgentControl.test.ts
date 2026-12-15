@@ -232,6 +232,18 @@ describe('ended rows', () => {
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
+	it('shows an outcome in full when the row carried another outcome meanwhile that did not run out', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await setRows([ended('no-answer')]);
+		await vi.advanceTimersByTimeAsync(1000);
+		await setRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		expect(statusOf(control)?.textContent?.trim()).toBe(en['agent.busy']);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(statusOf(control)).toBeNull();
+	});
+
 	it('does not show a shown outcome again when the control is mounted anew', async () => {
 		vi.useFakeTimers();
 		await render({ rows: [ended('busy')] });

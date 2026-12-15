@@ -40,7 +40,7 @@
 
 	// Runs for each drawn row: an ended state not yet shown starts the timer, any change of it stops the
 	// timer, and the end of the timer marks the outcome as shown. A row drawn in another state forgets
-	// what it showed. A row that leaves the list while its timer runs shows its outcome anew on its
+	// what it showed, and a new display replaces what it showed before. A row that leaves the list while its timer runs shows its outcome anew on its
 	// return; the control's unmount while a timer runs counts the outcome as shown.
 	function outcomeTimer(_row: HTMLElement, first: { key: string; outcome: AgentControlOutcome | undefined }) {
 		const { key } = first;
@@ -49,8 +49,10 @@
 		function show(next: AgentControlOutcome | undefined) {
 			outcome = next;
 			if (!next) shownOutcomes.delete(key);
-			else if (!outcomeShown(key, next))
+			else if (!outcomeShown(key, next)) {
+				shownOutcomes.delete(key);
 				running = { outcome: next, timer: setTimeout(() => end(next), outcomeMilliseconds) };
+			}
 		}
 		function end(shownOutcome: AgentControlOutcome) {
 			running = undefined;
