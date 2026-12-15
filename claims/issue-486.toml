@@ -1,7 +1,0 @@
-claim_id = "cfedec95515a48d883971957637f1f4c"
-agent = "Claude b848e466-8d6d-4aff-8c0f-bbac3af7575f"
-role = "builder"
-base = "2fe0a128e99957ca17881e67888a11b3fa982d4b"
-branch = "claude/issue-486-lang-19-s-statement-passes-the-apps-type"
-scope = ["docs/languages.md"]
-opened_commit = "40ab5f3ccf0f0c915b9be1d246ed46df0d586d60"
