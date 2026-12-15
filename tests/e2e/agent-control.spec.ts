@@ -32,6 +32,13 @@ for (const consumer of consumerNames) {
 			await expect(page.getByRole('button', { name: en['agent.callLabel']({ name: mozart }) })).toBeVisible();
 		}
 
+		async function openWithClockPaused(page: Page, variant: string): Promise<void> {
+			await page.clock.install({ time: 0 });
+			await page.clock.pauseAt(1000);
+			await route(page.context());
+			await page.goto(`${origin}/?agents=${variant}`);
+		}
+
 		for (const colorScheme of colorSchemes) {
 			for (const width of widths) {
 				test(`paints the refusal, the marks, the actions and the waiting dots in ${colorScheme} at ${width} px`, async ({
@@ -255,10 +262,7 @@ for (const consumer of consumerNames) {
 		test('draws the empty sentence in place of the only row once an outcome that cannot be called again has shown, and shows it once more after a reload', async ({
 			page
 		}) => {
-			await page.clock.install({ time: 0 });
-			await page.clock.pauseAt(1000);
-			await route(page.context());
-			await page.goto(`${origin}/?agents=ended-spent`);
+			await openWithClockPaused(page, 'ended-spent');
 			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
 			await page.clock.runFor(outcomeMilliseconds);
 			await expect(page.getByRole('listitem')).toHaveCount(0);
@@ -267,13 +271,10 @@ for (const consumer of consumerNames) {
 			await expect(page.getByRole('status').filter({ hasText: en['agent.busy'] })).toBeVisible();
 		});
 
-		test('does not show a shown outcome again for a row the app lists again, and shows an outcome that ran out unseen in full', async ({
+		test('does not show a shown outcome again for a row the app lists again after a gap', async ({
 			page
 		}) => {
-			await page.clock.install({ time: 0 });
-			await page.clock.pauseAt(1000);
-			await route(page.context());
-			await page.goto(`${origin}/?agents=ended-gap`);
+			await openWithClockPaused(page, 'ended-gap');
 			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
 			const drop = page.getByRole('button', { name: 'Drop the list' });
 			const list = page.getByRole('button', { name: 'List the ended row' });
@@ -288,10 +289,7 @@ for (const consumer of consumerNames) {
 		});
 
 		test('shows the outcome of a row that left before it ran out in full from its return', async ({ page }) => {
-			await page.clock.install({ time: 0 });
-			await page.clock.pauseAt(1000);
-			await route(page.context());
-			await page.goto(`${origin}/?agents=ended-gap`);
+			await openWithClockPaused(page, 'ended-gap');
 			const outcome = page.getByRole('status').filter({ hasText: en['agent.busy'] });
 			await expect(outcome).toBeVisible();
 			await page.clock.runFor(outcomeMilliseconds - 1000);

@@ -101,12 +101,12 @@ const agentRows: AgentRow[] = [
  * The variants that end Mozart's call, by the outcome the page passes and whether the agent calls again.
  * The page lists the row as long as it loads, as an app does while its server keeps the outcome.
  */
-const endedVariants: Record<string, { outcome: AgentControlOutcome; callsAgain: boolean }> = {
+const endedVariants: Record<string, { outcome: AgentControlOutcome; callsAgain: boolean; alone?: true; gap?: true }> = {
 	'ended-no-answer': { outcome: 'no-answer', callsAgain: true },
 	'ended-busy': { outcome: 'busy', callsAgain: true },
 	'ended-owner-absent': { outcome: 'owner-absent', callsAgain: true },
-	'ended-spent': { outcome: 'busy', callsAgain: false },
-	'ended-gap': { outcome: 'busy', callsAgain: true }
+	'ended-spent': { outcome: 'busy', callsAgain: false, alone: true },
+	'ended-gap': { outcome: 'busy', callsAgain: true, gap: true }
 };
 
 /** A name that fits a 390 px line alone but not beside an outcome or an action, in every state of a row. */
@@ -128,8 +128,9 @@ function rowsOfVariant(variant: string): AgentRow[] {
 	if (variant === 'fitting-name') return fittingRows;
 	const ended = endedVariants[variant];
 	if (!ended) return agentRows;
-	const row: AgentRow = { key: 'key-mozart', name: 'Mozart', state: 'ended', ...ended };
-	return variant === 'ended-spent' ? [row] : [row, ...agentRows.slice(1)];
+	const { alone, gap: _gap, ...traits } = ended;
+	const row: AgentRow = { key: 'key-mozart', name: 'Mozart', state: 'ended', ...traits };
+	return alone ? [row] : [row, ...agentRows.slice(1)];
 }
 
 function refusalOfVariant(variant: string): AgentControlRefusal | undefined {
@@ -160,7 +161,7 @@ function mountAgentControl(variant: string, words: KitWords): void {
 	knownVariants('agent control', agentVariants, variant);
 	window.reports = [];
 	const listed = new SvelteMap<'rows', AgentRow[]>([['rows', rowsOfVariant(variant)]]);
-	if (variant === 'ended-gap') addGapButtons(listed);
+	if (endedVariants[variant]?.gap) addGapButtons(listed);
 	mount(AgentControl, {
 		target: document.body,
 		props: {
