@@ -1,8 +1,0 @@
-claim_id = "01f23fbd25e04a6fbaedabc18c1306a6"
-agent = "Claude 77ba24de-422e-49e4-b1d4-587d59d69287"
-role = "builder"
-base = "da9b651210025aac1d378a1c8f16e9ba457c2711"
-branch = "fix/december-dependencies"
-scope = ["package.json", "pnpm-lock.yaml", "pyproject.toml", "uv.lock"]
-opened_commit = "e1d9dd5a3bbb06fb4f4debf7568b28fb19007130"
-whole_reason = "The eight open dependency bumps share two lock files, and the two Playwright bumps are only green together."
