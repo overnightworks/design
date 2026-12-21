@@ -1,0 +1,8 @@
+claim_id = "5244b618b3174bd1bbcc17e156c45f30"
+agent = "Claude 77ba24de-422e-49e4-b1d4-587d59d69287"
+role = "builder"
+base = "da9b651210025aac1d378a1c8f16e9ba457c2711"
+branch = "claude/issue-359-agentcontrol-tells-an-inviter-that-someo"
+scope = ["docs/stylesheet.md", "src/catalogs", "src/design/words.py", "src/lib/AgentControl.ssr.test.ts", "src/lib/AgentControl.svelte", "src/lib/AgentControl.test.ts", "src/lib/types.ts", "src/lib/words", "tests/e2e/agent-control.spec.ts", "tests/e2e/main.ts", "tests/e2e/variants.ts"]
+opened_commit = "0be691847f4ee39c50e9c7837108fad318267ac0"
+whole_reason = "One token with its sentence, its generated words and its proof change together."
