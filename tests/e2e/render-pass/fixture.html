@@ -233,6 +233,36 @@ body { margin: 0; font: 16px/1.2 sans-serif; }
 	</div>
 </section>
 
+<section hidden data-case="marked-sentences">
+	<div id="german-marked" lang="de">
+		<p id="anchored">Ask <!----><strong>Anna</strong><!----> now</p>
+		<p id="against-letter">Wait<b>Anna</b>ing</p>
+		<p id="wrapped"><span>Ask <strong>Anna</strong> now</span></p>
+		<p id="with-input">Ask <label class="pick">Anna<input type="file" hidden></label> now</p>
+		<p id="fragment">Ask <strong id="part">Log out</strong> now</p>
+		<p id="twice">Log out<b> now</b></p>
+		<p id="holds-user">Ask <span class="user-content">Anna</span> now</p>
+		<p class="user-content" id="in-user">Ask <b>Anna</b> now</p>
+	</div>
+</section>
+
+<section hidden data-case="marked-sentences-without-finding">
+	<div id="german-marked-clean" lang="de">
+		<p id="own-sentence">Anna <b>jetzt</b> fragen</p>
+		<div id="block">Ask <div>Anna</div> now</div>
+		<p id="one-child"><span>Ask <!---->now</span></p>
+		<p id="unknown-sentence">Ein <b>Satz</b>, den kein Katalog kennt</p>
+	</div>
+</section>
+
+<section hidden data-case="marked-sentence-pieces">
+	<div id="german-marked-pieces" lang="de">
+		<p id="piece-key">Hallo <b>account.logOut</b> dort</p>
+		<p id="piece-object">Hallo <i>[object Object]</i> dort</p>
+		<p id="piece-function">Hallo <code>() =&gt; {}</code> dort</p>
+	</div>
+</section>
+
 <section hidden data-case="clean">
 	<h1>Hello</h1>
 	<p>Text with no key, <em>emphasis</em> and a fitting width.</p>

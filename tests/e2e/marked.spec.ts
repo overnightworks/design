@@ -1,3 +1,4 @@
+import { assertRenderPass } from 'overnightworks-design/testing';
 import { expect, test } from './coverage.ts';
 import { consumerNames, consumerTitle, origin, useConsumer, widths } from './build-consumer.ts';
 
@@ -41,5 +42,17 @@ for (const consumer of consumerNames) {
 				if (width === widths[0]) expect(layout.linkLines).toBeGreaterThan(1);
 			});
 		}
+
+		test('the render pass finds the English sentence left on a German page', async ({ page }) => {
+			await route(page.context());
+			await page.goto(`${origin}/?marked&lang=de`);
+
+			await expect(
+				assertRenderPass(page, {
+					language: 'de',
+					words: { en: { 'app.retire': 'Retire {takes} of this recording; read {rules} before you confirm.' } }
+				})
+			).rejects.toMatchObject({ message: 'Render pass findings (de):\n- text of "en": p#sentence' });
+		});
 	});
 }
