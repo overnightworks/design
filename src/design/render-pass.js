@@ -44,9 +44,13 @@ const textProblems = [
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
 const subpixel = 0.5;
+/** HTML's phrasing content, by element name. */
 const phrasingElements = new Set([
-	'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'button', 'cite', 'code', 'data', 'del', 'dfn', 'em', 'i', 'img', 'input', 'ins',
-	'kbd', 'label', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr'
+	'a', 'abbr', 'area', 'audio', 'b', 'bdi', 'bdo', 'br', 'button', 'canvas', 'cite', 'code', 'data', 'datalist',
+	'del', 'dfn', 'em', 'embed', 'i', 'iframe', 'img', 'input', 'ins', 'kbd', 'label', 'link', 'map', 'mark',
+	'math', 'meta', 'meter', 'noscript', 'object', 'output', 'picture', 'progress', 'q', 'ruby', 's', 'samp',
+	'script', 'select', 'slot', 'small', 'span', 'strong', 'sub', 'sup', 'svg', 'template', 'textarea', 'time',
+	'u', 'var', 'video', 'wbr'
 ]);
 
 /** @param {Element} element */
@@ -149,8 +153,7 @@ function visibleTexts(region) {
 }
 
 /**
- * The visible text nodes with a character that is not white space, in document order, each with every element from its
- * parent up to the region.
+ * The visible text nodes of a region, in document order, each listed under every element from its parent up to the region.
  * @param {Element} region
  * @returns {Map<Element, Text[]>}
  */
@@ -158,13 +161,18 @@ function textNodesByElement(region) {
 	/** @type {Map<Element, Text[]>} */
 	const byElement = new Map();
 	const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
-	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+	for (let node = /** @type {Text | null} */ (walker.nextNode()); node !== null; node = /** @type {Text | null} */ (walker.nextNode())) {
 		const parent = /** @type {Element} */ (node.parentElement);
-		if (!/\S/.test(node.data) || !showsText(parent)) {
+		if (!showsText(parent)) {
 			continue;
 		}
 		for (let holder = parent; ; holder = /** @type {Element} */ (holder.parentElement)) {
-			byElement.set(holder, [...(byElement.get(holder) ?? []), /** @type {Text} */ (node)]);
+			const nodes = byElement.get(holder);
+			if (nodes === undefined) {
+				byElement.set(holder, [node]);
+			} else {
+				nodes.push(node);
+			}
 			if (holder === region) {
 				break;
 			}
@@ -173,24 +181,52 @@ function textNodesByElement(region) {
 	return byElement;
 }
 
+/** @param {Text} node */
+function isNotBlank({ data }) {
+	return /\S/.test(data);
+}
+
 /**
- * The sentences of a region: the text of each element that holds two or more text nodes, only phrasing elements inside
- * it, and no one child holding them all, the nodes joined in document order with nothing between them.
+ * Whether an element holds a sentence: two or more non-blank text nodes that no one child holds all of, and only phrasing
+ * content inside it. What an `svg` or `math` element holds is its own drawing and is not asked.
+ * @param {Element} element
+ * @param {readonly Text[]} nodes
+ */
+function holdsSentence(element, nodes) {
+	const written = nodes.filter(isNotBlank);
+	return (
+		written.length >= 2 &&
+		![...element.children].some((child) => written.every((node) => child.contains(node))) &&
+		[...element.querySelectorAll(':not(svg *, math *)')].every(({ localName }) => phrasingElements.has(localName))
+	);
+}
+
+/**
+ * The sentences of a region: for each non-blank text node, the text of the smallest element around it that holds a
+ * sentence, its nodes, blank ones included, joined in document order with nothing between them.
  * @param {Element} region
  * @returns {{ element: Element, attribute: null, text: string }[]}
  */
 function sentences(region) {
-	return [...textNodesByElement(region)]
-		.filter(([element, nodes]) => {
-			const [first] = nodes;
-			const last = nodes[nodes.length - 1];
-			return (
-				nodes.length >= 2 &&
-				[...element.querySelectorAll('*')].every(({ localName }) => phrasingElements.has(localName)) &&
-				![...element.children].some((child) => child.contains(first) && child.contains(last))
-			);
-		})
-		.map(([element, nodes]) => ({ element, attribute: null, text: nodes.map(({ data }) => data).join('') }));
+	const byElement = textNodesByElement(region);
+	const candidates = new Set(
+		[...byElement].filter(([element, nodes]) => holdsSentence(element, nodes)).map(([element]) => element)
+	);
+	const holders = new Set();
+	for (const node of (byElement.get(region) ?? []).filter(isNotBlank)) {
+		let element = node.parentElement;
+		while (element !== null && !candidates.has(element)) {
+			element = element.parentElement;
+		}
+		if (element !== null) {
+			holders.add(element);
+		}
+	}
+	return [...holders].map((element) => ({
+		element,
+		attribute: null,
+		text: /** @type {Text[]} */ (byElement.get(element)).map(({ data }) => data).join('')
+	}));
 }
 
 /** @param {string | null} attribute */
@@ -274,15 +310,16 @@ function templatesOf(table) {
 }
 
 /**
- * The texts, whole sentences included, that equal a text of another language's words, unless a text of the page's own language's words equals
- * it. A text without a letter and a text inside a region of user content are not compared.
+ * The texts that equal a text of another language's words, unless a text of the page's own language's words equals
+ * it. A text without a letter and a text inside a region of user content are not compared, and an element's line is
+ * named once.
  * @param {ReturnType<typeof visibleTexts>} texts
  * @param {string} language
  * @param {{ name: string, matches: (text: string) => boolean }[]} matchers
  * @param {readonly string[]} userContent
  */
 function languageFindings(texts, language, matchers, userContent) {
-	return texts.flatMap(({ element, attribute, text }) => {
+	const found = texts.flatMap(({ element, attribute, text }) => {
 		const folded = foldWhitespace(text);
 		if (
 			!/\p{L}/u.test(folded) ||
@@ -293,8 +330,11 @@ function languageFindings(texts, language, matchers, userContent) {
 		}
 		return matchers
 			.filter(({ name, matches }) => name !== language && matches(folded))
-			.map(({ name }) => `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}`);
+			.map(({ name }) => ({ element, line: `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}` }));
 	});
+	return found
+		.filter(({ element, line }, index) => found.findIndex((other) => other.element === element && other.line === line) === index)
+		.map(({ line }) => line);
 }
 
 /**
@@ -491,11 +531,9 @@ export default async function renderPass({
 	}
 	const texts = visibleTexts(region);
 	const keySet = new Set([...Object.values(kitWords).flatMap((table) => Object.keys(table)), ...keys]);
-	const textLines = languageFindings(texts, language, matchers, userContent);
 	findings.push(
 		...textFindings(texts, keySet),
-		...textLines,
-		...languageFindings(sentences(region), language, matchers, userContent).filter((line) => !textLines.includes(line)),
+		...languageFindings([...texts, ...sentences(region)], language, matchers, userContent),
 		...overflowFindings(region, excuseOf(allowOverflowWithContent, allowOverflow))
 	);
 	const page = document.documentElement;

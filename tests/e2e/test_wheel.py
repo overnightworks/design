@@ -565,7 +565,7 @@ print(json.dumps(outcomes))
 def test_the_wheels_render_pass_raises_on_the_fixture_page_the_text_the_tarballs_raises(
     installed_package: tuple[Path, Path], wheel_environment: dict[str, str]
 ) -> None:
-    """LANG-8."""
+    """LANG-8, LANG-29, LANG-30, LANG-31."""
     wheel, _ = installed_package
     fixture = REPOSITORY / "tests" / "e2e" / "render-pass"
 
