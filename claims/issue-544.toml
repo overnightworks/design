@@ -3,5 +3,5 @@ agent = "Claude 77ba24de-422e-49e4-b1d4-587d59d69287"
 role = "builder"
 base = "47c5247fd9e5a580aa3d4c6e236f8071c23f62d6"
 branch = "claude/issue-544-playwright-one-dependabot-pr"
-scope = [".github/dependabot.yml"]
+scope = [".github/workflows/ci.yml", "AGENTS.md"]
 opened_commit = "15b4f5a14a6afd6a602a6640f0da65c84f9915e3"
