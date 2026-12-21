@@ -194,7 +194,8 @@ for (const consumer of consumerNames) {
 		const outcomes = [
 			['ended-no-answer', 'agent.noAnswer'],
 			['ended-busy', 'agent.busy'],
-			['ended-owner-absent', 'agent.ownerAbsent']
+			['ended-owner-absent', 'agent.ownerAbsent'],
+			['ended-not-everyone-agreed', 'agent.notEveryoneAgreed']
 		] as const;
 
 		for (const colorScheme of colorSchemes) {

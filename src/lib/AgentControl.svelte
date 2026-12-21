@@ -23,13 +23,15 @@
 		'owner-absent': 'agent.ownerAbsent',
 		'place-full': 'agent.placeFull',
 		'agent-unavailable': 'agent.agentUnavailable',
-		'try-again': 'agent.tryAgain'
+		'try-again': 'agent.tryAgain',
+		'not-everyone-agreed': 'agent.notEveryoneAgreed'
 	} satisfies Record<AgentControlRefusal, keyof KitWords>;
 
 	const outcomeKeys = {
 		'no-answer': 'agent.noAnswer',
 		busy: 'agent.busy',
-		'owner-absent': 'agent.ownerAbsent'
+		'owner-absent': 'agent.ownerAbsent',
+		'not-everyone-agreed': 'agent.notEveryoneAgreed'
 	} satisfies Record<AgentControlOutcome, keyof KitWords>;
 
 	let { rows, full, onCall, onSendAway, refusal, words }: AgentControlProps = $props();

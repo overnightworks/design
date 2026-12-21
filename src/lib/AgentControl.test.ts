@@ -26,7 +26,8 @@ const refusalWords: [AgentControlRefusal, keyof typeof en][] = [
 	['owner-absent', 'agent.ownerAbsent'],
 	['place-full', 'agent.placeFull'],
 	['agent-unavailable', 'agent.agentUnavailable'],
-	['try-again', 'agent.tryAgain']
+	['try-again', 'agent.tryAgain'],
+	['not-everyone-agreed', 'agent.notEveryoneAgreed']
 ];
 const rowsOf = (control: HTMLElement) => [...control.querySelectorAll('li')];
 const buttonsOf = (control: HTMLElement) => [...control.querySelectorAll('button')];
@@ -140,7 +141,7 @@ describe('ended rows', () => {
 		};
 	}
 
-	it.each(['no-answer', 'busy', 'owner-absent'] as const)('hides the icon of the %s outcome from assistive technology', async (outcome) => {
+	it.each(['no-answer', 'busy', 'owner-absent', 'not-everyone-agreed'] as const)('hides the icon of the %s outcome from assistive technology', async (outcome) => {
 		const control = await render({ rows: [ended(outcome)] });
 		expect(statusOf(control)?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
 	});

@@ -131,6 +131,10 @@ msgctxt "agent.tryAgain"
 msgid "Das hat nicht geklappt. Versuch es noch einmal."
 msgstr "That did not work. Please try again."
 
+msgctxt "agent.notEveryoneAgreed"
+msgid "Hier hat jemand Nein zu Agenten gesagt."
+msgstr "Someone here has said no to agents."
+
 msgctxt "hearing.agentMayHearMe"
 msgid "Agent darf mich hören"
 msgstr "Agent may hear me"
