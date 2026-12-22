@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { HelperChat, type HelperHistory, type HelperMessage, type KitWords } from 'overnightworks-design';
+	import { HelperChat, type HelperHistory, type HelperMessage, type KitLanguage, type KitWords } from 'overnightworks-design';
 
 	/** What an app keeps beside the part's own fields: whether its last turn failed. */
 	interface AppMessage extends HelperMessage {
 		readonly failed?: boolean;
 	}
 
-	let { variant, words }: { variant: string; words: KitWords } = $props();
+	let { variant, words, language }: { variant: string; words: KitWords; language: KitLanguage } = $props();
+
+	const stoppedSentences: Record<KitLanguage, string> = { de: 'Mozart hat abgebrochen.', en: 'Mozart stopped.' };
 
 	const pickVariants = ['base', 'many', 'cancelsEscape', 'pickAtEnd'];
 	const people = $derived(
@@ -146,7 +148,9 @@
 
 {#snippet problem({ message }: { message: AppMessage })}
 	{#if message.failed}
-		<p class="problem" role="alert">Mozart stopped. <button type="button" onclick={() => report('retry')}>Try again</button></p>
+		<p class="problem" role="alert">
+			{stoppedSentences[language]} <button type="button" onclick={() => report('retry')}>{words['signIn.tryAgain']}</button>
+		</p>
 	{/if}
 {/snippet}
 

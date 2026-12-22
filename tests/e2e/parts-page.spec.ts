@@ -75,11 +75,7 @@ test.describe('the built parts page', () => {
 							await test.step(`${variant.label}, ${theme}`, async () => {
 								const address = frameAddress(variant, theme, language);
 								await expectFrameRenders(page.frameLocator(`iframe[src="${address}"]`), variant, theme, language);
-								// The stub's problem line is the app's own text, English in every language.
-								await assertRenderPass(await contentFrameAt(page, address), {
-									language: languageOf(variant, language),
-									userContent: ['.problem']
-								});
+								await assertRenderPass(await contentFrameAt(page, address), { language: languageOf(variant, language) });
 							});
 						}
 					}
