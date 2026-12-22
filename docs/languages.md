@@ -409,14 +409,15 @@ Decided by the head.
 
 - LANG-29: A sentence holder is the smallest element with two or more non-blank visible text
   nodes, no one child holding all of them, and only phrasing content by element name inside
-  it (the insides of `svg` and `math` aside). An `svg` or `math` element, and any element
-  inside one, is no sentence holder.
+  it (the insides of `svg` and `math` aside).
 - LANG-30: A sentence is its holder's visible text nodes joined in document order with nothing
   between them, comments ignored. Only the language comparison reads it, under the same gap
   and own-language rules.
 - LANG-31: A sentence finding names the holder, and an element's line prints once. A holder
   inside a user-content region is skipped; one that contains such a region is compared with
   its text joined in.
+- LANG-32: An `svg` or `math` element, and any element inside one, is no sentence holder, so
+  a drawing's labels are never joined into a sentence of their own.
 
 ## Using the generator
 
