@@ -230,8 +230,8 @@ for (const consumer of consumerNames) {
 		test('shows the app’s problem line after the message it belongs to and reports its retry', async ({ page }) => {
 			await open(page, 'problem');
 			const message = messageOf(page, 'I got as far as');
-			await expect(message.getByRole('alert')).toContainText('Mozart stopped.');
-			await message.getByRole('button', { name: 'Try again' }).click();
+			await expect(message.getByRole('alert')).toContainText('Mozart hat abgebrochen.');
+			await message.getByRole('button', { name: words['signIn.tryAgain'], exact: true }).click();
 			expect(await reportsOf(page)).toEqual(['retry']);
 			await expect(messageOf(page, 'Make the second verse').getByRole('alert')).toHaveCount(0);
 		});

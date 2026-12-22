@@ -229,6 +229,30 @@
 		"usageError": "The render pass root #nothing matches 0 elements, and must match exactly one."
 	},
 	{
+		"name": "a selector the browser cannot parse in root is a usage error naming both",
+		"show": ["root"],
+		"options": { "language": "en", "root": "div[" },
+		"usageError": "The render pass root selector div[ is not a selector the browser can parse."
+	},
+	{
+		"name": "a selector the browser cannot parse in allowOverflow is a usage error naming both",
+		"show": ["root"],
+		"options": { "language": "en", "root": "#wordless", "allowOverflow": [".stamp", "div["] },
+		"usageError": "The render pass allowOverflow selector div[ is not a selector the browser can parse."
+	},
+	{
+		"name": "a selector the browser cannot parse in allowOverflowWithContent is a usage error naming both",
+		"show": ["root"],
+		"options": { "language": "en", "root": "#wordless", "allowOverflowWithContent": ["div["] },
+		"usageError": "The render pass allowOverflowWithContent selector div[ is not a selector the browser can parse."
+	},
+	{
+		"name": "a selector the browser cannot parse in userContent is a usage error naming both",
+		"show": ["root"],
+		"options": { "language": "en", "root": "#wordless", "userContent": ["div["] },
+		"usageError": "The render pass userContent selector div[ is not a selector the browser can parse."
+	},
+	{
 		"name": "a root with display contents is checked, not rejected as hidden",
 		"show": ["contents-root"],
 		"options": { "language": "en", "root": "#display-contents" },

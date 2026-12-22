@@ -327,15 +327,13 @@ async function mountTurnState(variant: string, words: KitWords): Promise<void> {
 
 const helperVariants = ['base', 'empty', 'scroll', 'running', 'problem', 'loading', 'failed', 'draft', 'archived', 'many', 'cancelsEscape', 'pickAtEnd'];
 
-/** The languages this page offers; the type check fails when the kit lacks one. */
-const pageLanguages = ['de', 'en'] as const satisfies readonly KitLanguage[];
-
-/** The kit's source language, which the consumer build defines from the kit's declaration. */
+/** The kit's languages and its source language, which the consumer build defines from the kit's generated list. */
+declare const __KIT_LANGUAGES__: readonly [KitLanguage, ...KitLanguage[]];
 declare const __SOURCE_LANGUAGE__: KitLanguage;
 
 const query = new URLSearchParams(location.search);
 /** The app's side of the kit's words: the loader called with the language the page names, `?lang=`, or the source language. */
-const pageLanguage = pageLanguages.find((candidate) => candidate === query.get('lang')) ?? __SOURCE_LANGUAGE__;
+const pageLanguage = __KIT_LANGUAGES__.find((candidate) => candidate === query.get('lang')) ?? __SOURCE_LANGUAGE__;
 document.documentElement.lang = pageLanguage;
 
 /** The app's side of the theme at load: `?theme=` sets data-theme, as an app does once a person has chosen. */
@@ -349,7 +347,7 @@ const markPart = (part: string): void => document.documentElement.setAttribute('
 if (query.has('words')) {
 	markPart('kit-word');
 	const tag = query.get('words');
-	const language = pageLanguages.find((candidate) => candidate === tag) ?? pageLanguages[0];
+	const language = __KIT_LANGUAGES__.find((candidate) => candidate === tag) ?? __KIT_LANGUAGES__[0];
 	document.documentElement.lang = language;
 	void loadKitWords(language).then((words) => {
 		document.body.innerHTML = `<p role="status">${words['account.logOut']}</p>`;
@@ -427,7 +425,11 @@ if (query.has('words')) {
 	window.reports = [];
 	mount(HelperChatStub, {
 		target: document.body,
-		props: { variant: knownVariants('helper chat', helperVariants, query.get('helper') ?? ''), words: await loadKitWords(pageLanguage) }
+		props: {
+			variant: knownVariants('helper chat', helperVariants, query.get('helper') ?? ''),
+			words: await loadKitWords(pageLanguage),
+			language: pageLanguage
+		}
 	});
 } else if (query.has('turn')) {
 	markPart('turn-state');
