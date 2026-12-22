@@ -119,7 +119,7 @@ export async function buildConsumer(
 		configFile: false,
 		logLevel: 'warn',
 		base,
-		define: { __SOURCE_LANGUAGE__: JSON.stringify(sourceLanguage) },
+		define: { __KIT_LANGUAGES__: JSON.stringify(languages), __SOURCE_LANGUAGE__: JSON.stringify(sourceLanguage) },
 		plugins: [
 			svelte(),
 			...(counters

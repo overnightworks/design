@@ -479,6 +479,24 @@ function overflowFindings(region, excuse) {
 }
 
 /**
+ * The browser names no option when it refuses a selector, and would refuse it only once an element is tested against it,
+ * so every selector is parsed before anything is measured.
+ * @param {Record<string, readonly string[]>} selectorsByOption
+ */
+function refuseUnparsableSelectors(selectorsByOption) {
+	const empty = document.createDocumentFragment();
+	for (const [option, selectors] of Object.entries(selectorsByOption)) {
+		for (const selector of selectors) {
+			try {
+				empty.querySelector(selector);
+			} catch {
+				throw new Error(`The render pass ${option} selector ${selector} is not a selector the browser can parse.`);
+			}
+		}
+	}
+}
+
+/**
  * The kit's words and the app's, joined by language, each as one matcher of its texts.
  * A language the kit's words lack is a usage error.
  * @param {WordTable} kitWords
@@ -522,6 +540,7 @@ export default async function renderPass({
 }) {
 	await document.fonts.ready;
 	const selector = root ?? ':root';
+	refuseUnparsableSelectors({ root: [selector], allowOverflow, allowOverflowWithContent, userContent });
 	const regions = [...document.querySelectorAll(selector)];
 	if (regions.length !== 1) {
 		throw new Error(`The render pass root ${selector} matches ${regions.length} elements, and must match exactly one.`);
