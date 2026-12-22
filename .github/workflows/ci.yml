@@ -72,6 +72,7 @@ jobs:
       # loadfile keeps test_npm_package.py on one worker: its pnpm pack runs prepack, which rewrites the shared svelte-dist/.
       - name: Run the package tests
         run: |
+          uv run --frozen playwright install chromium
           uv run --frozen --extra catalogs design-catalogs --check
           uv run --frozen ruff check .
           uv run --frozen ruff format --check .
