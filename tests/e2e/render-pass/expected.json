@@ -282,6 +282,18 @@
 		"error": "Render pass findings (de):\n- text of \"en\": p#left\n- text of \"en\" in aria-label: button#labelled\n- text of \"en\": p#filled"
 	},
 	{
+		"name": "a text of another language with a gap other than the count and no two letters next to each other is no finding; a longer word beside a gap, a one-letter text and a count beside one letter are still found",
+		"show": ["short-texts-beside-gaps"],
+		"options": { "language": "en", "root": "#english-short", "words": { "de": { "app.possessive": "{name}s", "app.split": "{a}s{b}t", "app.ask": "{name} fragen", "app.end": "Ende des Spiels", "app.cross": "x", "app.hours": "{count} h", "app.speed": "{value} m/s", "app.cards": "{name}s {count}" }, "en": { "app.possessive": "{name}’s" } } },
+		"error": "Render pass findings (en):\n- text of \"de\": p#left-ending-in-s\n- text of \"de\": p#gap-beside-a-word\n- text of \"de\": p#one-letter\n- text of \"de\": p#count-and-one-letter"
+	},
+	{
+		"name": "a text of the page's own language with a gap other than the count and no two letters next to each other excuses no text of another language",
+		"show": ["short-texts-beside-gaps"],
+		"options": { "language": "en", "root": "#english-short", "words": { "de": { "app.possessive": "{name}s", "app.split": "{a}s{b}t", "app.ask": "{name} fragen", "app.end": "Ende des Spiels", "app.cross": "x", "app.hours": "{count} h", "app.speed": "{value} m/s", "app.cards": "{name}s {count}" }, "en": { "app.possessive": "{name}’s", "app.seconds": "{seconds}s" } } },
+		"error": "Render pass findings (en):\n- text of \"de\": p#left-ending-in-s\n- text of \"de\": p#gap-beside-a-word\n- text of \"de\": p#one-letter\n- text of \"de\": p#count-and-one-letter"
+	},
+	{
 		"name": "words for a language the kit does not offer are a usage error",
 		"show": ["app-words"],
 		"options": { "language": "de", "root": "#german-app", "words": { "fr": { "app.greeting": "Bonjour" } } },

@@ -377,8 +377,8 @@ One question governs this section: what does a further language add that a test 
     without their markers: the one text of a plain entry and every sentence of a plural family.
     A `{count}` gap matches only a written number (digits, with `.`, `,` and white space
     between them), every other gap any text, and `{{` and `}}` read as single braces. A page
-    text without a letter is skipped, and so is a catalog text with no letter outside its
-    gaps (`{cause}`). The finding reads `text of "<language>": <place>`, for an attribute
+    text without a letter is skipped, and which catalog texts are compared is LANG-33. The
+    finding reads `text of "<language>": <place>`, for an attribute
     `text of "<language>" in <attribute>: <place>`, and prints the place, never the text. Both
     wrappers hand the script the kit's own table whole (`templates` of the package,
     `design.words.WORDS` of the wheel) and, in `words`, the app's own generated table (its
@@ -387,9 +387,11 @@ One question governs this section: what does a further language add that a test 
     hold user content (`userContent`, `user_content`), whose text is not compared, as it names
     the regions that may overflow. Named gaps: English inside a longer text is not found;
     visually hidden text (an `sr-only` span) inside a sentence has a box and joins it; a
-    string gap matches any text, so a short own-language text such as `{seconds}s` exempts every
-    text ending in its letters; nothing stops an app's production code importing its
-    `templates.ts`; and the list of findings has no cap.
+    leftover of a text LANG-33 leaves out, such as `{name}s`, is not found; a sentence that
+    holds a custom element or a `selectedcontent` is not found, since neither is among the
+    phrasing element names (LANG-29); a sentence broken by a `<br>` with no white space beside
+    it is not found, since nothing is joined in its place (LANG-30); nothing stops an app's
+    production code importing its `templates.ts`; and the list of findings has no cap.
 
   Elements without a box and elements with `visibility: hidden` are skipped, except the
   selected option of a visible select, which is its label; attributes are read on visible
@@ -403,7 +405,7 @@ One question governs this section: what does a further language add that a test 
 - **Not tested per language:** flows, permissions, state, and the output of `Intl`.
   The wording of a translation is corrected later as an ordinary change (LANG-6).
 
-### The sentences the render pass compares
+### What the render pass compares
 
 Decided by the head.
 
@@ -418,6 +420,9 @@ Decided by the head.
   its text joined in.
 - LANG-32: An `svg` or `math` element, and any element inside one, is no sentence holder, so
   a drawing's labels are never joined into a sentence of their own.
+- LANG-33: A catalog text with a gap other than `{count}` is compared, as another language's
+  or the page's own, only if two letters stand next to each other outside its gaps. Any other
+  text needs one letter there.
 
 ## Using the generator
 
