@@ -1,5 +1,6 @@
 import json
 import re
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
@@ -8,7 +9,7 @@ import design.testing
 from design.words import WORDS
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 SYNC_PAGE_AND_FRAME = """
 from playwright.sync_api import Frame, Page
@@ -106,6 +107,42 @@ def test_a_bare_string_for_a_collection_of_strings_is_refused_instead_of_split_i
 
     with pytest.raises(TypeError, match=argument):
         design.testing.assert_render_pass(page, language="de", **collection)
+
+
+@pytest.mark.parametrize(
+    ("words", "named"),
+    [
+        pytest.param([], "words is a mapping", id="an_empty_list"),
+        pytest.param("de", "words is a mapping", id="a_bare_string"),
+        pytest.param({"de": []}, r"words\['de'\] is a mapping", id="a_language_without_a_table"),
+        pytest.param({"de": {"app.count": 3}}, r"words\['de'\]\['app.count'\]", id="a_number_for_a_word"),
+        pytest.param(
+            {"de": {"app.songs": {"one": "Ein Lied", "other": 3}}},
+            r"words\['de'\]\['app.songs'\]",
+            id="a_number_for_a_plural_text",
+        ),
+    ],
+)
+def test_words_of_a_wrong_shape_are_refused_naming_the_place_before_the_page_is_asked(
+    words: object, named: str
+) -> None:
+    page = cast("design.testing.RenderPassPage", None)
+    wrong = cast("dict[str, Any]", {"words": words})
+
+    with pytest.raises(TypeError, match=named):
+        design.testing.assert_render_pass(page, language="de", **wrong)
+
+
+@pytest.mark.parametrize(
+    "words",
+    [pytest.param(None, id="none"), pytest.param(MappingProxyType[str, dict[str, str]]({}), id="an_empty_mapping")],
+)
+def test_no_words_of_the_app_hand_the_script_an_empty_table(words: Mapping[str, Mapping[str, str]] | None) -> None:
+    page = RecordingPage()
+
+    design.testing.assert_render_pass(page, language="de", words=words)
+
+    assert page.options["words"] == {}
 
 
 def test_the_public_surface_is_the_render_pass_helper_and_its_sizes() -> None:

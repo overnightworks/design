@@ -383,7 +383,11 @@ One question governs this section: what does a further language add that a test 
     wrappers hand the script the kit's own table whole (`templates` of the package,
     `design.words.WORDS` of the wheel) and, in `words`, the app's own generated table (its
     `templates`, its `WORDS`), whole and apart; the script joins them per language, and
-    words of a language the kit's table lacks are a usage error. The app names the regions that
+    words of a language the kit's table lacks are a usage error, and the wheel's wrapper raises a
+    `TypeError` naming `words`, with the language and key of a wrong entry, for anything but a
+    mapping of languages to mappings of keys to a string or a mapping of plural categories to
+    strings (`None` and an empty mapping mean no words of the app; a TypeScript caller has the
+    type for this). The app names the regions that
     hold user content (`userContent`, `user_content`), whose text is not compared, as it names
     the regions that may overflow. Named gaps: English inside a longer text is not found;
     visually hidden text (an `sr-only` span) inside a sentence has a box and joins it; a
@@ -398,7 +402,11 @@ One question governs this section: what does a further language add that a test 
   elements only; a descendant with its own `lang` is still searched. An
   optional root selector limits the check to one region, whose own `lang` must equal the
   language; a selector that matches no element or several, or one element that is itself hidden (`display: none` or `visibility: hidden`), is a
-  usage error, and the page-wide scroll finding stays page-wide. Every new kind of finding is a breaking release of the kit.
+  usage error, and the page-wide scroll finding stays page-wide. A selector the browser cannot
+  parse, in this option, `allowOverflow`, `allowOverflowWithContent` or `userContent`, is a
+  usage error too, whether or not an element would be tested against it; it names the option,
+  by its TypeScript name in both wrappers, and the selector. Every new kind of finding is a
+  breaking release of the kit.
   A delegated agent drives the surfaces once when a language is added.
 - **Tested once, outside the app:** the resolver (LANG-16), the generator and the freshness
   check. An app tests only that it calls the resolver and writes `<html lang>`.

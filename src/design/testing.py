@@ -7,13 +7,14 @@ A page or frame of Playwright's sync API fits `RenderPassPage`; the async API do
 import inspect
 import json
 import re
+from collections.abc import Mapping
 from importlib.resources import files
-from typing import TYPE_CHECKING, Final, Protocol, TypedDict
+from typing import TYPE_CHECKING, Final, Protocol, TypedDict, cast
 
 from design.words import WORDS
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable
 
 __all__ = ["STANDARD_SIZES", "RenderPassPage", "Size", "assert_render_pass"]
 
@@ -55,6 +56,36 @@ def _listed(values: Iterable[str], argument: str) -> list[str]:
     return [*values]
 
 
+def _app_words(words: object) -> dict[object, object]:
+    """The app's words as plain dicts, so every mapping serialises; any other shape than the script reads is refused."""
+    if words is None:
+        return {}
+    if not isinstance(words, Mapping):
+        message = f"words is a mapping of languages to mappings of keys, not a {type(words).__name__}"
+        raise TypeError(message)
+    tables = cast("Mapping[object, object]", words)
+    return {language: _language_words(language, table) for language, table in tables.items()}
+
+
+def _language_words(language: object, table: object) -> dict[object, object]:
+    if not isinstance(table, Mapping):
+        message = f"words[{language!r}] is a mapping of keys, not a {type(table).__name__}"
+        raise TypeError(message)
+    entries = cast("Mapping[object, object]", table)
+    return {key: _word(language, key, entry) for key, entry in entries.items()}
+
+
+def _word(language: object, key: object, entry: object) -> str | dict[object, object]:
+    if isinstance(entry, str):
+        return entry
+    if isinstance(entry, Mapping):
+        plurals = dict(cast("Mapping[object, object]", entry))
+        if all(isinstance(text, str) for text in plurals.values()):
+            return plurals
+    message = f"words[{language!r}][{key!r}] is a string or a mapping of plural categories to strings, not {entry!r}"
+    raise TypeError(message)
+
+
 def assert_render_pass[L: str, K: str, C: str](
     page: RenderPassPage,
     *,
@@ -76,7 +107,9 @@ def assert_render_pass[L: str, K: str, C: str](
     `allow_overflow_with_content` selects the regions that may overflow with everything inside them, which a box
     whose own decoration reaches past it needs; an element in both is excused whole. `user_content` selects the
     regions whose text is not compared with the words. A bare string for `keys`, `allow_overflow`,
-    `allow_overflow_with_content` or `user_content` raises a `TypeError`, and so does a page of Playwright's async API.
+    `allow_overflow_with_content` or `user_content` raises a `TypeError`, as do `words` of any other shape than
+    languages to keys to a string or plural strings, and a page of Playwright's async API. A selector the browser
+    cannot parse, in any option that takes one, raises a usage error.
     Raises one `AssertionError` that lists every finding with its place.
     """
     script = files("design").joinpath("render-pass.js").read_text(encoding="utf-8")
@@ -84,7 +117,7 @@ def assert_render_pass[L: str, K: str, C: str](
         "language": language,
         "keys": _listed(keys, "keys"),
         "kitWords": WORDS,
-        "words": words or {},
+        "words": _app_words(words),
         "root": root,
         "allowOverflow": _listed(allow_overflow, "allow_overflow"),
         "allowOverflowWithContent": _listed(allow_overflow_with_content, "allow_overflow_with_content"),
