@@ -1,8 +1,0 @@
-claim_id = "a06b71c86551428a850b41ac7f31b28c"
-agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
-role = "builder"
-base = "34d459f6afc4161610c8632106bf2a4dcb18a1ba"
-branch = "claude/issue-552-the-kit-says-how-long-a-seated-agent-rem"
-scope = ["README.md", "docs/stylesheet.md", "src/catalogs", "src/design/words.py", "src/lib/AiMark.test.ts", "src/lib/words", "tests/e2e/test_wheel.py"]
-opened_commit = "b7dd8299d8c140abb8a6a21c379f5b2e551a5c7b"
-whole_reason = "One key, its generated modules, their proof and the two documents that name it change together."
