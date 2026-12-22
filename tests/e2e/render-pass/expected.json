@@ -296,7 +296,7 @@
 	{
 		"name": "a sentence of the page's own language, a block inside it, one child holding every text and a sentence no catalog knows are no finding",
 		"show": ["marked-sentences-without-finding"],
-		"options": {"language": "de", "root": "#german-marked-clean", "words": {"de": {"app.ask": "{name} jetzt fragen", "app.glued": "Warte{name}n"}, "en": {"app.ask": "Ask {name} now", "app.glued": "Wait{name}ing", "app.twice": "Log out now"}}}
+		"options": {"language": "de", "root": "#german-marked-clean", "words": {"de": {"app.ask": "{name} jetzt fragen", "app.glued": "Warte{name}n", "app.borrowed": "Ask {name} now"}, "en": {"app.ask": "Ask {name} now", "app.glued": "Wait{name}ing", "app.twice": "Log out now"}}}
 	},
 	{
 		"name": "a catalog key, an unrendered value and function source inside a sentence stay findings of their own node",
