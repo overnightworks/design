@@ -62,6 +62,10 @@ export const templates: Readonly<Record<string, Readonly<Record<string, Template
         "turnState.budgetSpent": "Budget aufgebraucht",
         "turnState.unavailable": "Gerade gestört",
         "aiMark.label": "AI",
+        "aiMark.keeps": {
+            "one": "merkt sich {count} Tag",
+            "other": "merkt sich {count} Tage",
+        },
         "seatRefusal.notKnownYes": "Hier ist ein Agent dabei. Du kannst dazukommen, sobald du in deinem Konto Ja zu Agenten gesagt hast.",
         "seatRefusal.agentsUnavailable": "Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal.",
     },
@@ -124,6 +128,10 @@ export const templates: Readonly<Record<string, Readonly<Record<string, Template
         "turnState.budgetSpent": "Out of budget",
         "turnState.unavailable": "Not working right now",
         "aiMark.label": "AI",
+        "aiMark.keeps": {
+            "one": "remembers {count} day",
+            "other": "remembers {count} days",
+        },
         "seatRefusal.notKnownYes": "An agent is here. You can join once you have said yes to agents in your account.",
         "seatRefusal.agentsUnavailable": "Agents are unavailable right now, so you cannot join here. Try again in a moment.",
     },

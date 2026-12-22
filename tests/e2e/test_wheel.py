@@ -448,6 +448,25 @@ def test_kit_words_give_the_german_text_of_a_key(
     assert result.stdout.strip() == german
 
 
+@pytest.mark.parametrize(
+    ("language", "days", "sentence"),
+    [
+        ("de", 1, "merkt sich 1 Tag"),
+        ("de", 30, "merkt sich 30 Tage"),
+        ("en", 1, "remembers 1 day"),
+        ("en", 30, "remembers 30 days"),
+    ],
+    ids=["german one day", "german several days", "english one day", "english several days"],
+)
+def test_kit_words_say_how_long_a_seated_agent_remembers(
+    kit_words_probe: Callable[[str], subprocess.CompletedProcess[str]], language: str, days: int, sentence: str
+) -> None:
+    result = kit_words_probe(f"print(words.text('{language}', 'aiMark.keeps', count={days}))")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == sentence
+
+
 def test_kit_words_refuse_an_unknown_key(kit_words_probe: Callable[[str], subprocess.CompletedProcess[str]]) -> None:
     result = kit_words_probe("words.text('de', 'account.noSuchWord')")
 

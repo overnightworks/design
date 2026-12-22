@@ -1,6 +1,7 @@
 import { mount } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import AiMark from './AiMark.svelte';
+import { loadKitWords } from './kitWords.ts';
 import { languages, loadWords } from './words/index.ts';
 import { mountInDocument } from '../support/mountInDocument.ts';
 
@@ -35,5 +36,17 @@ describe('AiMark', () => {
 		const page = await render({}, place);
 		const mark = page.querySelector('span')!;
 		expect(getComputedStyle(mark).borderTopColor).toBe('rgb(10, 20, 30)');
+	});
+});
+
+describe('aiMark.keeps', () => {
+	it.each([
+		{ language: 'de', days: 1, sentence: 'merkt sich 1 Tag' },
+		{ language: 'de', days: 30, sentence: 'merkt sich 30 Tage' },
+		{ language: 'en', days: 1, sentence: 'remembers 1 day' },
+		{ language: 'en', days: 30, sentence: 'remembers 30 days' },
+	] as const)('says in $language for $days that the agent $sentence', async ({ language, days, sentence }) => {
+		const words = await loadKitWords(language);
+		expect(words['aiMark.keeps'](days)).toBe(sentence);
 	});
 });

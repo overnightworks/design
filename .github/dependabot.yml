@@ -19,8 +19,8 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
-    # why: svelte-check does not yet admit TypeScript 7 in its peer range, so a
-    # major bump cannot be installed. This ignore goes when it admits it.
+    # why: the locked @sveltejs/package 3 and its svelte2tsx do not admit TypeScript 7
+    # in their peer ranges. This ignore goes with the move to @sveltejs/package 4.
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
