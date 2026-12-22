@@ -188,13 +188,15 @@ function isNotBlank({ data }) {
 
 /**
  * Whether an element holds a sentence: two or more non-blank text nodes that no one child holds all of, and only phrasing
- * content inside it. What an `svg` or `math` element holds is its own drawing and is not asked.
+ * content inside it. What an `svg` or `math` element holds is its own drawing: neither it nor anything in it holds a
+ * sentence, and it is not asked about the element around it.
  * @param {Element} element
  * @param {readonly Text[]} nodes
  */
 function holdsSentence(element, nodes) {
 	const written = nodes.filter(isNotBlank);
 	return (
+		element.closest('svg, math') === null &&
 		written.length >= 2 &&
 		![...element.children].some((child) => written.every((node) => child.contains(node))) &&
 		[...element.querySelectorAll(':not(svg *, math *)')].every(({ localName }) => phrasingElements.has(localName))
