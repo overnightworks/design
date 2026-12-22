@@ -291,7 +291,7 @@
 		"name": "a sentence of text parts and markers left in English, set against a letter, in a wrapper, around a hidden input or holding a catalog text itself, found once per element; an icon or a space between markers hides none, and two sentences side by side are compared each on its own",
 		"show": ["marked-sentences"],
 		"options": {"language": "de", "root": "#german-marked", "userContent": [".user-content"], "words": {"de": {"app.ask": "{name} jetzt fragen", "app.glued": "Warte{name}n"}, "en": {"app.ask": "Ask {name} now", "app.glued": "Wait{name}ing", "app.twice": "Log out now"}}},
-		"error": "Render pass findings (de):\n- text of \"en\": strong#part\n- text of \"en\": p#twice\n- text of \"en\": p#once\n- text of \"en\": p.same\n- text of \"en\": p.same\n- text of \"en\": p#anchored\n- text of \"en\": p#against-letter\n- text of \"en\": span\n- text of \"en\": p#with-input\n- text of \"en\": p#fragment\n- text of \"en\": p#holds-user\n- text of \"en\": p#spaced\n- text of \"en\": p#with-icon\n- text of \"en\": span#first\n- text of \"en\": span#second"
+		"error": "Render pass findings (de):\n- text of \"en\": strong#part\n- text of \"en\": p#twice\n- text of \"en\": p#once\n- text of \"en\": p.same\n- text of \"en\": p.same\n- text of \"en\": p#anchored\n- text of \"en\": p#against-letter\n- text of \"en\": span\n- text of \"en\": p#with-input\n- text of \"en\": p#hidden-part\n- text of \"en\": p#fragment\n- text of \"en\": p#holds-user\n- text of \"en\": p#spaced\n- text of \"en\": p#with-icon\n- text of \"en\": span#first\n- text of \"en\": span#second"
 	},
 	{
 		"name": "a sentence of the page's own language, a block inside it, one child holding every text and a sentence no catalog knows are no finding",
