@@ -206,8 +206,7 @@ for (const consumer of consumerNames) {
 					}) => {
 						await page.emulateMedia({ colorScheme });
 						await page.setViewportSize({ width, height: 800 });
-						await route(page.context());
-						await page.goto(`${origin}/?agents=${variant}`);
+						await openWithClockPaused(page, variant);
 						const row = page.getByRole('listitem').first();
 						const outcome = row.getByRole('status');
 						await expect(outcome).toHaveText(words[key]);
