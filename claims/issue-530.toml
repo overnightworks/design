@@ -1,0 +1,8 @@
+claim_id = "4898d2938fbd4a83830c3d4bdb34c290"
+agent = "Claude 77ba24de-422e-49e4-b1d4-587d59d69287"
+role = "builder"
+base = "34d459f6afc4161610c8632106bf2a4dcb18a1ba"
+branch = "claude/issue-530-the-render-pass-s-gap-matches-only-what"
+scope = ["docs/languages.md", "src/design/render-pass.js", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_wheel.py"]
+opened_commit = "f66d2decdfbd16a271fe926bb9aa65e311d3c9f0"
+whole_reason = "One matching rule, its document line and its fixture case change together."
