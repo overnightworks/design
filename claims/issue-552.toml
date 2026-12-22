@@ -1,5 +1,5 @@
 claim_id = "a06b71c86551428a850b41ac7f31b28c"
-agent = "Claude 77ba24de-422e-49e4-b1d4-587d59d69287"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
 role = "builder"
 base = "34d459f6afc4161610c8632106bf2a4dcb18a1ba"
 branch = "claude/issue-552-the-kit-says-how-long-a-seated-agent-rem"
