@@ -1,6 +1,8 @@
 // Generated from the de catalog by design-catalogs. Do not edit.
 
 export const language = "de";
+const numberFormat = new Intl.NumberFormat("de");
+const pluralRules = new Intl.PluralRules("de");
 // prettier-ignore
 export type Words = {
     readonly "signIn.loggedOut": string;
@@ -61,6 +63,7 @@ export type Words = {
     readonly "turnState.budgetSpent": string;
     readonly "turnState.unavailable": string;
     readonly "aiMark.label": string;
+    readonly "aiMark.keeps": (count: number) => string;
     readonly "seatRefusal.notKnownYes": readonly (string | { readonly marker: "switch"; readonly text: string })[];
     readonly "seatRefusal.agentsUnavailable": string;
 };
@@ -124,6 +127,14 @@ export const words: Words = {
     "turnState.budgetSpent": "Budget aufgebraucht",
     "turnState.unavailable": "Gerade gestört",
     "aiMark.label": "AI",
+    "aiMark.keeps": (count: number) => ({
+        zero: "merkt sich " + numberFormat.format(count) + " Tage",
+        one: "merkt sich " + numberFormat.format(count) + " Tag",
+        two: "merkt sich " + numberFormat.format(count) + " Tage",
+        few: "merkt sich " + numberFormat.format(count) + " Tage",
+        many: "merkt sich " + numberFormat.format(count) + " Tage",
+        other: "merkt sich " + numberFormat.format(count) + " Tage",
+    })[pluralRules.select(count)],
     "seatRefusal.notKnownYes": ["Hier ist ein Agent dabei. Du kannst dazukommen, sobald du ", { marker: "switch", text: "in deinem Konto" }, " Ja zu Agenten gesagt hast."] as readonly (string | { readonly marker: "switch"; readonly text: string })[],
     "seatRefusal.agentsUnavailable": "Agenten sind gerade nicht verfügbar, darum kannst du hier nicht dazukommen. Versuch es gleich noch einmal.",
 };

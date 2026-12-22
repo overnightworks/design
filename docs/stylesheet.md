@@ -115,6 +115,8 @@ The not hearing look uses no fail colour: "busy" is no failure, the themed `--fa
 
 The tarball's `AiMark` component takes no props: it shows the kit's `aiMark.label`, the text "AI" in every language, so a caller passes nothing and an app's test finds the mark by that key (`loadKitWords` or `design.words.text`), never by the text. Its size is fixed, not relative to the place it stands in.
 
+How many days a seated agent remembers is the kit's plural text `aiMark.keeps`, read as `words["aiMark.keeps"](days)` from `loadKitWords` or as `design.words.text(language, "aiMark.keeps", count=days)`. `AiMark` does not draw it: the app places it, also in the seat's spoken name if it wants it there, and shows no sentence for an accept without a keep period, since it invents none.
+
 Each state has at most one way out: Signed out shows "Log in" and never redirects by itself; No access shows "Log out" (no "Back": the page is reached through the Keycloak redirect chain, so going back returns to Keycloak, which sends a live session straight back here), unless the app passes no log-out form, as inside a call's frame; Login failed shows "Try again"; Signing in shows only "Open in a tab", a link that opens the app in a tab of its own; Window blocked, shown when the browser blocked the sign-in window, shows only the same link.
 
 Which refusal shows which page, and the redirect rule, are in webauth's [Signed out and refused](https://github.com/overnightworks/webauth/blob/main/docs/host-contract.md#signed-out-and-refused).
