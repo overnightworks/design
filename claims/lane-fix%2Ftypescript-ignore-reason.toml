@@ -1,0 +1,7 @@
+claim_id = "9d26f8cacd6640538e2850b2f39a68ec"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "7e9fdcc9480bf5b488b348795f2dd05b8c2ae77a"
+branch = "fix/typescript-ignore-reason"
+scope = [".github/dependabot.yml"]
+opened_commit = "9afc82af89574e2801c461c878b8d2fb19a3e2ac"
