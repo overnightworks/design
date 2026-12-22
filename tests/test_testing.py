@@ -134,15 +134,25 @@ def test_words_of_a_wrong_shape_are_refused_naming_the_place_before_the_page_is_
 
 
 @pytest.mark.parametrize(
-    "words",
-    [pytest.param(None, id="none"), pytest.param(MappingProxyType[str, dict[str, str]]({}), id="an_empty_mapping")],
+    ("words", "handed"),
+    [
+        pytest.param(None, {}, id="none"),
+        pytest.param(MappingProxyType[str, dict[str, str]]({}), {}, id="an_empty_mapping"),
+        pytest.param(
+            MappingProxyType({"de": MappingProxyType({"app.songs": MappingProxyType({"one": "Ein Lied"})})}),
+            {"de": {"app.songs": {"one": "Ein Lied"}}},
+            id="mappings_that_are_no_dicts",
+        ),
+    ],
 )
-def test_no_words_of_the_app_hand_the_script_an_empty_table(words: Mapping[str, Mapping[str, str]] | None) -> None:
+def test_the_apps_words_reach_the_script_as_plain_tables(
+    words: Mapping[str, Mapping[str, str | Mapping[str, str]]] | None, handed: dict[str, object]
+) -> None:
     page = RecordingPage()
 
     design.testing.assert_render_pass(page, language="de", words=words)
 
-    assert page.options["words"] == {}
+    assert page.options["words"] == handed
 
 
 def test_the_public_surface_is_the_render_pass_helper_and_its_sizes() -> None:
