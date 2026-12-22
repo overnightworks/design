@@ -249,10 +249,11 @@ for (const consumer of consumerNames) {
 			expect(icon.x).toBeGreaterThanOrEqual(panel.x);
 			for (const line of lines) {
 				expect(line.left).toBeGreaterThanOrEqual(icon.x + icon.width);
+				expect(line.right).toBeLessThanOrEqual(panel.x + panel.width);
 			}
 		});
 
-		test(`draws the English words of an outcome`, async ({ page }) => {
+		test(`draws the source language words of an outcome`, async ({ page }) => {
 			await openWithClockPaused(page, 'ended-no-answer');
 			await expect(page.getByRole('listitem').first().getByRole('status')).toHaveText(
 				words['agent.noAnswer']
@@ -334,7 +335,7 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`draws the English words in every row, the refusal and the empty sentence at ${width} px`, async ({
+			test(`draws the source language words in every row, the refusal and the empty sentence at ${width} px`, async ({
 				page
 			}) => {
 				await page.setViewportSize({ width, height: 800 });
