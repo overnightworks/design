@@ -1,8 +1,0 @@
-claim_id = "838a5f9029fe46bbac163548da14dbd5"
-agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
-role = "builder"
-base = "62642c112c035005af58d33fa324e7f87fcb26a5"
-branch = "dependabot/npm_and_yarn/svelte-5.61.1"
-scope = ["package.json", "pnpm-lock.yaml"]
-opened_commit = "9464c59a2d5f7e73dc4d3d8f0e29dd0ef21a0f77"
-whole_reason = "Three npm bumps edit the same manifest and lockfile, so they land together."
