@@ -44,6 +44,14 @@ const textProblems = [
 const textAttributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 const buttonInputs = 'input[type=submit i], input[type=button i], input[type=reset i]';
 const subpixel = 0.5;
+/** HTML's phrasing content, by element name. */
+const phrasingElements = new Set([
+	'a', 'abbr', 'area', 'audio', 'b', 'bdi', 'bdo', 'br', 'button', 'canvas', 'cite', 'code', 'data', 'datalist',
+	'del', 'dfn', 'em', 'embed', 'i', 'iframe', 'img', 'input', 'ins', 'kbd', 'label', 'link', 'map', 'mark',
+	'math', 'meta', 'meter', 'noscript', 'object', 'output', 'picture', 'progress', 'q', 'ruby', 's', 'samp',
+	'script', 'select', 'slot', 'small', 'span', 'strong', 'sub', 'sup', 'svg', 'template', 'textarea', 'time',
+	'u', 'var', 'video', 'wbr'
+]);
 
 /** @param {Element} element */
 function place(element) {
@@ -144,6 +152,85 @@ function visibleTexts(region) {
 	return texts;
 }
 
+/**
+ * The visible text nodes of a region, in document order, each listed under every element from its parent up to the region.
+ * @param {Element} region
+ * @returns {Map<Element, Text[]>}
+ */
+function textNodesByElement(region) {
+	/** @type {Map<Element, Text[]>} */
+	const byElement = new Map();
+	const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
+	for (let node = /** @type {Text | null} */ (walker.nextNode()); node !== null; node = /** @type {Text | null} */ (walker.nextNode())) {
+		const parent = /** @type {Element} */ (node.parentElement);
+		if (!showsText(parent)) {
+			continue;
+		}
+		for (let holder = parent; ; holder = /** @type {Element} */ (holder.parentElement)) {
+			const nodes = byElement.get(holder);
+			if (nodes === undefined) {
+				byElement.set(holder, [node]);
+			} else {
+				nodes.push(node);
+			}
+			if (holder === region) {
+				break;
+			}
+		}
+	}
+	return byElement;
+}
+
+/** @param {Text} node */
+function isNotBlank({ data }) {
+	return /\S/.test(data);
+}
+
+/**
+ * Whether an element holds a sentence: two or more non-blank text nodes that no one child holds all of, and only phrasing
+ * content inside it. What an `svg` or `math` element holds is its own drawing: neither it nor anything in it holds a
+ * sentence, and it is not asked about the element around it.
+ * @param {Element} element
+ * @param {readonly Text[]} nodes
+ */
+function holdsSentence(element, nodes) {
+	const written = nodes.filter(isNotBlank);
+	return (
+		element.closest('svg, math') === null &&
+		written.length >= 2 &&
+		![...element.children].some((child) => written.every((node) => child.contains(node))) &&
+		[...element.querySelectorAll(':not(svg *, math *)')].every(({ localName }) => phrasingElements.has(localName))
+	);
+}
+
+/**
+ * The sentences of a region: for each non-blank text node, the text of the smallest element around it that holds a
+ * sentence, its nodes, blank ones included, joined in document order with nothing between them.
+ * @param {Element} region
+ * @returns {{ element: Element, attribute: null, text: string }[]}
+ */
+function sentences(region) {
+	const byElement = textNodesByElement(region);
+	const candidates = new Set(
+		[...byElement].filter(([element, nodes]) => holdsSentence(element, nodes)).map(([element]) => element)
+	);
+	const holders = new Set();
+	for (const node of (byElement.get(region) ?? []).filter(isNotBlank)) {
+		let element = node.parentElement;
+		while (element !== null && !candidates.has(element)) {
+			element = element.parentElement;
+		}
+		if (element !== null) {
+			holders.add(element);
+		}
+	}
+	return [...holders].map((element) => ({
+		element,
+		attribute: null,
+		text: /** @type {Text[]} */ (byElement.get(element)).map(({ data }) => data).join('')
+	}));
+}
+
 /** @param {string | null} attribute */
 function inAttribute(attribute) {
 	return attribute === null ? '' : ` in ${attribute}`;
@@ -226,14 +313,15 @@ function templatesOf(table) {
 
 /**
  * The texts that equal a text of another language's words, unless a text of the page's own language's words equals
- * it. A text without a letter and a text inside a region of user content are not compared.
+ * it. A text without a letter and a text inside a region of user content are not compared, and an element's line is
+ * named once.
  * @param {ReturnType<typeof visibleTexts>} texts
  * @param {string} language
  * @param {{ name: string, matches: (text: string) => boolean }[]} matchers
  * @param {readonly string[]} userContent
  */
 function languageFindings(texts, language, matchers, userContent) {
-	return texts.flatMap(({ element, attribute, text }) => {
+	const found = texts.flatMap(({ element, attribute, text }) => {
 		const folded = foldWhitespace(text);
 		if (
 			!/\p{L}/u.test(folded) ||
@@ -244,8 +332,11 @@ function languageFindings(texts, language, matchers, userContent) {
 		}
 		return matchers
 			.filter(({ name, matches }) => name !== language && matches(folded))
-			.map(({ name }) => `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}`);
+			.map(({ name }) => ({ element, line: `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}` }));
 	});
+	return found
+		.filter(({ element, line }, index) => found.findIndex((other) => other.element === element && other.line === line) === index)
+		.map(({ line }) => line);
 }
 
 /**
@@ -444,7 +535,7 @@ export default async function renderPass({
 	const keySet = new Set([...Object.values(kitWords).flatMap((table) => Object.keys(table)), ...keys]);
 	findings.push(
 		...textFindings(texts, keySet),
-		...languageFindings(texts, language, matchers, userContent),
+		...languageFindings([...texts, ...sentences(region)], language, matchers, userContent),
 		...overflowFindings(region, excuseOf(allowOverflowWithContent, allowOverflow))
 	);
 	const page = document.documentElement;

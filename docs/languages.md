@@ -371,8 +371,8 @@ One question governs this section: what does a further language add that a test 
     and neither is an arrow of one bare parameter with an expression body (`e => e + 1`,
     `async a=>a`), which prose writes the same way, nor a method shorthand (`m(a){return a}`, a getter, `async m(){}`); prose with a word in parentheses before an arrow, such as
     "Pick (one) => then continue", is a finding, the price of reporting every parenthesised arrow;
-  - a text left in another language: a visible text, or one of the five attributes above, that
-    equals after trimming and folding white space a text of another language's words, unless a
+  - a text left in another language: a visible text, a sentence (LANG-29), or one of the five
+    attributes above, that equals after trimming and folding white space a text of another language's words, unless a
     text of the page's own language's words equals it. A word's texts are its catalog texts
     without their markers: the one text of a plain entry and every sentence of a plural family.
     A `{count}` gap matches only a written number (digits, with `.`, `,` and white space
@@ -385,7 +385,8 @@ One question governs this section: what does a further language add that a test 
     `templates`, its `WORDS`), whole and apart; the script joins them per language, and
     words of a language the kit's table lacks are a usage error. The app names the regions that
     hold user content (`userContent`, `user_content`), whose text is not compared, as it names
-    the regions that may overflow. Named gaps: English inside a longer text is not found; a
+    the regions that may overflow. Named gaps: English inside a longer text is not found;
+    visually hidden text (an `sr-only` span) inside a sentence has a box and joins it; a
     string gap matches any text, so a short own-language text such as `{seconds}s` exempts every
     text ending in its letters; nothing stops an app's production code importing its
     `templates.ts`; and the list of findings has no cap.
@@ -401,6 +402,22 @@ One question governs this section: what does a further language add that a test 
   check. An app tests only that it calls the resolver and writes `<html lang>`.
 - **Not tested per language:** flows, permissions, state, and the output of `Intl`.
   The wording of a translation is corrected later as an ordinary change (LANG-6).
+
+### The sentences the render pass compares
+
+Decided by the head.
+
+- LANG-29: A sentence holder is the smallest element with two or more non-blank visible text
+  nodes, no one child holding all of them, and only phrasing content by element name inside
+  it (the insides of `svg` and `math` aside).
+- LANG-30: A sentence is its holder's visible text nodes joined in document order with nothing
+  between them, comments ignored. Only the language comparison reads it, under the same gap
+  and own-language rules.
+- LANG-31: A sentence finding names the holder, and an element's line prints once. A holder
+  inside a user-content region is skipped; one that contains such a region is compared with
+  its text joined in.
+- LANG-32: An `svg` or `math` element, and any element inside one, is no sentence holder, so
+  a drawing's labels are never joined into a sentence of their own.
 
 ## Using the generator
 

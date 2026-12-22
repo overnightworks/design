@@ -1,2 +1,8 @@
 [gate]
 mandatory_jobs = ["checks"]
+
+[[dead.library]]
+module = "design"
+item = "overnightworks/quality#1264"
+date = 2026-12-07
+reason = "board, hopin, quality and skat import the package in their Python code."
