@@ -27,12 +27,17 @@
 		'not-everyone-agreed': 'agent.notEveryoneAgreed'
 	} satisfies Record<AgentControlRefusal, keyof KitWords>;
 
-	const outcomeKeys = {
-		'no-answer': 'agent.noAnswer',
-		busy: 'agent.busy',
-		'owner-absent': 'agent.ownerAbsent',
-		'not-everyone-agreed': 'agent.notEveryoneAgreed'
-	} satisfies Record<AgentControlOutcome, keyof KitWords>;
+	const dial = { cx: 12, cy: 12, r: 9 };
+	const crossedPerson = {
+		circle: { cx: 12, cy: 8, r: 3.5 },
+		path: 'M5 20a7 7 0 0 1 9-6.7M19 19a7 7 0 0 0-1.2-3.3M3 3l18 18'
+	};
+	const outcomeDrawings = {
+		'no-answer': { word: 'agent.noAnswer', circle: dial, path: 'M12 7v5l3 2' },
+		busy: { word: 'agent.busy', circle: dial, path: 'M8 12h8' },
+		'owner-absent': { word: 'agent.ownerAbsent', ...crossedPerson },
+		'not-everyone-agreed': { word: 'agent.notEveryoneAgreed', ...crossedPerson }
+	} satisfies Record<AgentControlOutcome, { word: keyof KitWords; circle: typeof dial; path: string }>;
 
 	let { rows, full, onCall, onSendAway, refusal, words }: AgentControlProps = $props();
 
@@ -111,18 +116,10 @@
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{words['agent.call']}
 						</button>
 					{:else if row.state === 'ended'}
-						<span class="pending" role="status">
-							{#if row.outcome === 'no-answer'}
-								<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-							{:else if row.outcome === 'busy'}
-								<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>
-							{:else}
-								<svg viewBox="0 0 24 24" aria-hidden="true"
-									><circle cx="12" cy="8" r="3.5" /><path
-										d="M5 20a7 7 0 0 1 9-6.7M19 19a7 7 0 0 0-1.2-3.3M3 3l18 18"
-									/></svg
-								>
-							{/if}{words[outcomeKeys[row.outcome]]}
+						{@const drawing = outcomeDrawings[row.outcome]}
+						<span class="pending outcome" role="status">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle {...drawing.circle} /><path d={drawing.path} /></svg
+							>{words[drawing.word]}
 						</span>
 					{:else if row.state === 'inviting'}
 						<span class="pending" role="status">
@@ -243,6 +240,9 @@
 		color: var(--text-muted);
 		font-size: 13px;
 		white-space: nowrap;
+	}
+	.outcome {
+		white-space: normal;
 	}
 	.pending svg {
 		width: 15px;
