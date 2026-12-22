@@ -49,7 +49,8 @@ describe('AgentControl server-rendered in the source language', () => {
 	it.each([
 		['no-answer', 'agent.noAnswer'],
 		['busy', 'agent.busy'],
-		['owner-absent', 'agent.ownerAbsent']
+		['owner-absent', 'agent.ownerAbsent'],
+		['not-everyone-agreed', 'agent.notEveryoneAgreed']
 	] as const)('renders the %s outcome of an ended row as a status without a script', async (outcome, key) => {
 		const words = await loadWords(language);
 		const { body } = render(AgentControl, {
@@ -69,7 +70,8 @@ describe('AgentControl server-rendered in the source language', () => {
 		['owner-absent', 'agent.ownerAbsent'],
 		['place-full', 'agent.placeFull'],
 		['agent-unavailable', 'agent.agentUnavailable'],
-		['try-again', 'agent.tryAgain']
+		['try-again', 'agent.tryAgain'],
+		['not-everyone-agreed', 'agent.notEveryoneAgreed']
 	] as const)('renders the %s refusal as an alert without a script', async (refusal, key) => {
 		const words = await loadWords(language);
 		const { body } = render(AgentControl, {

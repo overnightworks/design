@@ -35,6 +35,7 @@ const translated = {
     "agent.placeFull": "There is no room here for another agent.",
     "agent.agentUnavailable": "The agent is not reachable right now.",
     "agent.tryAgain": "That did not work. Please try again.",
+    "agent.notEveryoneAgreed": "Someone here has said no to agents.",
     "hearing.agentMayHearMe": "Agent may hear me",
     "hearing.iWantToHearAgent": "I want to hear the agent",
     "hearing.seeShort": "See",

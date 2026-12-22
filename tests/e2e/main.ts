@@ -105,6 +105,7 @@ const endedVariants: Record<string, { outcome: AgentControlOutcome; callsAgain: 
 	'ended-no-answer': { outcome: 'no-answer', callsAgain: true },
 	'ended-busy': { outcome: 'busy', callsAgain: true },
 	'ended-owner-absent': { outcome: 'owner-absent', callsAgain: true },
+	'ended-not-everyone-agreed': { outcome: 'not-everyone-agreed', callsAgain: true },
 	'ended-spent': { outcome: 'busy', callsAgain: false, alone: true },
 	'ended-gap': { outcome: 'busy', callsAgain: true, gap: true }
 };

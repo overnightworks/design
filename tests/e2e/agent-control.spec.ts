@@ -194,7 +194,8 @@ for (const consumer of consumerNames) {
 		const outcomes = [
 			['ended-no-answer', 'agent.noAnswer'],
 			['ended-busy', 'agent.busy'],
-			['ended-owner-absent', 'agent.ownerAbsent']
+			['ended-owner-absent', 'agent.ownerAbsent'],
+			['ended-not-everyone-agreed', 'agent.notEveryoneAgreed']
 		] as const;
 
 		for (const colorScheme of colorSchemes) {
@@ -205,8 +206,7 @@ for (const consumer of consumerNames) {
 					}) => {
 						await page.emulateMedia({ colorScheme });
 						await page.setViewportSize({ width, height: 800 });
-						await route(page.context());
-						await page.goto(`${origin}/?agents=${variant}`);
+						await openWithClockPaused(page, variant);
 						const row = page.getByRole('listitem').first();
 						const outcome = row.getByRole('status');
 						await expect(outcome).toHaveText(words[key]);
@@ -227,9 +227,34 @@ for (const consumer of consumerNames) {
 			}
 		}
 
-		test(`draws the English words of an outcome`, async ({ page }) => {
-			await route(page.context());
-			await page.goto(`${origin}/?agents=ended-no-answer`);
+		test('keeps an outcome inside a narrow panel, its text beside the icon', async ({
+			page
+		}) => {
+			await openWithClockPaused(page, 'ended-not-everyone-agreed');
+			const list = page.getByRole('list');
+			await list.evaluate((node) => {
+				node.closest('div')!.style.width = '280px';
+			});
+			const outcome = page.getByRole('listitem').first().getByRole('status');
+			await expect(outcome).toHaveText(words['agent.notEveryoneAgreed']);
+			const panel = (await list.boundingBox())!;
+			const icon = (await outcome.locator('svg').boundingBox())!;
+			const lines = await outcome.evaluate((node) => {
+				const range = document.createRange();
+				range.selectNodeContents([...node.childNodes].find((child) => child.textContent?.trim())!);
+				return [...range.getClientRects()].map(({ left, right }) => ({ left, right }));
+			});
+			const box = (await outcome.boundingBox())!;
+			expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+			expect(icon.x).toBeGreaterThanOrEqual(panel.x);
+			for (const line of lines) {
+				expect(line.left).toBeGreaterThanOrEqual(icon.x + icon.width);
+				expect(line.right).toBeLessThanOrEqual(panel.x + panel.width);
+			}
+		});
+
+		test(`draws the source language words of an outcome`, async ({ page }) => {
+			await openWithClockPaused(page, 'ended-no-answer');
 			await expect(page.getByRole('listitem').first().getByRole('status')).toHaveText(
 				words['agent.noAnswer']
 			);
@@ -238,10 +263,8 @@ for (const consumer of consumerNames) {
 		test('shows the outcome still under reduced motion, clears it, draws the row callable again and reports the call', async ({
 			page
 		}) => {
-			await page.clock.install();
 			await page.emulateMedia({ reducedMotion: 'reduce' });
-			await route(page.context());
-			await page.goto(`${origin}/?agents=ended-busy`);
+			await openWithClockPaused(page, 'ended-busy');
 			const outcome = page.getByRole('status').filter({ hasText: words['agent.busy'] });
 			await expect(outcome).toBeVisible();
 			const boxBefore = await outcome.boundingBox();
@@ -312,7 +335,7 @@ for (const consumer of consumerNames) {
 		});
 
 		for (const width of widths) {
-			test(`draws the English words in every row, the refusal and the empty sentence at ${width} px`, async ({
+			test(`draws the source language words in every row, the refusal and the empty sentence at ${width} px`, async ({
 				page
 			}) => {
 				await page.setViewportSize({ width, height: 800 });

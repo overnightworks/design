@@ -35,6 +35,7 @@ export type Words = {
     readonly "agent.placeFull": string;
     readonly "agent.agentUnavailable": string;
     readonly "agent.tryAgain": string;
+    readonly "agent.notEveryoneAgreed": string;
     readonly "hearing.agentMayHearMe": string;
     readonly "hearing.iWantToHearAgent": string;
     readonly "hearing.seeShort": string;
@@ -97,6 +98,7 @@ export const words: Words = {
     "agent.placeFull": "Hier ist kein Platz für einen weiteren Agenten.",
     "agent.agentUnavailable": "Der Agent ist gerade nicht erreichbar.",
     "agent.tryAgain": "Das hat nicht geklappt. Versuch es noch einmal.",
+    "agent.notEveryoneAgreed": "Hier hat jemand Nein zu Agenten gesagt.",
     "hearing.agentMayHearMe": "Agent darf mich hören",
     "hearing.iWantToHearAgent": "Ich will den Agenten hören",
     "hearing.seeShort": "Sehen",
