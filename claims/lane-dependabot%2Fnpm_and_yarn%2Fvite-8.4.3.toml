@@ -1,0 +1,8 @@
+claim_id = "707d56dc44b148bba1ddfb177dcb1065"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "a3b5b6585b8893359d835b1cd26561c3207d53be"
+branch = "dependabot/npm_and_yarn/vite-8.4.3"
+scope = ["package.json", "pnpm-lock.yaml"]
+opened_commit = "9896157864dfa2b94ee7004b23d33c344d2cf5a4"
+whole_reason = "Two npm bumps edit the same manifest and lockfile, so they land together."
