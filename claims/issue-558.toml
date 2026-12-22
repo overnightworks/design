@@ -1,8 +1,0 @@
-claim_id = "7c442582149d429c9f7a48f8671877f1"
-agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
-role = "builder"
-base = "f4d261d87018fbdcf334097b67f3d4bfa07fcf59"
-branch = "claude/issue-558-the-render-pass-refuses-wrong-options-by"
-scope = ["docs/languages.md", "src/design/render-pass.js", "src/design/testing.py", "tests/e2e/HelperChatStub.svelte", "tests/e2e/main.ts", "tests/e2e/parts-page.spec.ts", "tests/e2e/render-pass", "tests/e2e/render-pass.spec.ts", "tests/e2e/test_wheel.py", "tests/test_testing.py"]
-opened_commit = "8febb4467e6ce60f8067ae04f0dd0ef31840385b"
-whole_reason = "One subject, the options and the proof of the render pass, with their document lines."
