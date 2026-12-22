@@ -264,30 +264,35 @@ function foldWhitespace(text) {
 const writtenNumber = String.raw`[0-9]+(?:[.,\s][0-9]+)*`;
 
 /**
- * A template's literal text and its pattern: a `{count}` gap matches a written number, any other gap any text, and
- * `{{` and `}}` read as single braces.
+ * A template's pattern and its literal runs, one before, between and after its gaps: a `{count}` gap matches a written
+ * number, any other gap any text, and `{{` and `}}` read as single braces. A gap other than `{count}` can stand for any
+ * text, so one letter beside it says nothing about the language: the template is comparable only if a run holds two
+ * letters next to each other, and any other template if a run holds a letter.
  * @param {string} template
  */
 function parsedTemplate(template) {
-	let text = '';
+	const runs = [''];
 	let pattern = '';
-	let hasGap = false;
+	let hasTextGap = false;
 	for (const [index, piece] of foldWhitespace(template).split(/(\{\{|\}\}|\{[^{}]*\})/).entries()) {
 		const literal = index % 2 === 0 ? piece : { '{{': '{', '}}': '}' }[piece];
 		if (literal === undefined) {
-			hasGap = true;
-			pattern += piece === '{count}' ? writtenNumber : '.*';
+			const isCount = piece === '{count}';
+			hasTextGap ||= !isCount;
+			runs.push('');
+			pattern += isCount ? writtenNumber : '.*';
 		} else {
-			text += literal;
+			runs[runs.length - 1] += literal;
 			pattern += literal.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
 		}
 	}
-	return { text, pattern, hasGap };
+	const telling = hasTextGap ? /\p{L}\p{L}/u : /\p{L}/u;
+	return { runs, pattern, comparable: runs.some((run) => telling.test(run)) };
 }
 
 /**
- * Whether a folded text equals a template: one without gaps by lookup, one with gaps by a pattern. A template with
- * no letter outside its gaps matches nothing.
+ * Whether a folded text equals a comparable template: one without gaps by lookup, one with gaps by a pattern. Any other
+ * template matches nothing.
  * @param {readonly string[]} templates
  * @returns {(text: string) => boolean}
  */
@@ -296,11 +301,11 @@ function templatesMatcher(templates) {
 	const exact = new Set();
 	/** @type {RegExp[]} */
 	const patterns = [];
-	for (const { text, pattern, hasGap } of templates.map(parsedTemplate).filter(({ text }) => /\p{L}/u.test(text))) {
-		if (hasGap) {
+	for (const { runs, pattern } of templates.map(parsedTemplate).filter(({ comparable }) => comparable)) {
+		if (runs.length > 1) {
 			patterns.push(new RegExp(`^${pattern}$`, 'u'));
 		} else {
-			exact.add(text);
+			exact.add(runs[0]);
 		}
 	}
 	return (text) => exact.has(text) || patterns.some((pattern) => pattern.test(text));
