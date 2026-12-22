@@ -377,7 +377,8 @@ One question governs this section: what does a further language add that a test 
     without their markers: the one text of a plain entry and every sentence of a plural family.
     A `{count}` gap matches only a written number (digits, with `.`, `,` and white space
     between them), every other gap any text, and `{{` and `}}` read as single braces. A page
-    text without a letter is skipped, and which catalog texts are compared is LANG-33. The finding reads `text of "<language>": <place>`, for an attribute
+    text without a letter is skipped, and which catalog texts are compared is LANG-33. The
+    finding reads `text of "<language>": <place>`, for an attribute
     `text of "<language>" in <attribute>: <place>`, and prints the place, never the text. Both
     wrappers hand the script the kit's own table whole (`templates` of the package,
     `design.words.WORDS` of the wheel) and, in `words`, the app's own generated table (its
@@ -389,8 +390,8 @@ One question governs this section: what does a further language add that a test 
     leftover of a text LANG-33 leaves out, such as `{name}s`, is not found; a sentence that
     holds a custom element or a `selectedcontent` is not found, since neither is among the
     phrasing element names (LANG-29); a sentence broken by a `<br>` with no white space beside
-    it is not found, since nothing is joined in its place (LANG-30); nothing stops an app's production code importing its
-    `templates.ts`; and the list of findings has no cap.
+    it is not found, since nothing is joined in its place (LANG-30); nothing stops an app's
+    production code importing its `templates.ts`; and the list of findings has no cap.
 
   Elements without a box and elements with `visibility: hidden` are skipped, except the
   selected option of a visible select, which is its label; attributes are read on visible
