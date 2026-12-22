@@ -1,6 +1,8 @@
 // Generated from the en catalog by design-catalogs. Do not edit.
 
 import type { Words } from "./de.js";
+const numberFormat = new Intl.NumberFormat("en");
+const pluralRules = new Intl.PluralRules("en");
 // prettier-ignore
 const translated = {
     "signIn.loggedOut": "You are logged out.",
@@ -61,6 +63,14 @@ const translated = {
     "turnState.budgetSpent": "Out of budget",
     "turnState.unavailable": "Not working right now",
     "aiMark.label": "AI",
+    "aiMark.keeps": (count: number) => ({
+        zero: "remembers " + numberFormat.format(count) + " days",
+        one: "remembers " + numberFormat.format(count) + " day",
+        two: "remembers " + numberFormat.format(count) + " days",
+        few: "remembers " + numberFormat.format(count) + " days",
+        many: "remembers " + numberFormat.format(count) + " days",
+        other: "remembers " + numberFormat.format(count) + " days",
+    })[pluralRules.select(count)],
     "seatRefusal.notKnownYes": ["An agent is here. You can join once you have said yes to agents ", { marker: "switch", text: "in your account" }, "."] as readonly (string | { readonly marker: "switch"; readonly text: string })[],
     "seatRefusal.agentsUnavailable": "Agents are unavailable right now, so you cannot join here. Try again in a moment.",
 } satisfies Words;

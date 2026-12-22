@@ -235,6 +235,14 @@ msgctxt "aiMark.label"
 msgid "AI"
 msgstr ""
 
+msgctxt "aiMark.keeps.one"
+msgid "merkt sich {count} Tag"
+msgstr ""
+
+msgctxt "aiMark.keeps.other"
+msgid "merkt sich {count} Tage"
+msgstr ""
+
 msgctxt "seatRefusal.notKnownYes"
 msgid "Hier ist ein Agent dabei. Du kannst dazukommen, sobald du {#switch}in deinem Konto{/switch} Ja zu Agenten gesagt hast."
 msgstr ""

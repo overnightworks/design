@@ -61,6 +61,8 @@ the popover, the network and every decision about its product.
 | `Marked` | the list of parts of a marked sentence, in place and with no element of its own |
 | `AiMark` | the "AI" pill before an agent's name; it takes no props and shows the kit's `aiMark.label` in every language, which an app's test reads by that key (`loadKitWords` or `design.words.text`) |
 
+The kit's words also hold `aiMark.keeps`, how many days a seated agent remembers (`words["aiMark.keeps"](days)` after `loadKitWords`, or `design.words.text(language, "aiMark.keeps", count=days)`). The app places the sentence, and shows none for an accept without a keep period.
+
 Every component except `Marked` and `AiMark` takes the kit's words as the required
 prop `words`, loaded with `loadKitWords` for the page's language; none holds an
 English default or reads a language. [Languages](docs/languages.md#the-kits-words-in-an-app)
