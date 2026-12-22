@@ -120,8 +120,11 @@ export interface TurnStateProps {
 	words: KitWords;
 }
 
-/** How a call ended without a seat: the invitation ran out, the agent is busy, or its owner is away. */
-export type AgentControlOutcome = 'no-answer' | 'busy' | 'owner-absent';
+/**
+ * How a call ended without a seat: the invitation ran out, the agent is busy, its owner is away, or
+ * someone present has said no to agents.
+ */
+export type AgentControlOutcome = 'no-answer' | 'busy' | 'owner-absent' | 'not-everyone-agreed';
 
 /**
  * One row of the agent control. `inviting` is a call under way, `here` an agent in the place and
@@ -153,13 +156,17 @@ export type AgentRow = {
 	  }
 );
 
-/** Why a call or a send-away was refused; the same five reasons serve both actions. */
+/**
+ * Why a call or a send-away was refused. Every reason serves both actions, except
+ * `not-everyone-agreed`, which only refuses a call.
+ */
 export type AgentControlRefusal =
 	| 'not-allowed'
 	| 'owner-absent'
 	| 'place-full'
 	| 'agent-unavailable'
-	| 'try-again';
+	| 'try-again'
+	| 'not-everyone-agreed';
 
 /**
  * The panel of rows with which a person calls an agent into a place and asks it to leave again:
