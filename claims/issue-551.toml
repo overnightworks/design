@@ -1,8 +1,0 @@
-claim_id = "d3f9d3a5b23041b6b01e012c5aadd808"
-agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
-role = "builder"
-base = "34d459f6afc4161610c8632106bf2a4dcb18a1ba"
-branch = "claude/issue-551-design-pins-quality-v0-37-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/code-scanning.yml", ".github/workflows/release.yml", "quality/config.toml"]
-opened_commit = "3df44b0ba1b2b1073d20d626b09e9b751909ad48"
-whole_reason = "One pin move: the release's new rows and the pin that brings them move together."
