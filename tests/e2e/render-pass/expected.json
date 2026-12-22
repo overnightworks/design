@@ -218,6 +218,11 @@
 		"error": "Render pass findings (en):\n- catalog key signIn.logOut: p#inside\n- catalog key account.light: p#inside\n- the page scrolls sideways, scroll width 5000 above client width 1280"
 	},
 	{
+		"name": "a root that holds a drawn mark and no text is no finding",
+		"show": ["root"],
+		"options": { "language": "en", "root": "#wordless" }
+	},
+	{
 		"name": "a root that matches no element is a usage error",
 		"show": ["root"],
 		"options": { "language": "en", "root": "#nothing" },
