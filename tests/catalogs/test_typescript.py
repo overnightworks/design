@@ -432,10 +432,13 @@ def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_lacke
         'const gone = { key: "app.gone", values: {} };'
         "result.gone = loader.messageText(german, gone) ?? null;"
         'const marked = { key: "home.note", values: {} };'
-        "result.marked = loader.messageText(german, marked) ?? null;",
+        "result.marked = loader.messageText(german, marked) ?? null;"
+        'const markedGap = { key: "home.confirm", values: { name: "Eva" } };'
+        "result.markedGap = loader.messageText(german, markedGap) ?? null;",
     )
+    catalogs = [(language, {**texts, "home_confirm": "{#strong}{name}{/strong}"}) for language, texts in every_kind]
 
-    assert run_loader(probe, *every_kind) == {**sentences, "gone": None, "marked": None}
+    assert run_loader(probe, *catalogs) == {**sentences, "gone": None, "marked": None, "markedGap": None}
 
 
 PARTS = 'readonly (string | { readonly marker: "strong"; readonly text: string })[]'
