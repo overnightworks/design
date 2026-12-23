@@ -229,7 +229,7 @@ webauth's host contract holds "A person's language" and "The page shell" for the
   </p>
   ```
 - LANG-26: The Python module's `message` and `message_of` give the token as `{"key": key, "values": values}`, `count` a number and every other gap a string, and refuse a marked key or misfitting values; the loader's `Message` type accepts exactly that JSON.
-- LANG-27: The loader's `messageText(words, message)` gives a token's sentence in the language of the given words, as `text` and those words give its key and values, and `undefined` for a key the words lack.
+- LANG-27: `message_text` (Python) and `messageText` (loader) give a token's sentence in a given language, as `text` and that language's words give its key and values; for a lost key the first raises a `KeyError`, the second gives `undefined`.
 - LANG-26 and LANG-27 hold for a module whose declaration sets `messages = true`.
 - LANG-28: Where a unit's declaration sets `templates = true`, the generator writes `templates.ts` beside the loader: every language's catalog texts by key, markers removed, the table the Python module holds as `WORDS`; only tests import it.
 
@@ -544,10 +544,15 @@ it, the Python module builds it with `message("chat.greeting", name="Eva")`, whi
 holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
 both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
 no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
-refused, as the page writes `3`. A catalog without an unmarked key, empty or with every key
-marked, gets no message members in the Python module. With the key, the loader gives the page the
-`Message` type, derived from `Words`, and `messageText(words, message)`, which fills the
-key's entry, a family by its `count`, and gives `undefined` for a key the words lack:
+refused, as the page writes `3`. `message_text("de", message)` words a token on the server:
+it gives the sentence `text` gives and takes a `Message` as it is. A token read back from
+storage is checked the same way, raising a `KeyError` for a key the catalog lacks or an
+unknown language and a `TypeError` for misfitting values; a key that has gained a marker
+since gives its sentence without the markers. A catalog without an unmarked key, empty or
+with every key marked, gets no message members in the Python module. With `messages = true`,
+the loader gives the page the `Message` type, derived from `Words`, and
+`messageText(words, message)`, which fills the key's entry, a family by its `count`, and
+gives `undefined` for a key the words lack:
 
 ```ts
 import { loadWords, messageText } from "./words";

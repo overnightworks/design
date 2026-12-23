@@ -76,8 +76,8 @@ CASE_GAPS = {"g_h": "{app} {name}", "i_j": "{appName}", "e_f": "{class} und {cou
 MARKED = {"home_note": "Nur {#strong}wichtig{/strong}"}
 MESSAGE_IMPORT = "import words\n\n"
 RIGHT_CALLS = (
-    'message: words.Message = words.message_of("chat.greeting", {"name": "Eva"})\n'
-    'message = words.message("chat.greeting", name="Eva")\n'
+    'sentence: str = words.message_text("de", words.message_of("chat.greeting", {"name": "Eva"}))\n'
+    'sentence = words.message_text("de", words.message("chat.greeting", name="Eva"))\n'
 )
 
 
@@ -191,6 +191,6 @@ def test_a_caller_passing_wrong_gaps_or_a_wrong_key_to_message_fails_pyright_str
 def test_a_module_of_a_catalog_without_a_message_key_has_no_message_functions(
     diagnostics: Diagnostics, module_text: ModuleTextBuilder, texts: dict[str, str]
 ) -> None:
-    found = diagnostics(words=module_text(("de", texts)), caller="import words\n\nwords.message\n")
+    found = diagnostics(words=module_text(("de", texts)), caller="import words\n\nwords.message\nwords.message_text\n")
 
-    assert "reportAttributeAccessIssue" in {line.split(":")[0] for line in found}
+    assert [line.split(":")[0] for line in found].count("reportAttributeAccessIssue") == 2

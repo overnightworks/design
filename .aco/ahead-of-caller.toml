@@ -1,7 +1,7 @@
 [[code]]
 path = "src/design/catalogs/python_module.py"
 item = "overnightworks/songmaker#3687"
-reason = "The Python message section (message, message_of, Message, MessageKey, _message_section) is written only where a declaration sets messages = true; songmaker#3687 is its caller."
+reason = "The Python message section (message, message_of, message_text, Message, MessageKey, _message_section) is written only where a declaration sets messages = true; songmaker#3687 is its caller."
 
 [[code]]
 path = "src/design/catalogs/typescript.py"

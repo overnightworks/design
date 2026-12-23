@@ -290,7 +290,9 @@ def test_main_writes_the_message_section_of_both_modules_only_where_the_declarat
     assert main([]) == 0
     assert main(["--check"]) == 0
 
-    assert hasattr(import_module(python_module), "message_of") is messages
+    words = import_module(python_module)
+    assert hasattr(words, "message_of") is messages
+    assert hasattr(words, "message_text") is messages
     assert ("export const messageText" in module_for("index").read_text(encoding="utf-8")) is messages
 
 

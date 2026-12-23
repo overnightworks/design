@@ -83,18 +83,26 @@ def _check_values(key: Key, values: Mapping[str, str | int], /) -> None:
 MESSAGE_FUNCTIONS = """\
 
 
-def _check_shape(key: object, values: object, /) -> None:
+def _check_shape(key: object, values: object, shown: object, /) -> None:
     if not isinstance(key, str) or not isinstance(values, Mapping):
-        raise TypeError(f'a message is a key and its values, not {(key, values)!r}')
+        raise TypeError(f'a message is a key and its values, not {shown!r}')
 
 
 def message_of(key: MessageKey, values: Mapping[str, str | int], /) -> Message:
-    _check_shape(key, values)
+    _check_shape(key, values, (key, values))
     if key in _MARKED_KEYS:
         raise TypeError(f'{key!r} has a marked part, which a message does not carry')
     _check_values(key, values)
     _sentence(SOURCE_LANGUAGE, key, values)
     return {'key': key, 'values': dict(values)}
+
+
+def message_text(language: Language, message: Message, /) -> str:
+    stored = cast('object', message)
+    row: Mapping[object, object] = cast('Mapping[object, object]', stored) if isinstance(stored, Mapping) else {}
+    _check_shape(row.get('key'), row.get('values'), message)
+    _check_values(message['key'], message['values'])
+    return _sentence(language, message['key'], message['values'])
 """
 
 
@@ -197,9 +205,9 @@ class _MessageSection(NamedTuple):
 def _message_section(
     message_words: list[Entry | Family], marked_words: list[Entry | Family], *, messages: bool
 ) -> _MessageSection:
-    """The members of the module that build and check the server's message, the `typing` names they use and
-    the import of `Mapping`: at run time where the message check (`_check_shape`) tests against it, else under
-    `TYPE_CHECKING` for the annotations alone. A module without `messages` has none."""
+    """The members of the module that build, check and word the server's message, the `typing` names they use and
+    the import of `Mapping`: at run time where the message checks (`_check_shape`, `message_text`) test against it,
+    else under `TYPE_CHECKING` for the annotations alone. A module without `messages` has none."""
     if not messages or not message_words:
         guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
         return _MessageSection("", "", frozenset({"TYPE_CHECKING"}), "", guarded)
