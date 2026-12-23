@@ -1,0 +1,7 @@
+claim_id = "c30a49e9cae0412aa6eac46aba78fa61"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "35b250716792cd82fdc0b3159d52f29890a764cd"
+branch = "claude/issue-565-agentcontrol-counts-a-removed-ended-row"
+scope = ["src/lib/AgentControl.svelte", "src/lib/AgentControl.test.ts"]
+opened_commit = "ef181f1f54902b2e88309117a4c61a07a722e802"
