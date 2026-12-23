@@ -378,8 +378,12 @@ One question governs this section: what does a further language add that a test 
     A `{count}` gap matches only a written number (digits, with `.`, `,` and white space
     between them), every other gap any text, and `{{` and `}}` read as single braces. A page
     text without a letter is skipped, and which catalog texts are compared is LANG-33. The
-    finding reads `text of "<language>": <place>`, for an attribute
-    `text of "<language>" in <attribute>: <place>`, and prints the place, never the text. Both
+    finding reads `text of "<language>" (<keys>): <place>`, for an attribute
+    `text of "<language>" (<keys>) in <attribute>: <place>`. `<keys>` are the keys of that
+    language's words whose text the page's text equals, the kit's and the app's, each once, in
+    the order of the tables, the kit's first, joined by `, `; a plural family counts by its one
+    key. The page's text itself is not printed, since a gap can hold what a person typed and the
+    message ends in CI logs. Both
     wrappers hand the script the kit's own table whole (`templates` of the package,
     `design.words.WORDS` of the wheel) and, in `words`, the app's own generated table (its
     `templates`, its `WORDS`), whole and apart; the script joins them per language, and

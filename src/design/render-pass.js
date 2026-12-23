@@ -291,38 +291,53 @@ function parsedTemplate(template) {
 }
 
 /**
- * Whether a folded text equals a comparable template: one without gaps by lookup, one with gaps by a pattern. Any other
- * template matches nothing.
- * @param {readonly string[]} templates
- * @returns {(text: string) => boolean}
+ * The keys whose comparable templates a folded text equals, each once, in the order of the entries: a template
+ * without gaps is found by lookup, one with gaps by a pattern. Any other template matches nothing.
+ * @param {readonly (readonly [key: string, template: string])[]} entries
+ * @returns {(text: string) => string[]}
  */
-function templatesMatcher(templates) {
-	/** @type {Set<string>} */
-	const exact = new Set();
-	/** @type {RegExp[]} */
+function templatesMatcher(entries) {
+	/** @type {Map<string, number[]>} */
+	const exact = new Map();
+	/** @type {{ position: number, pattern: RegExp }[]} */
 	const patterns = [];
-	for (const { runs, pattern } of templates.map(parsedTemplate).filter(({ comparable }) => comparable)) {
+	for (const [position, [, template]] of entries.entries()) {
+		const { runs, pattern, comparable } = parsedTemplate(template);
+		if (!comparable) {
+			continue;
+		}
 		if (runs.length > 1) {
-			patterns.push(new RegExp(`^${pattern}$`, 'u'));
+			patterns.push({ position, pattern: new RegExp(`^${pattern}$`, 'u') });
 		} else {
-			exact.add(runs[0]);
+			exact.set(runs[0], [...(exact.get(runs[0]) ?? []), position]);
 		}
 	}
-	return (text) => exact.has(text) || patterns.some((pattern) => pattern.test(text));
+	return (text) => {
+		const positions = [
+			...(exact.get(text) ?? []),
+			...patterns.filter(({ pattern }) => pattern.test(text)).map(({ position }) => position)
+		].sort((first, second) => first - second);
+		return [...new Set(positions.map((position) => entries[position][0]))];
+	};
 }
 
-/** @param {WordTable[string]} table */
+/**
+ * A table's templates, each with its key: a plural family has one for each of its sentences.
+ * @param {WordTable[string]} table
+ */
 function templatesOf(table) {
-	return Object.values(table).flatMap((word) => (typeof word === 'string' ? [word] : Object.values(word)));
+	return Object.entries(table).flatMap(([key, word]) =>
+		(typeof word === 'string' ? [word] : Object.values(word)).map((template) => /** @type {const} */ ([key, template]))
+	);
 }
 
 /**
  * The texts that equal a text of another language's words, unless a text of the page's own language's words equals
- * it. A text without a letter and a text inside a region of user content are not compared, and an element's line is
- * named once.
+ * it, each with the keys of that language it equals. A text without a letter and a text inside a region of user content
+ * are not compared, and an element's line is named once.
  * @param {ReturnType<typeof visibleTexts>} texts
  * @param {string} language
- * @param {{ name: string, matches: (text: string) => boolean }[]} matchers
+ * @param {{ name: string, keysOf: (text: string) => string[] }[]} matchers
  * @param {readonly string[]} userContent
  */
 function languageFindings(texts, language, matchers, userContent) {
@@ -331,13 +346,18 @@ function languageFindings(texts, language, matchers, userContent) {
 		if (
 			!/\p{L}/u.test(folded) ||
 			insideAny(element, userContent) ||
-			matchers.some(({ name, matches }) => name === language && matches(folded))
+			matchers.some(({ name, keysOf }) => name === language && keysOf(folded).length > 0)
 		) {
 			return [];
 		}
 		return matchers
-			.filter(({ name, matches }) => name !== language && matches(folded))
-			.map(({ name }) => ({ element, line: `text of ${JSON.stringify(name)}${inAttribute(attribute)}: ${place(element)}` }));
+			.filter(({ name }) => name !== language)
+			.map(({ name, keysOf }) => ({ name, keys: keysOf(folded) }))
+			.filter(({ keys }) => keys.length > 0)
+			.map(({ name, keys }) => ({
+				element,
+				line: `text of ${JSON.stringify(name)} (${keys.join(', ')})${inAttribute(attribute)}: ${place(element)}`
+			}));
 	});
 	return found
 		.filter(({ element, line }, index) => found.findIndex((other) => other.element === element && other.line === line) === index)
@@ -497,7 +517,7 @@ function refuseUnparsableSelectors(selectorsByOption) {
 }
 
 /**
- * The kit's words and the app's, joined by language, each as one matcher of its texts.
+ * The kit's words and the app's, joined by language, each as one matcher of its texts' keys.
  * A language the kit's words lack is a usage error.
  * @param {WordTable} kitWords
  * @param {WordTable} words
@@ -511,7 +531,7 @@ function matchersOf(kitWords, words) {
 	}
 	return Object.entries(kitWords).map(([name, table]) => ({
 		name,
-		matches: templatesMatcher([...templatesOf(table), ...templatesOf(words[name] ?? {})])
+		keysOf: templatesMatcher([...templatesOf(table), ...templatesOf(words[name] ?? {})])
 	}));
 }
 
