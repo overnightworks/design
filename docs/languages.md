@@ -427,7 +427,7 @@ Decided by the head.
 - LANG-30: A sentence is its holder's visible text nodes joined in document order with nothing
   between them, comments ignored. Only the language comparison reads it, under the same gap
   and own-language rules.
-- LANG-31: A sentence finding names the holder, and an element's line prints once. A holder
+- LANG-31: A sentence finding names the holder, and an element's identical line prints once. A holder
   inside a user-content region is skipped; one that contains such a region is compared with
   its text joined in.
 - LANG-32: An `svg` or `math` element, and any element inside one, is no sentence holder, so
