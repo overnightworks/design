@@ -285,7 +285,7 @@
 	{
 		"name": "English text left on a German page, in an element and an attribute, with its whitespace folded, and a gap value filled, each with every key of the text, the kit's first and then the app's in the order of its table",
 		"show": ["text-in-another-language"],
-		"options": { "language": "de", "root": "#german-left", "words": { "en": { "app.verb": "Log {what}", "app.leave": "Log out" } } },
+		"options": { "language": "de", "root": "#german-left", "words": { "en": { "app.verb": "Log {what}", "app.leave": { "one": "Log out", "other": "Log out" } } } },
 		"error": "Render pass findings (de):\n- text of \"en\" (signIn.logOut, account.logOut, app.verb, app.leave): p#left\n- text of \"en\" (signIn.openInTab) in aria-label: button#labelled\n- text of \"en\" (agent.callLabel): p#filled"
 	},
 	{
