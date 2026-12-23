@@ -1,7 +1,8 @@
-import { mount, tick } from 'svelte';
+import { mount, tick, type ComponentProps } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AgentControl, { outcomeMilliseconds } from './AgentControl.svelte';
+import ChangingRows from './AgentControl.test.svelte';
 import { mountInDocument, unmountMounted } from '../support/mountInDocument.ts';
 import type { AgentControlOutcome, AgentControlProps, AgentControlRefusal } from './types.ts';
 import { loadWords } from './words/index.ts';
@@ -124,18 +125,16 @@ describe('ended rows', () => {
 
 	async function renderChangingRows(initial: AgentControlProps['rows'], overrides: Partial<AgentControlProps> = {}) {
 		vi.useFakeTimers();
-		const state = new SvelteMap([['rows', initial]]);
-		const props = {
-			...baseProps(overrides),
-			get rows() {
-				return state.get('rows')!;
-			}
-		};
-		const target = await mountInDocument((into) => mount(AgentControl, { target: into, props }));
+		let host!: ReturnType<typeof mount<ComponentProps<typeof ChangingRows>, ReturnType<typeof ChangingRows>>>;
+		const target = await mountInDocument((into) => (host = mount(ChangingRows, { target: into, props: { initial, control: baseProps(overrides) } })));
 		return {
 			control: target,
 			setRows: async (rows: AgentControlProps['rows']) => {
-				state.set('rows', rows);
+				host.setRows(rows);
+				await tick();
+			},
+			removeControlAndRows: async () => {
+				host.removeControlAndRows();
 				await tick();
 			}
 		};
@@ -251,6 +250,44 @@ describe('ended rows', () => {
 		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
 		await unmountMounted();
 		const control = await render({ rows: [ended('busy')] });
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+	});
+
+	it('counts an outcome as shown when the app removes the control and its rows in one change', async () => {
+		const { removeControlAndRows } = await renderChangingRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		await removeControlAndRows();
+		expect(vi.getTimerCount()).toBe(0);
+		const control = await render({ rows: [ended('busy')] });
+		expect(statusOf(control)).toBeNull();
+		expect(buttonsOf(control)).toHaveLength(1);
+	});
+
+	it.each([
+		['another row stays', true, true],
+		['another row stays', false, true],
+		['it was the only one', true, false],
+		['it was the only one', false, false]
+	])('shows the outcome in full again when a row left during it and returns, where %s (callsAgain %s)', async (_where, callsAgain, othersStay) => {
+		const others: AgentControlProps['rows'] = othersStay ? [{ key: `${key}-other`, name: 'Bach', state: 'inviting' }] : [];
+		const { control, setRows } = await renderChangingRows([ended('busy', callsAgain), ...others]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		await setRows(others);
+		expect(vi.getTimerCount()).toBe(0);
+		await setRows([ended('busy', callsAgain), ...others]);
+		const returned = () => rowsOf(control).find((row) => row.textContent?.includes('Mozart'));
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds - 1);
+		expect(returned()?.querySelector('[role="status"]')?.textContent?.trim()).toBe(en['agent.busy']);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(returned()?.querySelector('[role="status"]') ?? null).toBeNull();
+	});
+
+	it('keeps an outcome that ran out as shown when the row leaves and returns', async () => {
+		const { control, setRows } = await renderChangingRows([ended('busy')]);
+		await vi.advanceTimersByTimeAsync(outcomeMilliseconds);
+		await setRows([]);
+		await setRows([ended('busy')]);
 		expect(statusOf(control)).toBeNull();
 		expect(buttonsOf(control)).toHaveLength(1);
 	});
