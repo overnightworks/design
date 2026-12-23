@@ -45,6 +45,12 @@
 	const shown = (row: AgentRow) => row.state === 'ended' && outcomeShown(row.key, row.outcome);
 	const drawn = $derived(rows.filter((row) => !(row.state === 'ended' && !row.callsAgain && shown(row))));
 
+	// A pre effect is torn down before the rows' actions, so their destroy() knows the control is going.
+	let unmounting = false;
+	$effect.pre(() => () => {
+		unmounting = true;
+	});
+
 	// Runs for each drawn row: an ended state not yet shown starts the timer, any change of it stops the
 	// timer, and the end of the timer marks the outcome as shown. A row drawn in another state forgets
 	// what it showed, and a new display replaces what it showed before. A row that leaves the list while
@@ -80,7 +86,7 @@
 			destroy() {
 				const unshown = running?.outcome;
 				stop();
-				if (unshown && rows.some((row) => row.key === key)) end(unshown);
+				if (unshown && unmounting) end(unshown);
 			}
 		};
 	}
