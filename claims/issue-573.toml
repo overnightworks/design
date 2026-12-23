@@ -1,0 +1,8 @@
+claim_id = "59d4bf88ed8e467690dae6647e56ac04"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "579d285471fdecd46b0b030b2fe5d6960bae86cc"
+branch = "claude/issue-573-the-generated-python-module-gives-a-mess"
+scope = [".aco/ahead-of-caller.toml", "docs/languages.md", "src/design/catalogs/python_module.py", "tests/catalogs"]
+opened_commit = "2b60a0ad36c0da226306ec3b3bcfb877ca510705"
+whole_reason = "One generated function, the document that states it and the catalog tests that prove it change together."
