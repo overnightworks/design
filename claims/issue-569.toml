@@ -1,0 +1,8 @@
+claim_id = "73eb50cf01f34a4ca9704669e367ca91"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "25d0b4190bd9f78f6c107ce9d183678370185281"
+branch = "claude/issue-569-a-render-pass-finding-of-a-leftover-text"
+scope = ["docs/languages.md", "src/design/render-pass.js", "tests/e2e/marked.spec.ts", "tests/e2e/render-pass"]
+opened_commit = "460f2348ec11a57c96ba82d3bd1109783693f63e"
+whole_reason = "The script, the fixture that pins its lines and the document that states them change together."
