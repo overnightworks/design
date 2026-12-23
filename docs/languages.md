@@ -442,21 +442,21 @@ is how the command, the loader and the kit's words are used.
 `design-catalogs` is in the wheel only, and it needs Babel, which only the extras install:
 `catalogs` is the one an app that runs the generator takes, and it requires `po`, the
 extra that carries the Babel bound. An app that takes the wheel for `design.css` gets no
-Babel. An app pins the wheel with the extra `catalogs` in its dev group, by release URL
-and sha256, which the release notes give:
+Babel. An app pins design by the release's git tag in an inline table under
+`[tool.uv.sources]` and names it bare, with the extra `catalogs` in its dev group:
 
 ```toml
 [dependency-groups]
-dev = ["overnightworks-design[catalogs] @ https://github.com/overnightworks/design/releases/download/v<version>/overnightworks_design-<version>-py3-none-any.whl#sha256=<sha256>"]
+dev = ["overnightworks-design[catalogs]"]
+
+[tool.uv.sources]
+overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v<version>" }
 ```
 
-Pinning by git tag is an equal form of taking the generator; `uv lock` records the commit
-of the tag:
-
-```toml
-[dependency-groups]
-dev = ["overnightworks-design[catalogs] @ git+https://github.com/overnightworks/design@v<version>"]
-```
+`uv lock` records the commit of the tag. An app that also imports `design` at runtime names
+`overnightworks-design` in `[project].dependencies` too, under the same source. Never pin
+the wheel's address: Dependabot cannot read it in a `uv.lock`, and its whole uv job then
+fails.
 
 ### The commands
 

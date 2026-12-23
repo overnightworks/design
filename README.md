@@ -19,8 +19,24 @@ Distribution is a GitHub release. It carries:
 - `design-<version>-tokens.txt`: the sorted custom-property names `design.css`
   defines.
 
-An app that takes the stylesheet and fonts through Python (platform copies them
-into its Keycloak themes and legal pages) pins the wheel by URL with its hash,
+An app with a `uv.lock` takes the Python side by the release's git tag, and by
+that alone: Dependabot cannot read the wheel's address in a `uv.lock`, and its
+whole uv job then fails. The app names `overnightworks-design` bare where it
+depends on it and pins the tag once:
+
+```toml
+[project]
+dependencies = ["overnightworks-design"]
+
+[tool.uv.sources]
+overnightworks-design = { git = "https://github.com/overnightworks/design", tag = "v<version>" }
+```
+
+An app that runs the generator takes the extra `catalogs` in its dev group under
+the same source, as [Languages](docs/languages.md#taking-it) shows.
+
+platform, which copies the wheel's stylesheet and fonts into its Keycloak themes
+and legal pages without a `uv.lock`, pins the wheel by URL with its sha256,
 which the release notes give:
 
 ```
@@ -136,7 +152,8 @@ The script's branches are counted in the browser, as `docs/ARCHITECTURE.md` says
 
 A release is dispatched with the version alone and passes quality's release gate
 before it builds the wheel and the tarball, tags `main` and attaches both and the
-token list to a GitHub release. The release notes carry the hashes for the pins.
+token list to a GitHub release. The release notes carry the tag line and the
+hashes for the pins.
 The dispatch command and the repository's targeted checks are in
 [AGENTS.md](AGENTS.md).
 

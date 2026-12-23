@@ -24,7 +24,7 @@ flowchart LR
   gate -- checks every pull request and release --> design
   design -- release.yml --> release
   release -- tarball, pinned by URL --> kit
-  release -- wheel with the extra catalogs (or po to only read PO files), pinned the same way --> build[app build runs design-catalogs on its catalogs]
+  release -- git tag in the app's uv.lock: runtime dependency, extra catalogs or po --> python[Python apps and their builds]
   release -- wheel, pinned by URL and hash --> platform
   platform -- copies the wheel's static files under a versioned path --> kc
 ```
@@ -120,14 +120,23 @@ sequenceDiagram
   participant Build as App build
   Op->>Rel: dispatch with the version
   Rel->>Rel: gate, build, tag
-  Rel->>GH: tag, attach wheel, tarball, token list, notes with both hashes
+  Rel->>GH: tag, attach wheel, tarball, token list, notes with the tag line and both hashes
   Op->>Head: release is out
-  Head->>GH: write the version's notes below the hashes
-  Head->>App: one release item per dependent, naming the notes
-  App->>App: its head moves the pin: URL with its hash
+  Head->>GH: write the version's notes below the pins
+  alt only the git tag pin changes
+    App->>App: its Dependabot opens a pin-only pull request
+  else more changes, such as a tarball or wheel pin or code
+    Head->>App: a work item naming the notes
+    App->>App: its head moves the pins and what else changes
+  end
   App->>Build: install
-  Build->>GH: download the artefact
-  Build->>Build: reject on hash mismatch
+  alt git tag pin
+    Build->>GH: fetch the locked commit
+    Build->>Build: build the Python side from source
+  else URL pin
+    Build->>GH: download the artefact
+    Build->>Build: reject on hash mismatch
+  end
 ```
 
 ## 4. Deployment View
@@ -136,7 +145,8 @@ design itself is not deployed. A GitHub-hosted runner builds the artefacts from
 the gated commit, and a GitHub release holds them. The consumers'
 builds download them: platform copies the wheel's static files into the
 Keycloak themes and the legal pages, and SvelteKit builds bundle the tarball's
-stylesheet and components into the app. In the browser the result is static CSS,
+stylesheet and components into the app. An app that pins the Python side by git
+tag builds it from the tagged source instead. In the browser the result is static CSS,
 fonts and component markup.
 
 ## 5. Crosscutting Concepts
@@ -145,10 +155,12 @@ fonts and component markup.
 components. The app passes the signed-in person's name, account URL and failure
 text in; the components render them and keep none. So the question is the supply
 path. GitHub enforces immutable releases for the organization, so a release's tag
-and assets cannot change. A consumer pins a URL together with its content hash:
-the wheel's sha256 in the URL, the tarball's sha512 integrity in the consumer's
-lockfile, which pnpm 12 requires of every URL tarball entry and enforces at
-every install, frozen or not. A release is built only from a commit that passed
+and assets cannot change. An app's `uv.lock` records the commit of the git tag it
+pins, an immutable release keeps that tag from moving, and the pin is built from
+source at install. A URL pin carries its content hash: the wheel's sha256 in the
+URL (platform), the tarball's sha512 integrity in the consumer's lockfile, which
+pnpm 12 requires of every URL tarball entry and enforces at every install, frozen
+or not. A release is built only from a commit that passed
 quality's release gate, with no cache read, by a workflow whose actions are pinned
 to commits and whose only write grant is the tag job's. The
 [residuals of that path](https://github.com/overnightworks/quality/blob/main/docs/release.md#residual)
@@ -269,11 +281,9 @@ loopback only, because its frames load module scripts a file address cannot.
 - The app's generator merging the kit's words from the installed wheel into the
   app's modules: it couples an app build to the wheel version and makes the
   generator a precondition for taking the kit.
-- Git pins (`github:overnightworks/design#vX.Y.Z`) instead of release assets for
-  the npm package and the wheel as a runtime dependency: a git pin loses the
-  content hash a consumer's lock checks. Reopens if a git pin can carry a checked
-  content hash. The generator, a dev dependency, may be taken by git tag, which
-  `uv lock` records as a commit.
+- Git pins (`github:overnightworks/design#vX.Y.Z`) instead of the release tarball
+  for the npm package: a git pin loses the content hash a consumer's lock checks.
+  Reopens if a git pin can carry a checked content hash.
 - A shared vocabulary reader in agents for `scripts/generate_turn_outcome.py` and
   agents' `scripts/generate_figure_vocabulary.py`: both pin a release by url and
   digest, read one JSON member from the archive and write a deterministic module,

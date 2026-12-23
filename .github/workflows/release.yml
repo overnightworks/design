@@ -104,7 +104,7 @@ jobs:
             exit 1
           fi
 
-      - name: Write the notes that pin the uploaded wheel and tarball by their hashes
+      - name: Write the notes that pin the release by its tag and the uploaded files by their hashes
         id: notes
         working-directory: dist
         run: |
@@ -115,7 +115,15 @@ jobs:
           download="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION"
           {
             echo 'notes<<NOTES'
-            echo 'The wheel, pinned by URL and sha256:'
+            echo "An app pins the Python side by the release's git tag, in \`[tool.uv.sources]\` of its \`pyproject.toml\`:"
+            echo
+            echo '```'
+            echo "overnightworks-design = { git = \"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\", tag = \"v$VERSION\" }"
+            echo '```'
+            echo
+            echo "Never by the wheel's address there: Dependabot cannot read it, and its whole uv job then fails."
+            echo
+            echo "A consumer that takes the wheel's files without a uv lock (platform) pins it by URL and sha256:"
             echo
             echo '```'
             echo "$download/${wheel[0]}#sha256=$wheel_sha256"
