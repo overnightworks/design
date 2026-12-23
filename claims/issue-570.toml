@@ -1,0 +1,8 @@
+claim_id = "686cdcae8962416586f222075c21390a"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "25d0b4190bd9f78f6c107ce9d183678370185281"
+branch = "claude/issue-570-design-tells-an-app-to-pin-the-python-si"
+scope = [".github/workflows/release.yml", "README.md", "docs/ARCHITECTURE.md", "docs/languages.md"]
+opened_commit = "3397732ba648616f42b4d92ca3ea2e9fea8860c8"
+whole_reason = "The page's template and the documents that state the pin say one thing and change together."
