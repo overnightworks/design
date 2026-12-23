@@ -16,10 +16,11 @@ from design.catalogs.catalog import (
     read_language,
     read_source,
     read_translation,
+    structural_findings,
 )
 from design.catalogs.declaration import Declaration, DeclarationError, read_declaration
 from design.catalogs.python_module import render as render_python
-from design.catalogs.sync import structural_findings, sync_translation
+from design.catalogs.sync import sync_translation
 from design.catalogs.typescript import render, render_loader, render_templates, render_translation
 
 if TYPE_CHECKING:

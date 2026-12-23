@@ -418,7 +418,7 @@ def test_the_loader_names_the_languages_and_the_source_language(run_loader: RunL
     assert run_loader(probe) == [["de", "pl"], "de"]
 
 
-def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_key_the_words_lack_as_undefined(
+def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_lacked_or_marked_key_as_undefined(
     run_loader: RunLoader,
     messages_probe: MessagesProbe,
     every_kind: EveryKind,
@@ -428,11 +428,14 @@ def test_message_text_renders_each_kind_in_the_language_of_the_words_and_a_key_t
     tokens, sentences = written_messages
     probe = messages_probe(
         tokens,
+        "const german = await loader.loadWords('de');"
         'const gone = { key: "app.gone", values: {} };'
-        "result.gone = loader.messageText(await loader.loadWords('de'), gone) ?? null;",
+        "result.gone = loader.messageText(german, gone) ?? null;"
+        'const marked = { key: "home.note", values: {} };'
+        "result.marked = loader.messageText(german, marked) ?? null;",
     )
 
-    assert run_loader(probe, *every_kind) == {**sentences, "gone": None}
+    assert run_loader(probe, *every_kind) == {**sentences, "gone": None, "marked": None}
 
 
 PARTS = 'readonly (string | { readonly marker: "strong"; readonly text: string })[]'

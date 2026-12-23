@@ -9,8 +9,6 @@ from design.catalogs.catalog import (
     Family,
     PluralCategory,
     templates_of,
-    word_gaps,
-    word_markers,
     words_of,
 )
 
@@ -139,7 +137,7 @@ def _plural_category(catalogs: Sequence[Catalog], rule_of: Callable[[LanguageTag
 
 def _signature(word: Entry | Family) -> frozenset[str]:
     """The gaps a message of the word takes: a family always takes its count."""
-    return word_gaps(word) | ({COUNT} if isinstance(word, Family) else frozenset[str]())
+    return word.gaps | ({COUNT} if isinstance(word, Family) else frozenset[str]())
 
 
 def _field_type(name: str) -> str:
@@ -186,31 +184,29 @@ def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset
 
 def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Family], list[Entry | Family]]:
     """The words a message may name, and the marked ones it refuses (a marked text is no message)."""
-    message_words = [word for word in words if not word_markers(word)]
-    marked_words = [word for word in words if word_markers(word)]
+    message_words = [word for word in words if not word.markers]
+    marked_words = [word for word in words if word.markers]
     return message_words, marked_words
 
 
 class _MessageSection(NamedTuple):
-    """What the message adds to the module: its members and key type, the `typing` names and the `Mapping` import
-    of the module's header. Exactly one of `mapping_import` and `guarded_import` is set."""
+    """What the message adds to the module: its members and key type, the `typing` names, and whether the members
+    test against `Mapping` at run time."""
 
     members: str
     key_type: str
     typing_names: frozenset[str]
-    mapping_import: str
-    guarded_import: str
+    mapping_at_runtime: bool
 
 
 def _message_section(
     message_words: list[Entry | Family], marked_words: list[Entry | Family], *, messages: bool
 ) -> _MessageSection:
-    """The members of the module that build, check and word the server's message, the `typing` names they use and
-    the import of `Mapping`: at run time where the message checks (`_check_shape`, `message_text`) test against it,
-    else under `TYPE_CHECKING` for the annotations alone. A module without `messages` has none."""
+    """The members of the module that build, check and word the server's message and the `typing` names they use.
+    The message checks (`_check_shape`, `message_text`) test against `Mapping` at run time. A module without
+    `messages` has none."""
     if not messages or not message_words:
-        guarded = "if TYPE_CHECKING:\n    from collections.abc import Mapping\n\n"
-        return _MessageSection("", "", frozenset({"TYPE_CHECKING"}), "", guarded)
+        return _MessageSection("", "", frozenset(), mapping_at_runtime=False)
     groups: dict[frozenset[str], list[str]] = {}
     for word in message_words:
         groups.setdefault(_signature(word), []).append(word.key.value)
@@ -233,7 +229,7 @@ def _message_section(
         names.add("Never")
     message_keys = _lines(repr(word.key.value) for word in message_words)
     key_type = f"type MessageKey = Literal[\n{message_keys}]\n"
-    return _MessageSection(section, key_type, frozenset(names), "from collections.abc import Mapping\n", "")
+    return _MessageSection(section, key_type, frozenset(names), mapping_at_runtime=True)
 
 
 def render(
@@ -257,10 +253,16 @@ def render(
     categories = _lines(repr(category.value) for category in PluralCategory)
     message_words, marked_words = _split_marked(words)
     message = _message_section(message_words, marked_words, messages=messages)
+    # `Mapping` is imported at run time where the module tests against it, else for the annotations alone.
+    mapping = "from collections.abc import Mapping\n"
+    runtime_import, guarded_import = (
+        (mapping, "") if message.mapping_at_runtime else ("", f"if TYPE_CHECKING:\n    {mapping}\n")
+    )
     imported = {
         "Final",
         "Literal",
         *message.typing_names,
+        *(() if message.mapping_at_runtime else ("TYPE_CHECKING",)),
         *(() if keys else ("Never",)),
     }
     typing_names = ", ".join(sorted(imported, key=lambda name: (not name.isupper(), name[0].islower(), name)))
@@ -268,10 +270,10 @@ def render(
     # gap then makes a branch of `text` unnecessary for a strict type checker.
     return (
         f"{HEADER}\n{KEEP_LAYOUT}\n"
-        f"{message.mapping_import}"
+        f"{runtime_import}"
         "from string import Formatter\n"
         f"from typing import {typing_names}\n\n"
-        f"{message.guarded_import}"
+        f"{guarded_import}"
         f"type Key = {key_type}\n"
         f"{message.key_type}"
         f"type Language = Literal[\n{languages}]\n"

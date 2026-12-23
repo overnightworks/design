@@ -1,4 +1,4 @@
-"""The boundary to Babel and the filesystem: catalogs and plural rules are read, generated modules read and written."""
+"""The boundary to Babel, the catalog files and the generated modules; `declaration.py` reads the declaration itself."""
 
 import re
 from io import BytesIO
