@@ -18,6 +18,7 @@ from design.catalogs.catalog import (
     read_language,
     read_source,
     read_translation,
+    structural_findings,
 )
 
 if TYPE_CHECKING:
@@ -226,6 +227,29 @@ def source() -> SourceCatalog:
         language=LanguageTag("de"),
         entries=(Entry(Key("table.seatFree"), "Frei"), Entry(Key("app.name"), "Skat")),
     )
+
+
+@pytest.mark.parametrize(
+    ("entries", "problems"),
+    [
+        pytest.param([entry(None, "Schlicht")], [("Schlicht", "has no msgctxt")], id="without msgctxt"),
+        pytest.param(
+            [entry("app.name", "Skat", "a"), entry("app.name", "Skat", "b")],
+            [("app.name", "is a duplicate")],
+            id="duplicate",
+        ),
+        pytest.param(
+            [entry("app.name", "Skat", plural=True)],
+            [("app.name", "uses msgid_plural; gettext plural forms are not used")],
+            id="msgid_plural",
+        ),
+        pytest.param([entry("app.name", "Skat"), entry("table.gone", "Weg", fuzzy=True)], [], id="sound"),
+    ],
+)
+def test_structural_findings_name_an_entry_the_sync_could_not_follow_without_losing_a_translation(
+    entries: list[RawEntry], problems: list[tuple[str, str]]
+) -> None:
+    assert structural_findings("pl.po", tuple(entries)) == tuple(Finding("pl.po", key, text) for key, text in problems)
 
 
 def test_read_translation_turns_a_current_translation_into_a_catalog_in_the_sources_order(

@@ -308,6 +308,15 @@ class Entry:
     key: Key
     text: str
 
+    @property
+    def gaps(self) -> frozenset[str]:
+        return gap_names(pieces_of(self.text))
+
+    @property
+    def markers(self) -> tuple[str, ...]:
+        """The marker names of the text, sorted, a name once."""
+        return tuple(sorted(set(markers_of(pieces_of(self.text)))))
+
 
 @dataclass(frozen=True)
 class Family:
@@ -327,12 +336,12 @@ class Family:
 
     @property
     def gaps(self) -> frozenset[str]:
-        return frozenset[str]().union(*(gap_names(pieces_of(entry.text)) for entry in self.entries))
+        return frozenset[str]().union(*(entry.gaps for entry in self.entries))
 
     @property
     def markers(self) -> tuple[str, ...]:
         """The marker names of the family's entries, sorted, a name once: its entries carry the same markers."""
-        return tuple(sorted(set[str]().union(*(markers_of(pieces_of(entry.text)) for entry in self.entries))))
+        return tuple(sorted(set[str]().union(*(entry.markers for entry in self.entries))))
 
 
 def words_of(entries: tuple[Entry, ...]) -> tuple[Entry | Family, ...]:
@@ -362,15 +371,6 @@ def templates_of(entries: tuple[Entry, ...]) -> dict[str, str | dict[str, str]]:
         )
         for word in words_of(entries)
     }
-
-
-def word_gaps(word: Entry | Family) -> frozenset[str]:
-    """The names of the gaps a word's text names, a family's across its entries."""
-    return word.gaps if isinstance(word, Family) else gap_names(pieces_of(word.text))
-
-
-def word_markers(word: Entry | Family) -> tuple[str, ...]:
-    return word.markers if isinstance(word, Family) else tuple(sorted(set(markers_of(pieces_of(word.text)))))
 
 
 @dataclass(frozen=True)
@@ -430,7 +430,7 @@ def _key_problem(context: str) -> str:
     return problem
 
 
-def structural_findings(file: str, raw: RawEntry, seen: set[str], *, fuzzy: bool = False) -> list[Finding]:
+def _entry_findings(file: str, raw: RawEntry, seen: set[str], *, fuzzy: bool = False) -> list[Finding]:
     """A finding for an entry without a msgctxt, with a repeated one, a fuzzy one when asked, or with a gettext plural.
 
     `seen` holds the msgctxt of the entries before; the entry's own joins it.
@@ -450,6 +450,12 @@ def structural_findings(file: str, raw: RawEntry, seen: set[str], *, fuzzy: bool
     return findings
 
 
+def structural_findings(file: str, raw_entries: tuple[RawEntry, ...]) -> tuple[Finding, ...]:
+    """A finding for an entry without a key, a repeated key or a gettext plural: the sync never drops one silently."""
+    seen: set[str] = set()
+    return tuple(finding for raw in raw_entries for finding in _entry_findings(file, raw, seen))
+
+
 def _checked_entries(
     file: str, raw_entries: tuple[RawEntry, ...], entry_problems: Callable[[Key, RawEntry], list[str]]
 ) -> tuple[tuple[tuple[Key, RawEntry], ...], tuple[Finding, ...], frozenset[Key]]:
@@ -463,7 +469,7 @@ def _checked_entries(
     present: set[Key] = set()
     for raw in raw_entries:
         if raw.context is None:
-            findings.extend(structural_findings(file, raw, seen))
+            findings.extend(_entry_findings(file, raw, seen))
             continue
         try:
             key = Key(raw.context)
@@ -471,7 +477,7 @@ def _checked_entries(
             findings.append(Finding(file, raw.context, _key_problem(raw.context)))
             continue
         present.add(key)
-        structural = structural_findings(file, raw, seen, fuzzy=raw.fuzzy)
+        structural = _entry_findings(file, raw, seen, fuzzy=raw.fuzzy)
         problems = [] if raw.plural else entry_problems(key, raw)
         findings.extend(structural)
         findings.extend(Finding(file, raw.context, problem) for problem in problems)

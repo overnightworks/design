@@ -9,11 +9,8 @@ from design.catalogs.catalog import (
     Family,
     Marker,
     PluralCategory,
-    gap_names,
     pieces_of,
     templates_of,
-    word_gaps,
-    word_markers,
     words_of,
 )
 
@@ -141,11 +138,11 @@ def parts_expression(pieces: tuple[Piece, ...], *, family: bool = False) -> str:
 
 
 def word_type(word: Entry | Family) -> str:
-    markers = word_markers(word)
+    markers = word.markers
     result = parts_type(markers) if markers else "string"
     if isinstance(word, Family):
         return f"({family_parameters(word)}) => {result}"
-    names = sorted(word_gaps(word))
+    names = sorted(word.gaps)
     return f"({gap_parameter(names)}) => {result}" if names else result
 
 
@@ -172,14 +169,14 @@ def word_value(word: Entry | Family) -> str:
     if isinstance(word, Family):
         return family_value(word)
     pieces = pieces_of(word.text)
-    markers = word_markers(word)
+    markers = word.markers
     if markers:
         parts = parts_expression(pieces)
-        if gap_names(pieces):
-            return f"({gap_parameter(sorted(gap_names(pieces)))}): {parts_type(markers)} => {parts}"
+        if word.gaps:
+            return f"({gap_parameter(sorted(word.gaps))}): {parts_type(markers)} => {parts}"
         return f"{parts} as {parts_type(markers)}"
-    if gap_names(pieces):
-        return f"({gap_parameter(sorted(gap_names(pieces)))}) => {expression(pieces)}"
+    if word.gaps:
+        return f"({gap_parameter(sorted(word.gaps))}) => {expression(pieces)}"
     return quoted("".join(piece for piece in pieces if isinstance(piece, str)))
 
 
@@ -188,7 +185,7 @@ def word_lines(words: tuple[Entry | Family, ...]) -> str:
 
 
 def formats_count(word: Entry | Family) -> bool:
-    return COUNT in word_gaps(word)
+    return COUNT in word.gaps
 
 
 def helper_lines(language: LanguageTag, words: tuple[Entry | Family, ...]) -> str:
@@ -219,7 +216,7 @@ def render(catalog: SourceCatalog) -> str:
 def words_declaration(words: tuple[Entry | Family, ...]) -> str:
     """The words typed as `Words`; where a word is a function or a list of parts, also checked for a gap or a marker
     it leaves out."""
-    if any(isinstance(word, Family) or gap_names(pieces_of(word.text)) or word_markers(word) for word in words):
+    if any(isinstance(word, Family) or word.gaps or word.markers for word in words):
         return (
             f"const {TRANSLATED} = {{\n{word_lines(words)}}} satisfies Words;\n"
             f"{GAP_SET_CHECK}\n"

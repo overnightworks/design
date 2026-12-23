@@ -2,17 +2,10 @@
 
 from typing import TYPE_CHECKING
 
-from design.catalogs.catalog import Entry, Finding, PluralCategory, RawEntry, words_of
-from design.catalogs.catalog import structural_findings as entry_findings
+from design.catalogs.catalog import Entry, PluralCategory, RawEntry, words_of
 
 if TYPE_CHECKING:
     from design.catalogs.catalog import PluralCategories, SourceCatalog
-
-
-def structural_findings(file: str, raw_entries: tuple[RawEntry, ...]) -> tuple[Finding, ...]:
-    """A finding for an entry without a key, a repeated key or a gettext plural: the sync never drops one silently."""
-    seen: set[str] = set()
-    return tuple(finding for raw in raw_entries for finding in entry_findings(file, raw, seen))
 
 
 def _expected_texts(source: SourceCatalog, categories: PluralCategories) -> dict[str, str]:

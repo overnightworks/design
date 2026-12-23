@@ -3,13 +3,12 @@ from typing import TYPE_CHECKING
 import pytest
 from support.builders import GERMAN, JAPANESE, POLISH, entry
 
-from design.catalogs.catalog import Finding
-from design.catalogs.sync import structural_findings, sync_translation
+from design.catalogs.sync import sync_translation
 
 if TYPE_CHECKING:
     from support.builders import SourceCatalogBuilder
 
-    from design.catalogs.catalog import RawEntry, SourceCatalog
+    from design.catalogs.catalog import SourceCatalog
 
 
 @pytest.fixture
@@ -142,26 +141,3 @@ def test_sync_swaps_the_entries_of_a_key_that_changed_from_a_family_to_a_plain_k
 
     assert to_plain == (entry("table.seats", "Plätze"),)
     assert to_family == (entry("table.seats.other", "{count} Plätze"),)
-
-
-@pytest.mark.parametrize(
-    ("entries", "problems"),
-    [
-        pytest.param([entry(None, "Schlicht")], [("Schlicht", "has no msgctxt")], id="without msgctxt"),
-        pytest.param(
-            [entry("app.name", "Skat", "a"), entry("app.name", "Skat", "b")],
-            [("app.name", "is a duplicate")],
-            id="duplicate",
-        ),
-        pytest.param(
-            [entry("app.name", "Skat", plural=True)],
-            [("app.name", "uses msgid_plural; gettext plural forms are not used")],
-            id="msgid_plural",
-        ),
-        pytest.param([entry("app.name", "Skat"), entry("table.gone", "Weg", fuzzy=True)], [], id="sound"),
-    ],
-)
-def test_structural_findings_name_an_entry_the_sync_could_not_follow_without_losing_a_translation(
-    entries: list[RawEntry], problems: list[tuple[str, str]]
-) -> None:
-    assert structural_findings("pl.po", tuple(entries)) == tuple(Finding("pl.po", key, text) for key, text in problems)
