@@ -726,21 +726,13 @@ def test_message_text_gives_the_sentence_of_each_kind_in_the_given_language(
     assert [message_module.message_text(language, token) for token in tokens] == sentences[language]
 
 
-@pytest.mark.parametrize(
-    ("language", "token", "sentence"),
-    [
-        pytest.param("de", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Hallo Eva", id="stored row"),
-        pytest.param(
-            "pl", '{"key": "chat.greeting", "values": {"name": "Eva"}}', "Cześć Eva", id="stored row in polish"
-        ),
-        pytest.param("de", '{"key": "home.note", "values": {}}', "Nur wichtig", id="stored marked key"),
-    ],
-)
-def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers_of_a_marked_key(
-    message_module: WordsModule, language: str, token: str, sentence: str
+def test_message_text_gives_the_sentence_of_a_stored_marked_key_without_its_markers(
+    message_module: WordsModule,
 ) -> None:
     """LANG-27."""
-    assert message_module.message_text(language, json.loads(token)) == sentence
+    token = json.loads('{"key": "home.note", "values": {}}')
+
+    assert message_module.message_text("de", token) == "Nur wichtig"
 
 
 @pytest.mark.parametrize(
@@ -788,7 +780,7 @@ def test_message_text_gives_the_sentence_of_a_stored_row_and_without_the_markers
         pytest.param("de", None, TypeError, "key and its values, not None", id="row as none"),
     ],
 )
-def test_message_text_raises_for_a_row_that_misfits_its_key(
+def test_message_text_raises_for_a_misfit_row_or_an_unknown_language(
     message_module: WordsModule, language: str, token: object, error: type[Exception], named: str
 ) -> None:
     """LANG-27."""

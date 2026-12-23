@@ -552,7 +552,7 @@ since gives its sentence without the markers. A catalog without an unmarked key,
 with every key marked, gets no message members in the Python module. With `messages = true`,
 the loader gives the page the `Message` type, derived from `Words`, and
 `messageText(words, message)`, which fills the key's entry, a family by its `count`, and
-gives `undefined` for a key the words lack:
+gives `undefined` for a key the words lack or one marked since the token was stored:
 
 ```ts
 import { loadWords, messageText } from "./words";
