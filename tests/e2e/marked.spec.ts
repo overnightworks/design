@@ -52,7 +52,7 @@ for (const consumer of consumerNames) {
 					language: 'de',
 					words: { en: { 'app.retire': 'Retire {takes} of this recording; read {rules} before you confirm.' } }
 				})
-			).rejects.toMatchObject({ message: 'Render pass findings (de):\n- text of "en": p#sentence' });
+			).rejects.toMatchObject({ message: 'Render pass findings (de):\n- text of "en" (app.retire): p#sentence' });
 		});
 	});
 }
