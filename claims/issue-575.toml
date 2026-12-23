@@ -1,0 +1,8 @@
+claim_id = "1eed0bae562e4a769d965c52b35b7571"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "e53d1abce95d4e89d0b64658c85e7622600b6fdb"
+branch = "claude/issue-575-the-catalogs-package-asks-each-question"
+scope = ["docs/languages.md", "src/design/catalogs", "tests/catalogs"]
+opened_commit = "88ad391fa8eaf65de4cf26e95a55821050c06302"
+whole_reason = "One package's internal ownership, the rule sentence of its message function and the tests beside them."
