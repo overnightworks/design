@@ -387,7 +387,7 @@ def test_wheel_holds(installed_package: tuple[Path, Path], member: str) -> None:
 
 
 def test_a_consumer_importing_the_kit_words_gets_no_missing_type_stubs_finding(
-    installed_package: tuple[Path, Path], diagnostics: Callable[..., list[str]], tmp_path: Path
+    installed_package: tuple[Path, Path], diagnostics: Callable[..., list[tuple[str, int, str]]], tmp_path: Path
 ) -> None:
     wheel, _ = installed_package
     consumer_environment = tmp_path / "consumer-venv"

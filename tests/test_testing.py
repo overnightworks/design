@@ -59,16 +59,16 @@ class RecordingPage:
         return []
 
 
-def test_a_consumers_pyright_strict_accepts_a_sync_page_and_frame(diagnostics: Callable[..., list[str]]) -> None:
+def test_a_consumers_pyright_strict_accepts_a_sync_page_and_frame(diagnostics: Callable[..., list[tuple[str, int, str]]]) -> None:
     assert diagnostics(consumer=SYNC_PAGE_AND_FRAME) == []
 
 
 def test_a_consumers_pyright_strict_rejects_an_async_page_which_the_check_does_not_support_yet(
-    diagnostics: Callable[..., list[str]],
+    diagnostics: Callable[..., list[tuple[str, int, str]]],
 ) -> None:
-    (finding,) = diagnostics(consumer=ASYNC_PAGE)
+    ((_, _, report),) = diagnostics(consumer=ASYNC_PAGE)
 
-    assert finding.startswith("reportArgumentType")
+    assert report.startswith("reportArgumentType")
 
 
 def test_an_async_page_that_no_type_checker_stopped_is_refused_naming_the_async_api() -> None:
