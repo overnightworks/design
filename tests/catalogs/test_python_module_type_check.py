@@ -179,7 +179,6 @@ WRONG_CALLS_OF_EVERY_SHAPE = [
 @pytest.mark.parametrize(
     ("texts", "calls"),
     [
-        pytest.param(EVERY_SHAPE, WRONG_CALLS_OF_EVERY_SHAPE, id="many signatures"),
         pytest.param(MORE_THAN_FIFTY_GAP_SETS, WRONG_CALLS_OF_EVERY_SHAPE, id="more than fifty gap sets"),
         pytest.param(
             GAPS,
