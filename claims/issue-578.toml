@@ -1,0 +1,8 @@
+claim_id = "46a10e6e4d694f9994c7b706005963a8"
+agent = "Claude 5b60c6a3-685a-40f0-a03a-d53759dff0e1"
+role = "builder"
+base = "e3439262e910d9943b9f599a757881c4a7aa170b"
+branch = "claude/issue-578-message-without-overloads"
+scope = ["docs/ARCHITECTURE.md", "docs/languages.md", "pyproject.toml", "src/design/catalogs/python_module.py", "tests/catalogs/conftest.py", "tests/catalogs/support/builders.py", "tests/catalogs/test_python_module.py", "tests/catalogs/test_python_module_type_check.py", "tests/conftest.py", "uv.lock"]
+opened_commit = "48184928c99f5f94b8a8fbaac5ff037bfa962d71"
+whole_reason = "One call form changes in the generator, with its tests, how-to and the checker that proves it."
