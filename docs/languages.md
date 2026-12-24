@@ -540,10 +540,14 @@ the same from the TypeScript module, a family as `words["table.seats"](3, { name
 A message is the server's token for a text a person reads: `{"key": key, "values": values}`.
 The modules of an app whose server sends messages carry the message section: the app says so
 with `messages = true` in its declaration, and without that key neither module has it. With
-it, the Python module builds it with `message("chat.greeting", name="Eva")`, which a type checker
-holds to the key's gaps, or with `message_of(key, values)` for a key known only at run time;
-both raise on a key the catalog lacks, a marked key, a missing or unknown gap, a gap that is
-no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
+it, the Python module's `message` holds one constructor per unmarked key, called as
+`message["chat.greeting"](name="Eva")`, or `message["app.name"]()` for a key without gaps. A
+type checker holds a literal key to the unmarked keys and the call to the key's gaps. A key
+known only at run time goes to `message_of(key, values)`: mypy refuses a key of type `str` in
+`message[key]`, and pyright does not report it. An unknown or marked key raises `KeyError` on
+the subscript `message[key]`; `message_of` raises a `KeyError` for an unknown key and a
+`TypeError` for a marked one. Both constructors raise on a missing or unknown gap, a gap that
+is no string and a `count` that is no integer. A stored count must be a JSON integer: `3.0` is
 refused, as the page writes `3`. `message_text("de", message)` words a token on the server:
 it gives the sentence `text` gives and takes a `Message` as it is. A token read back from
 storage is checked the same way, raising a `KeyError` for a key the catalog lacks or an
@@ -680,8 +684,9 @@ Two kit words state why a host refuses a person a seat where an agent sits, unde
 `seatRefusal`, so every app with places shows one wording. `seatRefusal.agentsUnavailable` is a
 plain sentence for a seat under no valid list. `seatRefusal.notKnownYes` is the kit's first
 marked word: its part `switch` is the link to the person's sharing switch, and the host
-supplies the target and renders the parts with `Marked`. The Python `message()` of an app that turns on `messages` refuses the
-marked key (LANG-26), so a Python host sends its own reason code and the page picks the word.
+supplies the target and renders the parts with `Marked`. The Python `message` and `message_of` of an app
+that turns on `messages` refuse the marked key (LANG-26), so a Python host sends its own reason code and
+the page picks the word.
 
 ## Deviations
 

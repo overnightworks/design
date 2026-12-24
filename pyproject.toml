@@ -18,6 +18,7 @@ design-catalogs = "design.catalogs.command:main"
 [dependency-groups]
 dev = [
     "coverage>=7",
+    "mypy>=2.5",
     "playwright~=1.66.0",
     "pytest>=8",
     "pytest-cov>=6",

@@ -49,8 +49,9 @@ def test_render_writes_the_key_language_and_category_types_with_the_family_as_on
         "# Generated from the catalogs by design-catalogs. Do not edit.\n"
         "# fmt: off\n"
         "from collections.abc import Mapping\n"
+        "from functools import partial\n"
         "from string import Formatter\n"
-        "from typing import Final, Literal, TypedDict, Unpack, cast, overload\n"
+        "from typing import Final, Literal, Protocol, ReadOnly, TypedDict, Unpack, cast\n"
         "\n"
         "type Key = Literal[\n"
         "    'table.seatFree',\n"
@@ -559,15 +560,16 @@ def message_module(
 
 @pytest.fixture(params=["message", "message_of"])
 def construct(request: pytest.FixtureRequest, message_module: WordsModule) -> MessageConstructor:
-    """The constructor of a token as `construct(key, **values)`: `message`, and `message_of` with the values as a
+    """The constructor of a token as `construct(key, **values)`: `message[key]`, and `message_of` with the values as a
     mapping."""
-    if request.param == "message":
-        return message_module.message
+
+    def by_key(key: str, /, **values: object) -> MessageToken:
+        return message_module.message[key](**values)
 
     def by_mapping(key: str, /, **values: object) -> MessageToken:
         return message_module.message_of(key, values)
 
-    return by_mapping
+    return by_key if request.param == "message" else by_mapping
 
 
 @pytest.mark.parametrize(
@@ -598,8 +600,6 @@ def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a
 @pytest.mark.parametrize(
     ("key", "values", "error", "named"),
     [
-        pytest.param("app.nope", {}, KeyError, "unknown key 'app.nope'", id="unknown key"),
-        pytest.param("home.note", {}, TypeError, "marked", id="marked key"),
         pytest.param("chat.greeting", {}, TypeError, "missing the gaps", id="missing gap"),
         pytest.param("chat.greeting", {"name": "Eva", "more": "x"}, TypeError, "has no gaps", id="unknown gap"),
         pytest.param("chat.greeting", {"name": 3}, TypeError, "name", id="gap as a number"),
@@ -609,12 +609,43 @@ def test_message_gives_the_token_of_each_kind_and_json_keeps_it_with_the_count_a
         pytest.param("table.seats", {"name": "Eva"}, TypeError, "pass count", id="family without its count"),
     ],
 )
-def test_message_refuses_a_key_or_values_that_misfit(
+def test_message_refuses_values_that_misfit_the_key(
     construct: MessageConstructor, key: str, values: dict[str, object], error: type[Exception], named: str
 ) -> None:
     """LANG-26."""
     with pytest.raises(error, match=named):
         construct(key, **values)
+
+
+@pytest.mark.parametrize(
+    ("key", "error", "named"),
+    [
+        pytest.param("app.nope", KeyError, "unknown key 'app.nope'", id="unknown key"),
+        pytest.param("home.note", TypeError, "marked", id="marked key"),
+    ],
+)
+def test_message_of_refuses_an_unknown_or_marked_key(
+    message_module: WordsModule, key: str, error: type[Exception], named: str
+) -> None:
+    """LANG-26."""
+    with pytest.raises(error, match=named):
+        message_module.message_of(key, {})
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        pytest.param("app.nope", id="unknown key"),
+        pytest.param("home.note", id="marked key"),
+        pytest.param("table.seats.one", id="category key of a family"),
+    ],
+)
+def test_message_holds_no_constructor_for_a_key_that_is_no_message(message_module: WordsModule, key: str) -> None:
+    """LANG-26."""
+    with pytest.raises(KeyError) as raised:
+        _ = message_module.message[key]
+
+    assert raised.value.args == (key,)
 
 
 @pytest.mark.parametrize(
@@ -654,56 +685,15 @@ def test_message_of_takes_a_key_known_at_run_time_and_any_mapping_of_values(mess
     }
 
 
-@pytest.mark.parametrize(
-    ("texts", "key", "values", "named"),
-    [
-        pytest.param(
-            {"chat_greeting": "Hallo {name}"},
-            "chat.greeting",
-            {"name": "Eva", "more": "x"},
-            "has no gaps",
-            id="unknown gap",
-        ),
-        pytest.param({"chat_greeting": "Hallo {name}"}, "chat.greeting", {}, "missing the gaps", id="missing gap"),
-        pytest.param(
-            {"table_seats_one": "{count}", "table_seats_other": "{count}"},
-            "table.seats",
-            {},
-            "pass count",
-            id="family without its count",
-        ),
-    ],
-)
-def test_message_refuses_the_same_when_every_key_of_the_catalog_has_the_same_gaps(
-    module_text: ModuleTextBuilder,
-    load: Callable[[str], WordsModule],
-    texts: dict[str, str],
-    key: str,
-    values: dict[str, object],
-    named: str,
+def test_message_takes_gaps_named_like_the_parameters_of_a_constructor_or_a_python_keyword(
+    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule]
 ) -> None:
-    """LANG-26."""
-    module = load(module_text(("de", texts)))
+    module = load(module_text(("de", {"paramField_defaultMissing": "{key} {self} {values} {class}"})))
+    values = {"key": "tempo", "self": "x", "values": "y", "class": "z"}
 
-    with pytest.raises(TypeError, match=named):
-        module.message(key, **values)
-
-
-@pytest.mark.parametrize(
-    "texts",
-    [
-        pytest.param({"paramField_defaultMissing": "Default missing for {key}", "app_name": "x"}, id="many signatures"),
-        pytest.param({"paramField_defaultMissing": "Default missing for {key}"}, id="one signature"),
-    ],
-)
-def test_message_takes_a_gap_named_like_its_key_parameter(
-    module_text: ModuleTextBuilder, load: Callable[[str], WordsModule], texts: dict[str, str]
-) -> None:
-    module = load(module_text(("de", texts)))
-
-    assert module.message("paramField.defaultMissing", key="tempo") == {
+    assert module.message["paramField.defaultMissing"](**values) == {
         "key": "paramField.defaultMissing",
-        "values": {"key": "tempo"},
+        "values": values,
     }
 
 
@@ -800,10 +790,10 @@ def test_a_message_python_writes_renders_in_typescript_as_python_renders_it(
     """LANG-26 and LANG-27."""
     counts = [0, 1, 2, 3, 5, 11, 12, 21, 22, 100, 101, 112, 999]
     tokens: list[MessageToken] = [
-        *(message_module.message("table.seats", count=count, name="Eva") for count in counts),
-        *(message_module.message("songs.left", count=count) for count in counts),
-        *(message_module.message("takes.count", count=count) for count in counts),
-        message_module.message("app.name"),
+        *(message_module.message["table.seats"](count=count, name="Eva") for count in counts),
+        *(message_module.message["songs.left"](count=count) for count in counts),
+        *(message_module.message["takes.count"](count=count) for count in counts),
+        message_module.message["app.name"](),
         message_module.message_of("chat.greeting", {"name": "Eva"}),
         cast("MessageToken", json.loads('{"key": "chat.greeting", "values": {"name": "Eva"}}')),
     ]
