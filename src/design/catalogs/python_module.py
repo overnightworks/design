@@ -37,7 +37,7 @@ def _sentence(language: Language, key: Key, values: Mapping[str, str | int], /) 
     if language not in WORDS:
         raise KeyError(f'unknown language {language!r}; the languages are {list(LANGUAGES)}')
     if key not in WORDS[language]:
-        family = key.rpartition('.')[0]
+        family: str = key.rpartition('.')[0]
         is_family = any(name == family and not isinstance(entry, str) for name, entry in WORDS[language].items())
         hint = f'; a plural family is named by its family key {family!r}' if is_family else ''
         raise KeyError(f'unknown key {key!r}{hint}')
@@ -102,6 +102,21 @@ def message_text(language: Language, message: Message, /) -> str:
     _check_values(message['key'], message['values'])
     return _sentence(language, message['key'], message['values'])
 """
+# The constructors are built from the words the module already holds, so it lists no key a second time. `key` is
+# positional-only, so a gap may carry that name. It is any string, because where no key is marked `Key` and
+# `MessageKey` are the same, and a strict type checker refuses the cast from one to the other as redundant.
+CONSTRUCTORS = """\
+
+
+def _construct(key: str, /, **values: str | int) -> Message:
+    return message_of(cast('MessageKey', key), values)
+
+
+message: Final = cast(
+    '_Messages',
+    {key: partial(_construct, key) for key in WORDS[SOURCE_LANGUAGE] if key not in _MARKED_KEYS},
+)
+"""
 
 
 def _lines(items: Iterable[str], indent: int = 1) -> str:
@@ -145,7 +160,7 @@ def _field_type(name: str) -> str:
 
 
 def _values_type(ordinal: int, names: frozenset[str]) -> str:
-    """The values a message of one gap set takes, as the TypedDict the overload unpacks.
+    """The values a message of one gap set takes, as the TypedDict its constructor unpacks.
 
     A gap named after a Python keyword is no class field, so its set takes the functional form.
     """
@@ -157,29 +172,24 @@ def _values_type(ordinal: int, names: frozenset[str]) -> str:
     return f"class {name}(TypedDict):\n" + "".join(f"    {field}: {_field_type(field)}\n" for field in fields)
 
 
-def _overload(keys: Iterable[str], values: str | None) -> str:
-    """The signature of `message` for some keys; their gaps are the values type, none where there is no gap."""
-    unpacked = f"    **values: Unpack[{values}],\n" if values else ""
-    literals = _lines(map(repr, keys), indent=2)
-    return f"def message(\n    key: Literal[\n{literals}    ],\n    /,\n{unpacked}) -> Message: ..."
-
-
-def _constructor(groups: dict[frozenset[str], list[str]], values: dict[frozenset[str], str]) -> str:
-    """`message`: one overload for each gap set, or for the keys without gaps, and an implementation forwarding to
-    `message_of`.
-
-    A catalog of one gap set has one signature; `@overload` needs two, so a second one accepts no key. A catalog
-    whose keys have no gaps needs no overload.
-    """
-    if not values:
-        return "def message(key: MessageKey, /) -> Message:\n    return message_of(key, {})\n"
-    overloads = [f"@overload\n{_overload(keys, values.get(names))}\n" for names, keys in groups.items()]
-    if len(groups) == 1:
-        overloads.append("@overload\ndef message(key: Never, /) -> Message: ...\n")
-    implementation = (
-        "def message(key: MessageKey, /, **values: str | int) -> Message:\n    return message_of(key, values)\n"
+def _constructor_type(ordinal: int, names: frozenset[str]) -> str:
+    """The Protocol of the constructor for one gap set, after the values type it unpacks; a set without gaps takes no
+    values."""
+    values_type = f"{_values_type(ordinal, names)}\n\n" if names else ""
+    values = f", **values: Unpack[_Values{ordinal}]" if names else ""
+    return (
+        f"\n\n{values_type}class _Constructor{ordinal}(Protocol):\n    def __call__(self, /{values}) -> Message: ...\n"
     )
-    return "".join((*overloads, implementation))
+
+
+def _messages_type(message_words: list[Entry | Family], ordinals: dict[frozenset[str], int]) -> str:
+    """The type of `message`: the constructor of every key a message may name, under that literal key.
+
+    A literal key picks its gaps through a TypedDict and not through an `@overload` per gap set: mypy checks the
+    overlaps of only a limited number of overloads and refuses a function with more.
+    """
+    fields = _lines(f"{word.key.value!r}: ReadOnly[_Constructor{ordinals[_signature(word)]}]" for word in message_words)
+    return f"\n\n_Messages = TypedDict('_Messages', {{\n{fields}}})\n"
 
 
 def _split_marked(words: tuple[Entry | Family, ...]) -> tuple[list[Entry | Family], list[Entry | Family]]:
@@ -207,26 +217,22 @@ def _message_section(
     `messages` has none."""
     if not messages or not message_words:
         return _MessageSection("", "", frozenset(), mapping_at_runtime=False)
-    groups: dict[frozenset[str], list[str]] = {}
-    for word in message_words:
-        groups.setdefault(_signature(word), []).append(word.key.value)
-    values = {names: f"_Values{ordinal}" for ordinal, names in enumerate(filter(None, groups), start=1)}
+    gap_sets = dict.fromkeys(map(_signature, message_words))
+    ordinals = {names: ordinal for ordinal, names in enumerate(gap_sets, start=1)}
     marked = _lines(repr(word.key.value) for word in marked_words)
     marked_keys = f"frozenset({{\n{marked}}})" if marked else "frozenset()"
-    types = "".join(f"\n\n{_values_type(ordinal, names)}" for ordinal, names in enumerate(values, start=1))
+    types = "".join(_constructor_type(ordinal, names) for names, ordinal in ordinals.items())
     section = (
         f"\n\n_MARKED_KEYS: Final[frozenset[str]] = {marked_keys}\n\n\n"
         "class Message(TypedDict):\n"
         '    """The token of a text for a person: a catalog key and its values."""\n\n'
         "    key: MessageKey\n"
         "    values: dict[str, str | int]\n"
-        f"{CHECK_VALUES}{types}\n\n{_constructor(groups, values)}{MESSAGE_FUNCTIONS}"
+        f"{CHECK_VALUES}{types}{_messages_type(message_words, ordinals)}{MESSAGE_FUNCTIONS}{CONSTRUCTORS}"
     )
-    names = {"TypedDict", "cast"}
-    if values:
-        names |= {"Unpack", "overload"}
-    if len(groups) == 1 and values:
-        names.add("Never")
+    names = {"Protocol", "ReadOnly", "TypedDict", "cast"}
+    if any(gap_sets):
+        names.add("Unpack")
     message_keys = _lines(repr(word.key.value) for word in message_words)
     key_type = f"type MessageKey = Literal[\n{message_keys}]\n"
     return _MessageSection(section, key_type, frozenset(names), mapping_at_runtime=True)
@@ -266,11 +272,13 @@ def render(
         *(() if keys else ("Never",)),
     }
     typing_names = ", ".join(sorted(imported, key=lambda name: (not name.isupper(), name[0].islower(), name)))
+    partial_import = "from functools import partial\n" if message.members else ""
     # `Final` on WORDS would narrow its type to the literal below, and a catalog without a plural family or without a
     # gap then makes a branch of `text` unnecessary for a strict type checker.
     return (
         f"{HEADER}\n{KEEP_LAYOUT}\n"
         f"{runtime_import}"
+        f"{partial_import}"
         "from string import Formatter\n"
         f"from typing import {typing_names}\n\n"
         f"{guarded_import}"

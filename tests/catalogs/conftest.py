@@ -316,11 +316,11 @@ def written_messages(
     sentence of each in every language."""
     module = load(module_text(*every_kind))
     tokens = [
-        module.message("app.name"),
-        module.message("chat.greeting", name="Eva"),
-        module.message("takes.count", count=3),
-        module.message("table.seats", count=3, name="Eva"),
-        module.message("songs.left", count=5),
+        module.message["app.name"](),
+        module.message["chat.greeting"](name="Eva"),
+        module.message["takes.count"](count=3),
+        module.message["table.seats"](count=3, name="Eva"),
+        module.message["songs.left"](count=5),
     ]
     sentences = {
         "de": ["Skat", "Hallo Eva", "3 Takes", "3 Plätze für Eva", "5 Songs übrig"],

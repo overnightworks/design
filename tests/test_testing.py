@@ -59,7 +59,9 @@ class RecordingPage:
         return []
 
 
-def test_a_consumers_pyright_strict_accepts_a_sync_page_and_frame(diagnostics: Callable[..., list[tuple[str, int, str]]]) -> None:
+def test_a_consumers_pyright_strict_accepts_a_sync_page_and_frame(
+    diagnostics: Callable[..., list[tuple[str, int, str]]],
+) -> None:
     assert diagnostics(consumer=SYNC_PAGE_AND_FRAME) == []
 
 

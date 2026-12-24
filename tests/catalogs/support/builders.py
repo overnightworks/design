@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Protocol, TypedDict
 from design.catalogs.catalog import PluralCategory, RawEntry
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from design.catalogs.catalog import SourceCatalog, TranslationCatalog
 
@@ -27,10 +27,10 @@ class WordsModule(Protocol):
     LANGUAGES: tuple[str, ...]
     WORDS: Mapping[str, Mapping[str, str | Mapping[str, str]]]
     Message: type[object]
+    message: Mapping[str, Callable[..., MessageToken]]
 
     def text(self, language: str, key: str, /, **values: object) -> str: ...
     def plural_category(self, language: str, count: int, /) -> str: ...
-    def message(self, key: str, /, **values: object) -> MessageToken: ...
     def message_of(self, key: object, values: object, /) -> MessageToken: ...
     def message_text(self, language: str, message: object, /) -> str: ...
 

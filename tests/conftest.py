@@ -109,7 +109,8 @@ def mypy_diagnostics(tmp_path: Path, sources: Callable[[dict[str, str]], None]) 
             check=False,
         )
         assert result.returncode in (0, 1), result.stdout + result.stderr
-        report = [json.loads(line) for line in result.stdout.splitlines()]
+        # One JSON object per line; a run without findings writes an empty line.
+        report = [json.loads(line) for line in result.stdout.splitlines() if line]
         return [
             (Path(item["file"]).stem, item["line"], f"{item['code']}: {item['message']}")
             for item in report
