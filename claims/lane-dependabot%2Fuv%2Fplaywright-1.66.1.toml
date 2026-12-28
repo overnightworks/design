@@ -1,7 +1,0 @@
-claim_id = "5362157f6e864a02828882864ce4ea83"
-agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
-role = "builder"
-base = "d9ed432efe4cc8a4b2e76469a44ae3327da6a33d"
-branch = "dependabot/uv/playwright-1.66.1"
-scope = ["uv.lock"]
-opened_commit = "f4d2327d071cb014e6a6241770ae05ef2d4424db"
