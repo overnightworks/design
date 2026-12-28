@@ -46,7 +46,7 @@ const paintOf = (page: Page) =>
 		)
 	);
 
-/** The focus ring of every element the Tab key reaches, in order; a legal link and the hand-written card's name field are no kit controls. */
+/** The focus ring of every element the Tab key reaches, in order; a legal link and the hand-written card's name field show the browser's ring, not a kit ring in the app colour. */
 async function ringsOf(page: Page) {
 	const rings: { kit: boolean; style: string; color: string }[] = [];
 	for (;;) {
