@@ -1,23 +1,27 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from './coverage.ts';
 
-/** Resolves CSS declarations such as `{ color: 'var(--text)' }` to the computed values of the named properties. */
+/**
+ * Resolves CSS declarations such as `{ color: 'var(--text)' }` to the computed values of the named properties,
+ * as an element inside the one `within` selects would compute them.
+ */
 export function resolveStyle(
 	page: Page,
 	declarations: Record<string, string>,
-	properties: readonly string[]
+	properties: readonly string[],
+	within = 'body'
 ): Promise<Record<string, string>> {
 	return page.evaluate(
-		([declared, names]) => {
+		([declared, names, parent]) => {
 			const probe = document.createElement('div');
 			for (const [name, value] of Object.entries(declared)) probe.style.setProperty(name, value);
-			document.body.append(probe);
+			document.querySelector(parent)!.append(probe);
 			const style = getComputedStyle(probe);
 			const resolved = Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
 			probe.remove();
 			return resolved;
 		},
-		[declarations, properties] as const
+		[declarations, properties, within] as const
 	);
 }
 

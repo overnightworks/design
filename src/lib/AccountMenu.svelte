@@ -102,6 +102,8 @@
 
 <style>
 	.menu {
+		/* An app may leave the colour out; the stand-in resolves here, in the theme of the region the menu is in. */
+		--shown-accent: var(--accent, var(--text));
 		width: 256px;
 		max-width: 100%;
 		box-sizing: border-box;
@@ -153,7 +155,7 @@
 	}
 	.row:focus-visible,
 	input:focus-visible {
-		outline: 2px solid var(--accent);
+		outline: 2px solid var(--shown-accent);
 		outline-offset: -2px;
 	}
 	.name {
@@ -185,8 +187,8 @@
 		outline-offset: 2px;
 	}
 	input[type='radio']:checked {
-		border-color: var(--accent);
-		background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4.5px);
+		border-color: var(--shown-accent);
+		background: radial-gradient(circle, var(--shown-accent) 0 3.5px, transparent 4.5px);
 	}
 	.out {
 		margin-top: 4px;
