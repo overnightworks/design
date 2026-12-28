@@ -181,6 +181,7 @@ starts, wording of failures, legal link targets, the app colour and loading
 **Proof strategy.** CI runs `svelte-check` and vitest for the components, pytest
 for the wheel, the tarball and the generator, with 100 % branch coverage of
 `src/design`, ruff, and pyright in strict mode over `src/design`, `scripts`, and `tests`.
+Pyright also checks that the public types of the package are complete.
 The generated TypeScript is run in Node and type-checked, the generated Python
 is imported, passed through ruff and type-checked with its callers by pyright
 and mypy, and the pin by hash is proven by installing the built wheel through a
