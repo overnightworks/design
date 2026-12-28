@@ -1,0 +1,7 @@
+claim_id = "b6ec2f9e8cdc4dceb8c9a72ac4a4932b"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "4b879ebda1b791e4410b05b3da406834fe7e889d"
+branch = "fix/message-section-caller"
+scope = [".aco/ahead-of-caller.toml"]
+opened_commit = "52ec5c7672536fafbfc3f865629b789287a1228e"
