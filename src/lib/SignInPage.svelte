@@ -87,8 +87,11 @@
 
 <style>
 	.signin {
+		/* An app may leave a colour out; the stand-in resolves here, in the theme of the region the page is in. */
+		--shown-accent: var(--accent, var(--text));
+		--shown-primary: var(--primary, var(--shown-accent));
 		--glow-mix: 4%;
-		--glow: color-mix(in srgb, var(--primary) var(--glow-mix), transparent);
+		--glow: color-mix(in srgb, var(--shown-primary) var(--glow-mix), transparent);
 		position: relative;
 		overflow: hidden;
 		min-height: 100dvh;
@@ -132,14 +135,14 @@
 	.glow-primary {
 		width: 300px;
 		height: 300px;
-		background: var(--primary);
+		background: var(--shown-primary);
 		top: -90px;
 		right: -90px;
 	}
 	.glow-accent {
 		width: 240px;
 		height: 240px;
-		background: var(--accent);
+		background: var(--shown-accent);
 		bottom: -60px;
 		left: -60px;
 	}
@@ -179,11 +182,11 @@
 		opacity: 0.85;
 	}
 	.wordmark::before {
-		color: var(--primary);
+		color: var(--shown-primary);
 		clip-path: inset(0 0 65% 0);
 	}
 	.wordmark::after {
-		color: var(--accent);
+		color: var(--shown-accent);
 		clip-path: inset(65% 0 0 0);
 	}
 	h1 {
@@ -236,7 +239,7 @@
 		height: 14px;
 	}
 	.plain-link:focus-visible {
-		outline: 2px solid var(--accent);
+		outline: 2px solid var(--shown-accent);
 		outline-offset: 2px;
 	}
 	.log-out {
