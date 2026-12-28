@@ -119,7 +119,7 @@ for (const consumer of consumerNames) {
 				});
 			}
 
-			test(`a page that sets all three draws the card border, upper wordmark edge and grid in --primary and the lower edge in --accent in ${colorScheme}`, async ({
+			test(`a page that sets all three draws the card border, upper wordmark edge and grid in --primary and the lower edge and glow in --accent in ${colorScheme}`, async ({
 				page
 			}) => {
 				await page.emulateMedia({ colorScheme });
@@ -130,6 +130,9 @@ for (const consumer of consumerNames) {
 					card.locator('[data-text]').evaluate((node, edge) => getComputedStyle(node, edge).color, pseudo);
 				expect(await edgeColour('::before')).toBe(await colourOf(page, 'var(--primary)'));
 				expect(await edgeColour('::after')).toBe(await colourOf(page, 'var(--accent)'));
+
+				const accentDisc = card.locator('xpath=preceding-sibling::*').nth(2);
+				await expect(accentDisc).toHaveCSS('background-color', await colourOf(page, 'var(--accent)'));
 
 				// The border and the grid mix --primary with another colour, so they are told apart by what moves them.
 				const grid = card.locator('xpath=preceding-sibling::*').nth(0);
