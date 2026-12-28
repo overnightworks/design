@@ -1,0 +1,7 @@
+claim_id = "a953ce60d47d444c972176445442698b"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "fe2d0aa11f7a1c1f460b7ec393b5c3ea6f8469f3"
+branch = "claude/issue-592-ci-runs-pyright-verifytypes-for-design"
+scope = [".github/workflows/ci.yml", "AGENTS.md", "docs/ARCHITECTURE.md"]
+opened_commit = "cbd2ddbc1ec88adfdb037134a3a75b851ab6f7bd"
