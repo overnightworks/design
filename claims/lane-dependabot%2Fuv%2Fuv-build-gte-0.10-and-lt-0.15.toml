@@ -1,0 +1,7 @@
+claim_id = "0d8720884f2f47cfb72327a5df9af24c"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "f1e0a951d0afb28b143feec117a6191c8fd4e68b"
+branch = "dependabot/uv/uv-build-gte-0.10-and-lt-0.15"
+scope = ["pyproject.toml"]
+opened_commit = "c8c6272e604c40cb24d749ff7ce4ece866aedb19"
