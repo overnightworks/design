@@ -5,7 +5,8 @@ import { computedOf, resolveStyle } from './probe.ts';
 
 /**
  * What an app sets of the three app colours, as CSS added to the consumer page, which sets all three. `spelledOut`
- * sets the ones it leaves out to their stand-ins, so both pages must render alike.
+ * sets the ones it leaves out to their stand-ins, so both pages must render alike; a row that leaves none out has
+ * no such page.
  */
 const appColours = [
 	{
@@ -23,7 +24,7 @@ const appColours = [
 	{
 		sets: 'all three',
 		css: ':root {}',
-		spelledOut: ':root {}',
+		spelledOut: null,
 		shown: { primary: 'var(--primary)', accent: 'var(--accent)', onAccent: 'var(--on-accent)' }
 	}
 ] as const;
@@ -85,6 +86,7 @@ for (const consumer of consumerNames) {
 						const kitRings = rings.filter(({ kit }) => kit);
 						expect(kitRings.length).toBeGreaterThan(0);
 						for (const ring of kitRings) expect(ring).toEqual({ kit: true, style: 'solid', color: accent });
+						if (spelledOut === null) continue;
 
 						await open(page, view, `${css} ${spelledOut}`);
 						expect(paint).toEqual(await paintOf(page));
@@ -113,6 +115,33 @@ for (const consumer of consumerNames) {
 					expect((await computedOf(radio, ['background-image']))['background-image']).toContain(`${accent} 0px`);
 				});
 			}
+
+			test(`a page that sets all three draws the card border, upper wordmark edge and grid in --primary and the lower edge in --accent in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme });
+				await route(page.context());
+				await open(page, '', ':root {}');
+				const card = page.getByRole('main');
+				const edgeColour = (pseudo: string) =>
+					card.locator('[data-text]').evaluate((node, edge) => getComputedStyle(node, edge).color, pseudo);
+				expect(await edgeColour('::before')).toBe(await colourOf(page, 'var(--primary)'));
+				expect(await edgeColour('::after')).toBe(await colourOf(page, 'var(--accent)'));
+
+				// The border and the grid mix --primary with another colour, so they are told apart by what moves them.
+				const grid = card.locator('xpath=preceding-sibling::*').nth(0);
+				const mixed = async () => ({
+					border: (await computedOf(card, ['border-top-color']))['border-top-color'],
+					grid: (await computedOf(grid, ['background-color']))['background-color']
+				});
+				const before = await mixed();
+				await page.addStyleTag({ content: ':root { --accent: var(--text); }' });
+				expect(await mixed()).toEqual(before);
+				await page.addStyleTag({ content: ':root { --primary: var(--text); }' });
+				const after = await mixed();
+				expect(after.border).not.toBe(before.border);
+				expect(after.grid).not.toBe(before.grid);
+			});
 
 			const regionTheme = colorScheme === 'light' ? 'dark' : 'light';
 			test(`the stand-in takes the ink of a ${regionTheme} region on a ${colorScheme} page`, async ({ page }) => {
