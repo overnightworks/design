@@ -11,18 +11,21 @@ import { computedOf, resolveStyle } from './probe.ts';
 const appColours = [
 	{
 		sets: 'no app colour',
+		behaviour: 'shows --text and --bg as its stand-ins at rest and focused',
 		css: ':root { --primary: initial; --accent: initial; --on-accent: initial; }',
 		spelledOut: ':root { --primary: var(--text); --accent: var(--text); --on-accent: var(--bg); }',
 		shown: { primary: 'var(--text)', accent: 'var(--text)', onAccent: 'var(--bg)' }
 	},
 	{
 		sets: '--accent and --on-accent only',
+		behaviour: 'shows --accent in place of --primary at rest and focused',
 		css: ':root { --primary: initial; }',
 		spelledOut: ':root { --primary: var(--accent); }',
 		shown: { primary: 'var(--accent)', accent: 'var(--accent)', onAccent: 'var(--on-accent)' }
 	},
 	{
 		sets: 'all three',
+		behaviour: 'rings its kit controls in its own --accent',
 		css: ':root {}',
 		spelledOut: null,
 		shown: { primary: 'var(--primary)', accent: 'var(--accent)', onAccent: 'var(--on-accent)' }
@@ -74,8 +77,8 @@ for (const consumer of consumerNames) {
 		}
 
 		for (const colorScheme of colorSchemes) {
-			for (const { sets, css, spelledOut, shown } of appColours) {
-				test(`a page that sets ${sets} shows its stand-ins at rest and focused in ${colorScheme}`, async ({ page }) => {
+			for (const { sets, behaviour, css, spelledOut, shown } of appColours) {
+				test(`a page that sets ${sets} ${behaviour} in ${colorScheme}`, async ({ page }) => {
 					await page.emulateMedia({ colorScheme });
 					await route(page.context());
 					for (const view of views) {
