@@ -123,7 +123,6 @@
 		<p class="failure" role="alert">{history.failure}</p>
 	{:else}
 		<!-- A scrolling list takes the keyboard focus, so a person without a pointer can scroll it. -->
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
 			class="list"
 			role="region"

@@ -6,3 +6,8 @@ module = "design"
 item = "overnightworks/quality#1264"
 date = 2026-12-07
 reason = "board, hopin, quality and skat import the package in their Python code."
+
+[[program.owner]]
+program = "design-catalogs"
+output = "src/design/catalogs/command.py"
+reason = "The command is the one place that prints what design-catalogs wrote and found."

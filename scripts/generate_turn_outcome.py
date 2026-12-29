@@ -1,4 +1,3 @@
-# ruff: noqa: T201 - the command line's one output owner; it prints what it wrote
 """Generates ``src/lib/turn-outcome.ts`` from agents' pinned release.
 
 agents owns the closed set of stop outcomes. This script reads the one member
@@ -52,7 +51,7 @@ class Pin:
 
 
 def fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=_FETCH_SECONDS) as response:  # noqa: S310 - the pin pattern admits only https addresses
+    with urllib.request.urlopen(f"https://{url.removeprefix('https://')}", timeout=_FETCH_SECONDS) as response:
         return response.read()
 
 
