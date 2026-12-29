@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { earPaths, strikePath } from './glyphs.js';
-	import type { HearingKind, HearingSwitchProps } from './types.ts';
-	import type { Words as KitWords } from './words/de.ts';
+	import type { HearingKind, HearingSwitchProps } from './types.js';
+	import type { Words as KitWords } from './words/de.js';
 
 	const labelKeys = {
 		hear: 'hearing.agentMayHearMe',

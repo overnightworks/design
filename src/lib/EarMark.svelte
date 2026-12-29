@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { earPaths, strikePath } from './glyphs.js';
-	import type { EarMarkProps } from './types.ts';
+	import type { EarMarkProps } from './types.js';
 
 	let { agent, person, notHearingReason, compact = false, words }: EarMarkProps = $props();
 

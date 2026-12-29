@@ -38,4 +38,4 @@ export type {
 	ThemeRows,
 	TurnOutcome,
 	TurnStateProps
-} from './types.ts';
+} from './types.js';

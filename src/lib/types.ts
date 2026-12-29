@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
-import type { TurnOutcome } from './turn-outcome.ts';
-import type { Words as KitWords } from './words/de.ts';
+import type { TurnOutcome } from './turn-outcome.js';
+import type { Words as KitWords } from './words/de.js';
 
 /**
  * How a kit component logs out, in one of two forms.

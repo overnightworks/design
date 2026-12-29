@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import { SvelteMap } from 'svelte/reactivity';
-	import type { AgentControlOutcome } from './types.ts';
+	import type { AgentControlOutcome } from './types.js';
 
 	/** How long a row shows the outcome of a call, the same in every app. */
 	export const outcomeMilliseconds = 4000;
@@ -14,9 +14,9 @@
 	import AiMark from './AiMark.svelte';
 	import FailBanner from './FailBanner.svelte';
 	import TurnState from './TurnState.svelte';
-	import type { AgentControlProps, AgentControlRefusal, AgentRow } from './types.ts';
+	import type { AgentControlProps, AgentControlRefusal, AgentRow } from './types.js';
 	import WaitingDots from './WaitingDots.svelte';
-	import type { Words as KitWords } from './words/de.ts';
+	import type { Words as KitWords } from './words/de.js';
 
 	const refusalKeys = {
 		'not-allowed': 'agent.notAllowed',

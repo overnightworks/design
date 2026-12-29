@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { TurnOutcome, TurnStateProps } from './types.ts';
-	import type { Words as KitWords } from './words/de.ts';
+	import type { TurnOutcome, TurnStateProps } from './types.js';
+	import type { Words as KitWords } from './words/de.js';
 
 	const wordKeys = {
 		not_enabled: 'turnState.notEnabled',

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FailBanner from './FailBanner.svelte';
 	import LegalLinks from './LegalLinks.svelte';
-	import type { SignInPageProps } from './types.ts';
+	import type { SignInPageProps } from './types.js';
 	import WaitingDots from './WaitingDots.svelte';
 
 	let { appName, state, legalLinks, legalLinksNewTab = false, words }: SignInPageProps = $props();

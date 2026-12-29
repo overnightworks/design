@@ -1,5 +1,5 @@
 <script lang="ts" generics="Marker extends string">
-	import type { MarkedProps } from './types.ts';
+	import type { MarkedProps } from './types.js';
 
 	let { parts, marked }: MarkedProps<Marker> = $props();
 </script>

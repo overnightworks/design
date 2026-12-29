@@ -1,6 +1,6 @@
 <script lang="ts" generics="Message extends HelperMessage">
 	import AiMark from './AiMark.svelte';
-	import type { HelperChatProps, HelperMessage } from './types.ts';
+	import type { HelperChatProps, HelperMessage } from './types.js';
 
 	let {
 		messages,

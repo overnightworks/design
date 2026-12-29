@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { LegalLinksProps } from './types.ts';
+	import type { LegalLinksProps } from './types.js';
 
 	let { links, words, place = 'page', newTab = false }: LegalLinksProps = $props();
 	const inMenu = $derived(place === 'menu');
