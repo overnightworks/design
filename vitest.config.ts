@@ -8,11 +8,14 @@ const compilerOptions = {
 		!(warning.code === 'a11y_no_noninteractive_tabindex' && warning.filename?.endsWith('src/lib/HelperChat.svelte'))
 };
 
+// A project that inherits nothing reads its own order setting, not the root's.
+const shuffle = true;
+
 export default defineConfig({
 	// svelte-check reads compiler options from the root plugins only, never from a project's.
 	plugins: [svelte({ compilerOptions })],
 	test: {
-		sequence: { shuffle: true },
+		sequence: { shuffle },
 		coverage: {
 			// Istanbul counts the branches the instrumented consumer build counts in the browser, so `pnpm run coverage:merge` can add the two reports up. Only the client project is counted: the server compile is behaviour proof, run without coverage.
 			provider: 'istanbul',
@@ -30,7 +33,7 @@ export default defineConfig({
 				resolve: { conditions: ['browser'] },
 				test: {
 					name: 'client',
-					sequence: { shuffle: true },
+					sequence: { shuffle },
 					include: ['src/**/*.test.ts'],
 					exclude: ['src/**/*.ssr.test.ts'],
 					environment: 'jsdom'
