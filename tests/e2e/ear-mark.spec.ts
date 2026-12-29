@@ -26,11 +26,14 @@ async function expectWholeReason(page: Page, mark: Locator): Promise<void> {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
-async function expectLevelWithName(mark: Locator, beside: Locator): Promise<void> {
-	const name = (await mark.locator('.line').first().boundingBox())!;
-	const box = (await beside.boundingBox())!;
-	expect(Math.abs(name.y + name.height / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(1);
+async function expectLevel(first: Locator, second: Locator): Promise<void> {
+	const one = (await first.boundingBox())!;
+	const other = (await second.boundingBox())!;
+	expect(Math.abs(one.y + one.height / 2 - (other.y + other.height / 2))).toBeLessThanOrEqual(1);
 }
+
+/** The agent's name in a pill with a reason, which holds name and reason each as a line of its own. */
+const nameLineOf = (mark: Locator) => mark.locator('.line').first();
 
 async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
 	const stage = (await page.locator('.ear-stage').boundingBox())!;
@@ -240,7 +243,7 @@ for (const consumer of consumerNames) {
 				await expectMore(mark);
 				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
-				await expectLevelWithName(mark, discOf(mark));
+				await expectLevel(nameLineOf(mark), discOf(mark));
 				await expectInsideColumn(page, mark);
 			});
 		}
@@ -321,7 +324,7 @@ for (const consumer of consumerNames) {
 			await expect(disc).toHaveCSS('color', tokens.color);
 			const box = (await disc.boundingBox())!;
 			expect([box.width, box.height]).toEqual([30, 30]);
-			await expectLevelWithName(mark, disc);
+			await expectLevel(pillOf(mark), disc);
 		});
 
 		for (const colorScheme of colorSchemes) {
@@ -344,7 +347,7 @@ for (const consumer of consumerNames) {
 				expect(ear.y).toBeGreaterThanOrEqual(box.y);
 				expect(eye.y).toBeGreaterThanOrEqual(ear.y + ear.height);
 				expect(eye.y + eye.height).toBeLessThanOrEqual(box.y + box.height);
-				await expectLevelWithName(mark, capsule);
+				await expectLevel(pillOf(mark), capsule);
 			});
 
 			test(`strikes the ear through and softens it alone, keeping eye and ring in the app accent, for an agent that may see but does not hear, in ${colorScheme}`, async ({
@@ -369,7 +372,7 @@ for (const consumer of consumerNames) {
 			test(`keeps the name level with the ear at the top of the capsule while not hearing (${reason})`, async ({ page }) => {
 				await open(page, `one,hearAndSee,notHearing,${reason}`);
 				const mark = page.getByRole('img');
-				await expectLevelWithName(mark, earOf(mark));
+				await expectLevel(nameLineOf(mark), earOf(mark));
 				const box = (await discOf(mark).boundingBox())!;
 				expect([box.width, box.height]).toEqual([30, 52]);
 				await expectInsideColumn(page, mark);
