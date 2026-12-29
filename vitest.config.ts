@@ -8,14 +8,14 @@ const compilerOptions = {
 		!(warning.code === 'a11y_no_noninteractive_tabindex' && warning.filename?.endsWith('src/lib/HelperChat.svelte'))
 };
 
-// A project that inherits nothing reads its own order setting, not the root's.
-const shuffle = true;
-
 export default defineConfig({
-	// svelte-check reads compiler options from the root plugins only, never from a project's.
-	plugins: [svelte({ compilerOptions })],
+	plugins: [
+		// The root holds the one Svelte plugin: svelte-check reads compiler options from the root only, and each project inherits it.
+		// The consumer build is a production compile; the client project tests that compile, so one branch has one entry in both reports.
+		svelte({ compilerOptions, dynamicCompileOptions: ({ compileOptions }) => (compileOptions.generate === 'client' ? { dev: false } : undefined) })
+	],
 	test: {
-		sequence: { shuffle },
+		sequence: { shuffle: true },
 		coverage: {
 			// Istanbul counts the branches the instrumented consumer build counts in the browser, so `pnpm run coverage:merge` can add the two reports up. Only the client project is counted: the server compile is behaviour proof, run without coverage.
 			provider: 'istanbul',
@@ -27,20 +27,15 @@ export default defineConfig({
 		},
 		projects: [
 			{
-				// The consumer build is a production compile; the unit layer tests that compile, so one branch has one entry in both reports. It inherits nothing, or the root plugin would compile beside this one.
-				extends: false,
-				plugins: [svelte({ compilerOptions: { ...compilerOptions, dev: false } })],
 				resolve: { conditions: ['browser'] },
 				test: {
 					name: 'client',
-					sequence: { shuffle },
 					include: ['src/**/*.test.ts'],
 					exclude: ['src/**/*.ssr.test.ts'],
 					environment: 'jsdom'
 				}
 			},
 			{
-				extends: true,
 				test: { name: 'server', include: ['src/**/*.ssr.test.ts'], environment: 'node' }
 			}
 		]
