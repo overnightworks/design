@@ -1,5 +1,5 @@
 claim_id = "998a1d7b278f424c8fb5e9cb45fad2cc"
-agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+agent = "Claude 8439b1af-c418-4593-9940-cd204b2b3d2e"
 role = "builder"
 base = "d275b57f39b759ef1a031d87bdb335e2914037da"
 branch = "claude/issue-604-hear-and-see-mark"
