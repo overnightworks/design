@@ -1,4 +1,3 @@
-# ruff: noqa: T201 - the command is the one place that prints the findings
 """design-catalogs: write one typed module per language from the catalogs, or check that they are current."""
 
 import argparse

@@ -81,8 +81,6 @@ select = [
     "RET",    # flake8-return
     "PT",     # flake8-pytest-style
 ]
-# quality owns S and T20; its noqa lines would read as unused here
-external = ["S", "T20"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/design/words.py" = ["E501"]

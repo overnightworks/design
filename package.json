@@ -45,7 +45,7 @@
   "scripts": {
     "package": "svelte-package --input src/lib --output svelte-dist",
     "prepack": "pnpm run package",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json --config vitest.config.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --project client && vitest run --project server",
     "test:consumer": "rm -rf coverage/drive && playwright test --config tests/e2e/playwright.config.ts",
