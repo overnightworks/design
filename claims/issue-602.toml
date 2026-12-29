@@ -1,0 +1,8 @@
+claim_id = "a3296a4d76a049f4abc716b7987c4fb9"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "5ba3377195d921535fdbeab58d218b5ac1985a0c"
+branch = "claude/issue-602-svelte-package-4"
+scope = [".github/dependabot.yml", "docs/ARCHITECTURE.md", "package.json", "pnpm-lock.yaml", "src/lib", "tests/e2e/build-consumer.ts", "tests/e2e/test_npm_package.py"]
+opened_commit = "0ad58876e35501dbe718a212274c20496f70ecda"
+whole_reason = "The version, the exports map, the type imports and the tests of the layout only work together."
