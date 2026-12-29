@@ -179,6 +179,30 @@ msgctxt "hearing.agentNotHearingPerson"
 msgid "{agent} hört {name} gerade nicht: {reason}"
 msgstr ""
 
+msgctxt "hearing.agentMaySeeYou"
+msgid "{agent} darf dich sehen"
+msgstr ""
+
+msgctxt "hearing.agentMaySeePerson"
+msgid "{agent} darf {name} sehen"
+msgstr ""
+
+msgctxt "hearing.agentHearsAndMaySeeYou"
+msgid "{agent} hört dich und darf dich sehen"
+msgstr ""
+
+msgctxt "hearing.agentHearsAndMaySeePerson"
+msgid "{agent} hört {name} und darf {name} sehen"
+msgstr ""
+
+msgctxt "hearing.agentMaySeeNotHearingYou"
+msgid "{agent} darf dich sehen, hört dich aber gerade nicht: {reason}"
+msgstr ""
+
+msgctxt "hearing.agentMaySeeNotHearingPerson"
+msgid "{agent} darf {name} sehen, hört {name} aber gerade nicht: {reason}"
+msgstr ""
+
 msgctxt "helperChat.send"
 msgid "Senden"
 msgstr ""

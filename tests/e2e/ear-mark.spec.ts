@@ -6,6 +6,8 @@ import { resolveStyle } from './probe.ts';
 
 const pillOf = (mark: Locator) => mark.locator('.pill');
 const discOf = (mark: Locator) => mark.locator('span').first();
+const earOf = (mark: Locator) => discOf(mark).locator('svg.ear');
+const eyeOf = (mark: Locator) => discOf(mark).locator('svg.eye');
 
 async function expectBelowName(mark: Locator): Promise<void> {
 	const pill = (await pillOf(mark).boundingBox())!;
@@ -24,10 +26,10 @@ async function expectWholeReason(page: Page, mark: Locator): Promise<void> {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
-async function expectDiscLevelWithName(mark: Locator): Promise<void> {
+async function expectLevelWithName(mark: Locator, beside: Locator): Promise<void> {
 	const name = (await mark.locator('.line').first().boundingBox())!;
-	const disc = (await discOf(mark).boundingBox())!;
-	expect(Math.abs(name.y + name.height / 2 - (disc.y + disc.height / 2))).toBeLessThanOrEqual(1);
+	const box = (await beside.boundingBox())!;
+	expect(Math.abs(name.y + name.height / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(1);
 }
 
 async function expectInsideColumn(page: Page, mark: Locator): Promise<void> {
@@ -238,7 +240,7 @@ for (const consumer of consumerNames) {
 				await expectMore(mark);
 				await expectWholeReason(page, mark);
 				await expectBelowName(mark);
-				await expectDiscLevelWithName(mark);
+				await expectLevelWithName(mark, discOf(mark));
 				await expectInsideColumn(page, mark);
 			});
 		}
@@ -268,8 +270,17 @@ for (const consumer of consumerNames) {
 			expect(secondDisc.x).toBe(firstDisc.x);
 		});
 
-		for (const scenario of ['one', 'two', 'one,notHearing']) {
-			test(`draws only the 30 px disc in the place of the full mark when compact, with the same role, name and title (${scenario})`, async ({
+		const compactShapes = [
+			{ scenario: 'one', shape: '30 px disc', height: 30 },
+			{ scenario: 'two', shape: '30 px disc', height: 30 },
+			{ scenario: 'one,notHearing', shape: '30 px disc', height: 30 },
+			{ scenario: 'one,see', shape: '30 px disc', height: 30 },
+			{ scenario: 'one,hearAndSee', shape: '52 px capsule', height: 52 },
+			{ scenario: 'one,hearAndSee,notHearing', shape: '52 px capsule', height: 52 }
+		];
+
+		for (const { scenario, shape, height } of compactShapes) {
+			test(`draws only the ${shape} in the place of the full mark when compact, with the same role, name and title (${scenario})`, async ({
 				page
 			}) => {
 				await open(page, scenario);
@@ -285,7 +296,7 @@ for (const consumer of consumerNames) {
 				await expect(compact).toHaveText('');
 				const box = (await compact.boundingBox())!;
 				expect(box.width).toBe(30);
-				expect(box.height).toBe(30);
+				expect(box.height).toBe(height);
 				expect(box.x).toBe(fullBox.x);
 				expect(box.y).toBe(fullBox.y);
 			});
@@ -297,6 +308,80 @@ for (const consumer of consumerNames) {
 			const second = (await page.getByRole('img', { name: /Bach/ }).boundingBox())!;
 			expect([first.width, second.width]).toEqual([30, 30]);
 			expect(second.x).toBe(first.x);
+		});
+
+		test('draws only the eye in the round 30 px disc for an agent that may see and does not hear', async ({ page }) => {
+			await open(page, 'one,see');
+			const tokens = await resolveStyle(page, { color: 'var(--accent)' }, ['color']);
+			const mark = page.getByRole('img');
+			const disc = discOf(mark);
+			await expect(eyeOf(mark)).toHaveCount(1);
+			await expect(earOf(mark)).toHaveCount(0);
+			await expect(disc).toHaveCSS('border-radius', '50%');
+			await expect(disc).toHaveCSS('color', tokens.color);
+			const box = (await disc.boundingBox())!;
+			expect([box.width, box.height]).toEqual([30, 30]);
+			await expectLevelWithName(mark, disc);
+		});
+
+		for (const colorScheme of colorSchemes) {
+			test(`draws the ear above the eye in one upright capsule in the app accent, with the name centred on it, in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme });
+				await open(page, 'one,hearAndSee');
+				const tokens = await resolveStyle(page, { color: 'var(--accent)' }, ['color']);
+				const mark = page.getByRole('img');
+				const capsule = discOf(mark);
+
+				const box = (await capsule.boundingBox())!;
+				expect([box.width, box.height]).toEqual([30, 52]);
+				expect(await capsule.evaluate((node) => getComputedStyle(node).boxShadow)).toContain(tokens.color);
+				await expect(earOf(mark)).toHaveCSS('color', tokens.color);
+				await expect(eyeOf(mark)).toHaveCSS('color', tokens.color);
+				const ear = (await earOf(mark).boundingBox())!;
+				const eye = (await eyeOf(mark).boundingBox())!;
+				expect(ear.y).toBeGreaterThanOrEqual(box.y);
+				expect(eye.y).toBeGreaterThanOrEqual(ear.y + ear.height);
+				expect(eye.y + eye.height).toBeLessThanOrEqual(box.y + box.height);
+				await expectLevelWithName(mark, capsule);
+			});
+
+			test(`strikes the ear through and softens it alone, keeping eye and ring in the app accent, for an agent that may see but does not hear, in ${colorScheme}`, async ({
+				page
+			}) => {
+				await page.emulateMedia({ colorScheme });
+				await open(page, 'one,hearAndSee,notHearing');
+				const tokens = await resolveStyle(page, { color: 'var(--accent)', 'border-top-color': 'var(--on-stage-soft)' }, [
+					'color',
+					'border-top-color'
+				]);
+				const mark = page.getByRole('img');
+				await expect(earOf(mark)).toHaveCSS('color', tokens['border-top-color']);
+				await expect(earOf(mark).locator('path')).toHaveCount(3);
+				await expect(eyeOf(mark)).toHaveCSS('color', tokens.color);
+				await expect(eyeOf(mark).locator('path')).toHaveCount(2);
+				expect(await discOf(mark).evaluate((node) => getComputedStyle(node).boxShadow)).toContain(tokens.color);
+			});
+		}
+
+		for (const reason of ['shortReason', 'twoLines', 'threeLines']) {
+			test(`keeps the name level with the ear at the top of the capsule while not hearing (${reason})`, async ({ page }) => {
+				await open(page, `one,hearAndSee,notHearing,${reason}`);
+				const mark = page.getByRole('img');
+				await expectLevelWithName(mark, earOf(mark));
+				const box = (await discOf(mark).boundingBox())!;
+				expect([box.width, box.height]).toEqual([30, 52]);
+				await expectInsideColumn(page, mark);
+			});
+		}
+
+		test('stacks the capsules of two agents in one column without overlap', async ({ page }) => {
+			await open(page, 'two,hearAndSee');
+			const first = (await discOf(page.getByRole('img', { name: /Mozart/ })).boundingBox())!;
+			const second = (await discOf(page.getByRole('img', { name: /Bach/ })).boundingBox())!;
+			expect(second.x).toBe(first.x);
+			expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
 		});
 
 		test('is never operable, hearing or not', async ({ page }) => {

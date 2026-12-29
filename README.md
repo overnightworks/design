@@ -71,7 +71,7 @@ the popover, the network and every decision about its product.
 | `LegalLinks` | the legal row, which `SignInPage` and `AccountMenu` draw themselves; for a page without the account menu |
 | `AgentControl` | the panel of rows with which a person calls an agent into a place and asks it to leave |
 | `HearingSwitch` | one chip with a switch for an agent's hearing or sight (`hear`, `listen`, `see`), drawn on a video |
-| `EarMark` | the round ear with the agent's name that shows an agent hears a person, drawn on a video |
+| `EarMark` | the mark with the agent's name that shows an agent hears a person, may see them or both, drawn on a video |
 | `TurnState` | the muted mark and word for the reason an agent's turns do not answer; nothing without an outcome |
 | `HelperChat` | the conversation with an app's helper agent, from props alone |
 | `Marked` | the list of parts of a marked sentence, in place and with no element of its own |

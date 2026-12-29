@@ -236,10 +236,11 @@ function mountHearingSwitches(variant: string, words: KitWords, language: KitLan
 /**
  * Ear marks stacked in a column on a stand-in for a tile, as an app places them. The variant is a comma-separated
  * list: `one` shows a single mark on one's own tile, `two` stacks two agents' marks on another person's tile,
- * `long` shows an agent whose name does not fit, `compact` draws every mark compact, `notHearing` gives the first
+ * `long` shows an agent whose name does not fit, `compact` draws every mark compact, `see` makes every mark one of
+ * an agent that may see and `hearAndSee` one of an agent that hears and may see, `notHearing` gives the first
  * mark a reason (a long one with `longReason`, one that needs the second line with `twoLines`, one that needs three with `threeLines`, one unbroken word wider than the tile with `longWord`, a short one with `shortReason`) while the others keep hearing.
  */
-const earFlags = ['one', 'two', 'long', 'compact', 'notHearing', 'longReason', 'twoLines', 'threeLines', 'longWord', 'shortReason'];
+const earFlags = ['one', 'two', 'long', 'compact', 'see', 'hearAndSee', 'notHearing', 'longReason', 'twoLines', 'threeLines', 'longWord', 'shortReason'];
 
 function earReasonOf(flags: Set<string>, language: KitLanguage): string {
 	if (flags.has('shortReason')) return shortReasonOf(language);
@@ -260,14 +261,18 @@ function mountEarMarks(variant: string, words: KitWords, language: KitLanguage):
 			? ['Mozart', 'Bach']
 			: ['Mozart'];
 	agents.forEach((agent, index) => {
+		const notHearingReason = flags.has('notHearing') && index === 0 ? earReasonOf(flags, language) : undefined;
+		const senses = flags.has('see')
+			? ({ kind: 'see' } as const)
+			: ({ kind: flags.has('hearAndSee') ? 'hearAndSee' : 'hear', notHearingReason } as const);
 		mount(EarMark, {
 			target: stage,
 			props: {
 				agent,
 				person: flags.has('two') ? 'Anna' : undefined,
-				notHearingReason: flags.has('notHearing') && index === 0 ? earReasonOf(flags, language) : undefined,
 				compact: flags.has('compact'),
-				words
+				words,
+				...senses
 			}
 		});
 	});

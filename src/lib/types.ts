@@ -244,28 +244,48 @@ interface HearingSwitchBase {
 }
 
 /**
- * The round ear that shows an agent hears a person, drawn on a video: the ear in a glass disc ringed in
- * the app's `--accent`, and the agent's name in a small pill beside it. It is one image whose name and
- * title read "<agent> hears you" on the person's own tile and "<agent> hears <person>" on another's.
- * With `compact` it is only the 30 px disc, under the same name and title and in the same place.
+ * The mark that shows what an agent has of a person, drawn on a video: the ear for an agent that hears them,
+ * the eye for one that may see them, ringed in the app's `--accent`, and the agent's name in a small pill
+ * beside it. `kind` says which: `hear`, the default, `see` or `hearAndSee`. One symbol stands in a round
+ * 30 px disc, two in one upright capsule, 30 px wide and 52 px high, ear above eye. It is one image whose
+ * name and title read, on the person's own tile and, naming the person, on another's: "<agent> hears you",
+ * "<agent> may see you" or "<agent> hears you and may see you". "May see" is design's wording, as are all
+ * words for seeing: the permission stands, the kit claims no picture is being taken.
+ * With `compact` it is only the disc or capsule, under the same name and title and in the same place.
  * Passing `notHearingReason`, a plain sentence in the page's language that the kit shows as it is, draws
- * the not hearing look: the disc loses its ring and shows the ear struck through, the pill shows the reason
- * after the name, and the name and title read "<agent> isn't hearing you right now: <reason>" or
- * "<agent> isn't hearing <person> right now: <reason>". Where one line runs out of room the reason moves to a
- * second line of the pill; the name ends in an ellipsis only where it alone is wider than the pill, and the
- * reason wraps over as many lines as it needs, never cut. The kit uses no fail colour for it and announces no change.
- * The kit holds no state and the mark is never operable: the app mounts a mark while that person's
- * hearing switch for the agent is on, stacks the marks of several agents, each with its own state, and
- * places them on the tile.
+ * the not hearing look: the ear is struck through and soft, the pill shows the reason after the name, and the
+ * name and title read "<agent> isn't hearing you right now: <reason>", or for `hearAndSee` "<agent> may see
+ * you but isn't hearing you right now: <reason>". The disc of the ear alone loses its ring; the capsule keeps
+ * its ring and its eye in the accent. Where one line runs out of room the reason moves to a second line of
+ * the pill; the name ends in an ellipsis only where it alone is wider than the pill, and the reason wraps over
+ * as many lines as it needs, never cut. The kit uses no fail colour for it and announces no change.
+ * The mark's height is the larger of its symbols (30 px, or 52 px for both) and, with a reason, 4 px plus
+ * 22 px per line of the pill; its width does not change.
+ * The kit holds no state and the mark is never operable. The app mounts it from what the person allows the
+ * agent: their hearing switch on gives a kind that hears, hearing that fails adds the reason, hearing off with
+ * seeing allowed gives `see`, and neither gives no mark. The app stacks the marks of several agents, each
+ * with its own state, and places them on the tile.
+ * A mark of kind `see` takes no reason, so keep `kind` and `notHearingReason` in one record of this type and
+ * spread it, or branch on hearing: passing a computed kind and a separate reason does not compile.
  */
-export interface EarMarkProps {
+export type EarMarkProps = EarMarkBase &
+	(
+		| {
+				/** What the agent has of the person: it hears them, or hears them and may see them. */
+				kind?: 'hear' | 'hearAndSee' | undefined;
+				/** Why the agent does not hear the person right now; its presence, even an empty string, decides. */
+				notHearingReason?: string | undefined;
+		  }
+		| { kind: 'see'; notHearingReason?: undefined }
+	);
+
+/** What every mark takes; the not hearing reason depends on `kind`. */
+interface EarMarkBase {
 	/** The agent's name; shown in the pill and named in the accessible name. A long name ends in an ellipsis. */
 	agent: string;
-	/** The heard person's name on another person's tile; absent on one's own tile. */
+	/** The person's name on another person's tile; absent on one's own tile. */
 	person?: string;
-	/** Why the agent does not hear the person right now; its presence, even an empty string, decides. */
-	notHearingReason?: string;
-	/** Draws only the disc, for a tile too narrow for the pill. Off by default; the app decides when it applies. */
+	/** Draws only the disc or capsule, for a tile too narrow for the pill. Off by default; the app decides when it applies. */
 	compact?: boolean;
 	/** The kit's words in the page's language, from `loadKitWords`. */
 	words: KitWords;

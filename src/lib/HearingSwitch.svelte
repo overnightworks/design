@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { earPaths, strikePath } from './glyphs.js';
+	import { earPaths, eyePaths, strikePath } from './glyphs.js';
 	import type { HearingKind, HearingSwitchProps } from './types.js';
 	import type { Words as KitWords } from './words/de.js';
 
@@ -41,8 +41,7 @@
 				{#each earPaths as path (path)}<path d={path} />{/each}
 				{#if !on || notHearing}<path d={strikePath} />{/if}
 			{:else if kind === 'see'}
-				<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-				<circle cx="12" cy="12" r="2.8" />
+				{#each eyePaths as path (path)}<path d={path} />{/each}
 				{#if !on}<path d={strikePath} />{/if}
 			{:else}
 				<path d="M4 9.5h3l4.5-3.7v12.4L7 14.5H4z" />

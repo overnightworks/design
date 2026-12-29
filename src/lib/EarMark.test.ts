@@ -75,7 +75,7 @@ describe('compact', () => {
 describe('not hearing', () => {
 	const reason = 'The speech service is busy.';
 
-	it.each<[string, Partial<EarMarkProps>, string]>([
+	it.each<[string, Partial<Extract<EarMarkProps, { kind?: 'hear' | 'hearAndSee' | undefined }>>, string]>([
 		['on one tile of its own', {}, en['hearing.agentNotHearingYou']({ agent: 'Mozart', reason })],
 		['on another person tile', { person: 'Anna' }, en['hearing.agentNotHearingPerson']({ agent: 'Mozart', name: 'Anna', reason })]
 	])('names and titles the mark with the reason %s', async (_scenario, overrides, expected) => {
@@ -148,5 +148,43 @@ describe('words', () => {
 	it('takes an agent name that holds a gap marker as plain text', async () => {
 		const mark = await render({ agent: '{name}', person: 'Anna' });
 		expect(mark.getAttribute('aria-label')).toBe(en['hearing.agentHearsPerson']({ agent: '{name}', name: 'Anna' }));
+	});
+});
+
+describe.each([
+	['de', de],
+	['en', en]
+])('what an agent may see, in %s', (_language, words) => {
+	const agent = 'Mozart';
+	const name = 'Anna';
+	const reason = 'ausgelastet';
+
+	it.each<[string, Partial<EarMarkProps>, string]>([
+		['may see on their own tile', { kind: 'see' }, words['hearing.agentMaySeeYou']({ agent })],
+		['may see the other person', { kind: 'see', person: name }, words['hearing.agentMaySeePerson']({ agent, name })],
+		['hears and may see on their own tile', { kind: 'hearAndSee' }, words['hearing.agentHearsAndMaySeeYou']({ agent })],
+		[
+			'hears and may see the other person',
+			{ kind: 'hearAndSee', person: name },
+			words['hearing.agentHearsAndMaySeePerson']({ agent, name })
+		],
+		[
+			'may see but does not hear on their own tile',
+			{ kind: 'hearAndSee', notHearingReason: reason },
+			words['hearing.agentMaySeeNotHearingYou']({ agent, reason })
+		],
+		[
+			'may see but does not hear the other person',
+			{ kind: 'hearAndSee', person: name, notHearingReason: reason },
+			words['hearing.agentMaySeeNotHearingPerson']({ agent, name, reason })
+		]
+	])('names and titles the mark alike, full and compact, for an agent that %s', async (_scenario, overrides, expected) => {
+		const full = await render({ ...overrides, words });
+		const compact = await render({ ...overrides, words, compact: true });
+		for (const mark of [full, compact]) {
+			expect(mark.getAttribute('aria-label')).toBe(expected);
+			expect(mark.getAttribute('title')).toBe(expected);
+		}
+		expect(compact.textContent?.trim()).toBe('');
 	});
 });
