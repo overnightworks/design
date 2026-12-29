@@ -1,0 +1,7 @@
+claim_id = "f74e783f6b9e4e988471fad030e0f806"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "4ad532903c131fe917f98012bcd42c81800978ba"
+branch = "claude/issue-600-pyright-runs-in-a-step-of-its-own-in-the"
+scope = [".github/workflows/ci.yml"]
+opened_commit = "c31eff0d8f9889b73419c6f2fd1a11f95e7c85dc"
