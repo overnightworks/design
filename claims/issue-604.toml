@@ -1,0 +1,8 @@
+claim_id = "998a1d7b278f424c8fb5e9cb45fad2cc"
+agent = "Claude c62079bd-e5d2-4601-b9c5-19e6a6604124"
+role = "builder"
+base = "d275b57f39b759ef1a031d87bdb335e2914037da"
+branch = "claude/issue-604-hear-and-see-mark"
+scope = ["README.md", "docs/stylesheet.md", "src/catalogs", "src/design/words.py", "src/lib/EarMark.ssr.test.ts", "src/lib/EarMark.svelte", "src/lib/EarMark.test.ts", "src/lib/HearingSwitch.svelte", "src/lib/glyphs.ts", "src/lib/types.ts", "src/lib/words", "tests/e2e/ear-mark.spec.ts", "tests/e2e/main.ts", "tests/e2e/test_npm_package.py", "tests/e2e/variants.ts"]
+opened_commit = "a3f3fb6eb00da70acff6ce968d19e4f48d5d4600"
+whole_reason = "One component's new kinds with their words, generated catalogs, documentation and proofs, which only hold together."
