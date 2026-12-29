@@ -18,17 +18,17 @@
   },
   "exports": {
     ".": {
-      "types": "./svelte-dist/index.d.ts",
-      "svelte": "./svelte-dist/index.js"
+      "types": "./svelte-dist/types/index.d.ts",
+      "svelte": "./svelte-dist/src/index.js"
     },
     "./design.css": "./src/design/static/design.css",
     "./words": {
-      "types": "./svelte-dist/kitWords.d.ts",
-      "default": "./svelte-dist/kitWords.js"
+      "types": "./svelte-dist/types/kitWords.d.ts",
+      "default": "./svelte-dist/src/kitWords.js"
     },
     "./testing": {
-      "types": "./svelte-dist/testing.d.ts",
-      "default": "./svelte-dist/testing.js"
+      "types": "./svelte-dist/types/testing.d.ts",
+      "default": "./svelte-dist/src/testing.js"
     }
   },
   "sideEffects": [
@@ -57,13 +57,13 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "^24 || ^26"
+      "version": "^24.22.0 || ^26.9.0"
     }
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "@sveltejs/package": "^3.0.3",
+    "@sveltejs/package": "^4.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^24.19.5",
     "@vitest/coverage-istanbul": "5.1.2",

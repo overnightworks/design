@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { flushSync } from 'svelte';
 	import LegalLinks from './LegalLinks.svelte';
-	import type { AccountMenuProps, ThemeChoice } from './types.ts';
+	import type { AccountMenuProps, ThemeChoice } from './types.js';
 
 	let {
 		name,

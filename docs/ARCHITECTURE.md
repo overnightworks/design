@@ -224,9 +224,9 @@ place of its own copy (and fails if the wrapper does not send the file whole);
 `coverage:merge` counts `.js` beside `.svelte` and `.ts`. The parts-page run
 carries no counters.
 `tests/test_testing.py` holds only the Python branches no drive reaches. The
-script is named by `package.json` `imports` under a conditional entry, because
-`svelte-package` rewrites a plain one into a path of the source tree. The generated loader has branches, in the
-renderer of the server's message, and `tests/catalogs` proves them, not Vitest.
+script is named by `package.json` `imports` under a conditional entry. The
+generated loader has branches, in the renderer of the server's message, and
+`tests/catalogs` proves them, not Vitest.
 The shared quality gate adds the secret scan, the workflow-security scan and
 SonarCloud for CSS, HTML, Python and TypeScript.
 
