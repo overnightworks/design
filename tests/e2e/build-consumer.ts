@@ -71,7 +71,7 @@ function kitInstrumenter() {
 	});
 	return {
 		instrumentSync(code: string, filename: string, inputSourceMap?: InputSourceMap): string {
-			const twin = join(kitSourceDirectory, relative(join(kitDirectory, 'svelte-dist'), filename));
+			const twin = join(kitSourceDirectory, relative(join(kitDirectory, 'svelte-dist/src'), filename));
 			if (!readFileSync(filename).equals(readFileSync(twin))) {
 				throw new Error(`${filename} differs from ${twin}; the coverage of the kit would name the wrong lines.`);
 			}

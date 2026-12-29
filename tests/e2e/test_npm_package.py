@@ -154,9 +154,9 @@ def catalog_languages() -> list[str]:
 def kit_words_files() -> set[str]:
     """The generated words: the loader, the templates and one module with its declaration per catalog."""
     return {
-        f"svelte-dist/words/{stem}{ending}"
+        f"svelte-dist/{folder}/words/{stem}{ending}"
         for stem in ["index", "templates", *catalog_languages()]
-        for ending in (".js", ".d.ts")
+        for folder, ending in (("src", ".js"), ("types", ".d.ts"))
     }
 
 
@@ -167,9 +167,9 @@ def component_files() -> set[str]:
         if not source.is_file() or ".test." in source.name:
             continue
         if source.suffix == ".svelte":
-            packed |= {f"svelte-dist/{source.name}", f"svelte-dist/{source.name}.d.ts"}
+            packed |= {f"svelte-dist/src/{source.name}", f"svelte-dist/types/{source.stem}.d.svelte.ts"}
         else:
-            packed |= {f"svelte-dist/{source.stem}.js", f"svelte-dist/{source.stem}.d.ts"}
+            packed |= {f"svelte-dist/src/{source.stem}.js", f"svelte-dist/types/{source.stem}.d.ts"}
     return packed
 
 
@@ -255,7 +255,7 @@ def test_a_consumer_of_the_testing_helper_alone_installs_no_svelte_and_loads_it(
 def test_shipped_components_use_no_light_dark_inline_style_or_style_directives_a_linked_stylesheet_cannot_serve(
     tarball: Path,
 ) -> None:
-    components = sorted((tarball / "svelte-dist").glob("*.svelte"))
+    components = sorted((tarball / "svelte-dist" / "src").glob("*.svelte"))
     assert components
     for component in components:
         source = component.read_text()
@@ -265,7 +265,9 @@ def test_shipped_components_use_no_light_dark_inline_style_or_style_directives_a
 
 
 def test_shipped_components_neither_store_nor_fetch_nor_write_the_theme_which_the_app_owns(tarball: Path) -> None:
-    for component in sorted((tarball / "svelte-dist").glob("*.svelte")):
+    components = sorted((tarball / "svelte-dist" / "src").glob("*.svelte"))
+    assert components
+    for component in components:
         source = component.read_text()
         for forbidden in STORAGE_AND_NETWORK:
             assert forbidden not in source, (component.name, forbidden)
@@ -598,7 +600,7 @@ def test_a_plain_node_process_loads_every_kit_word_in_every_kit_language_from_th
     """LANG-3."""
     output = consumer.run_node(
         f"import {{ loadKitWords }} from '{consumer.name}/words';"
-        f"import {{ sourceLanguage }} from './node_modules/{consumer.name}/svelte-dist/words/index.js';"
+        f"import {{ sourceLanguage }} from './node_modules/{consumer.name}/svelte-dist/src/words/index.js';"
         "const keys = {};"
         "for (const language of process.argv.slice(1)) keys[language] = Object.keys(await loadKitWords(language));"
         "process.stdout.write(JSON.stringify({ sourceLanguage, keys }));",
@@ -618,10 +620,10 @@ def test_the_testing_export_runs_the_packed_script_through_the_private_import_th
 ) -> None:
     manifest = json.loads((tarball / "package.json").read_text())
     (name,) = manifest["imports"]
-    shipped = (tarball / "svelte-dist" / "testing.js").read_text()
+    shipped = (tarball / "svelte-dist" / "src" / "testing.js").read_text()
     assert f"import.meta.resolve('{name}')" in shipped
     assert (tarball / RENDER_PASS_SCRIPT).read_bytes() == (REPOSITORY / RENDER_PASS_SCRIPT).read_bytes()
-    assert "render-pass" not in (tarball / "svelte-dist" / "testing.d.ts").read_text()
+    assert "render-pass" not in (tarball / "svelte-dist" / "types" / "testing.d.ts").read_text()
 
     output = consumer.run_node(
         f"import {{ assertRenderPass }} from '{consumer.name}/testing';"
